@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选择授课老师 · Demo</title>
+<link rel="stylesheet" href="教务端/end-mode-demo.css">
+<style>
+:root{font-family:"Microsoft YaHei",Arial,sans-serif;color:#333;background:#fff;font-size:14px;--blue:#3285ed;--panel:#f3f8fd;--green:#339600;--purple:#5444a8}
+*{box-sizing:border-box}
+body{margin:0}
+button{cursor:pointer;font:inherit}
+button:disabled{opacity:.48;cursor:default}
+button:focus-visible{outline:2px solid #176cde;outline-offset:3px}
+[hidden]{display:none!important}
+.shell{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.top,.foot{display:flex;align-items:center;background:#fff;gap:10px;padding:16px 20px;z-index:2}
+.top{border-bottom:1px solid #dedede;min-height:68px}
+.x{width:34px;height:34px;border:0;border-radius:3px;background:var(--blue);color:white;font-size:29px;font-weight:300;line-height:1}
+h1,h2,h3,p{margin:0}
+h1,.aside-title{font-size:19px;font-weight:700;letter-spacing:.04em}
+.zone{margin-inline-start:20px;padding:7px 15px;border-radius:24px;background:linear-gradient(100deg,#efe5ff,#e2f8fc);white-space:nowrap}
+.zone b{color:#3159fa;margin-right:5px}
+.top-actions{display:flex;gap:9px;margin-left:auto;flex-wrap:wrap}
+.outline,.primary{min-height:32px;border-radius:4px;padding:5px 12px;border:1px solid #d2d7df;background:white;color:#666}
+.top-actions .outline{border-color:#c6d9f7;background:#f4f8fd;color:#386cba}
+.primary{border-color:transparent;color:#fff;background:linear-gradient(105deg,#6d37fa,#0789fa)}
+.work{min-height:0;display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px;padding:20px 16px 24px}
+.pane{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#dbe4ed transparent}
+.course{background:var(--panel);border-radius:11px;padding:15px 16px 25px;margin-bottom:22px;scroll-margin-top:0}
+.course:last-child{margin-bottom:0}
+.course-head,.chosen-head{display:flex;align-items:center;gap:10px;min-width:0}
+.course-head{min-height:49px;flex-wrap:wrap;cursor:pointer}
+.marked{display:flex;align-items:center;gap:10px;min-width:0;font-size:17px;font-weight:700}
+.marked:before{content:"";flex:none;width:5px;height:17px;border-radius:8px;background:linear-gradient(#6d35ff,#008bff)}
+.marked span,.teacher-name,.org{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.course-title-toggle{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left}
+.course-head .marked{max-width:32%}
+.marked .course-level-tag{flex:none;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;line-height:1.35}
+.course-level-tag.gold{color:#8a5300;background:#fff1cf}
+.course-level-tag.star{color:#6631a2;background:#f0e5fc}
+.chips,.course-actions,.statuses{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chip{padding:4px 12px;border-radius:5px;font-size:12px;background:#efecfd;color:var(--purple);white-space:nowrap}
+.chip.mode{background:#e1effd;color:#4775ad}
+.course-actions{margin-left:auto;gap:16px}
+.link{padding:0;border:0;background:none;color:var(--blue);font-weight:600;text-align:left}
+.chevron{display:inline-block;margin-left:6px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:8px}
+.card{position:relative;min-width:0;min-height:180px;display:flex;flex-direction:column;background:white;border-radius:11px;box-shadow:0 1px 16px #263d6710}
+.card:is([data-teacher-card],.empty){height:186px;min-height:186px}
+.card-content{padding:18px 15px 17px;display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.card-title,.card-meta,.card-bottom{display:flex;align-items:center;gap:7px;min-width:0}
+.card-title{padding-right:25px;margin-bottom:8px}
+.teacher-name{color:var(--blue);font-weight:bold;text-decoration:underline;font-size:17px}
+.card-meta{color:#777;justify-content:space-between;gap:12px}
+.card-meta .link{flex:none;white-space:nowrap}
+.card-bottom{justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:7px}
+.corner{position:absolute;right:0;top:0;width:35px;height:35px;border:0;border-radius:0 11px 0 13px;background:#dbe8fa;color:white;font-size:24px;line-height:1}
+.corner[aria-pressed="true"]{background:linear-gradient(115deg,#6b34fc,#078bfa)}
+.badge{border:0;background:none;padding:0;font-size:21px;line-height:1}
+.badge.star{display:grid;place-items:center;border-radius:50%;height:24px;width:24px;background:#4e06ab;color:#fff;font-size:16px}
+.tag{border:1px solid;border-radius:4px;background:white;padding:5px 8px;font-size:12px}
+.tag.status-green{color:var(--green);border-color:#a5e378}
+.tag.status-orange{color:#cd7304;border-color:#f6ca62}
+.status-dot{display:inline-block;width:7px;height:7px;margin-right:6px;background:#329600}
+.status-dot.status-orange{background:#e88804}
+.approval{border:0;border-radius:22px;padding:7px 12px;white-space:nowrap;background:#3285e8;color:#fff}
+.approval.rejected{background:#fcebec;color:#f64f54}
+.approval-text{white-space:nowrap;font-weight:600;color:var(--green);font-size:13px}
+.approval-text.pending{color:#eb7400}
+.recommend{display:flex;align-items:center;flex:none;height:37px;padding:0 15px;background:linear-gradient(100deg,#fff4e7,#fffdef,white);border-radius:11px 11px 0 0;font-size:14px}
+.recommend em{font-style:normal;color:#ff9400;margin-right:5px}
+.recommend b{font-size:18px}
+.aside-title{margin:0 0 17px}
+.aside-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 17px}
+.aside-heading .aside-title{margin:0}
+.selected-count{padding:4px 10px;border-radius:999px;background:#eee8fc;color:#5a489c;font-size:11px;font-weight:600;white-space:nowrap}
+.chosen{margin-bottom:22px}
+.chosen-head{justify-content:space-between;margin-bottom:12px;gap:6px}
+.right .chosen:first-of-type{padding-top:15px}
+.right .chosen:first-of-type .chosen-head{min-height:49px;margin-bottom:8px}
+.left > .course:first-of-type .course-head > .marked,
+.right .chosen:first-of-type .chosen-head > .marked{align-self:flex-start;margin-top:13px}
+.chosen-head .link{white-space:nowrap}
+.add{display:block;width:100%;height:63px;border:0;border-radius:11px;background:linear-gradient(100deg,#edf9fc,#f5f3fe);color:var(--blue);font-size:37px;font-weight:600}
+.target{margin-top:11px;background:white;border-radius:11px;padding-bottom:14px;box-shadow:0 1px 12px #263d6710}
+.target header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:linear-gradient(100deg,#efedfd,#fff 22%);border-radius:11px 11px 0 0}
+.target h3{font-size:16px;margin-right:14px}
+.target header span{border:1px solid #cee4ff;border-radius:5px;color:#4775ad;padding:3px 9px;font-size:12px}
+.table-box{margin:13px 14px 0;overflow:auto;border:1px solid #e8e8e8;border-radius:7px}
+table{border-collapse:collapse;width:100%;min-width:480px;color:#484848}
+th,td{text-align:center;padding:14px 10px;border-bottom:1px solid #ebebeb;font-size:13px;white-space:nowrap}
+th{background:#f8f8f8;color:#151515}
+tr:last-child td{border-bottom:none}
+.capacity{color:var(--green)}
+.short{color:#ef4848}
+.card.empty{display:grid;grid-template-columns:minmax(54px,31%) minmax(0,1fr);align-items:center;gap:clamp(10px,1.7vw,24px);padding:14px 18px}
+.empty .illustration{position:relative;width:min(100%,130px);height:94px;justify-self:center;background:radial-gradient(ellipse 50% 24% at 50% 94%,#e6f0fb,transparent);display:grid;justify-items:center;align-items:end;padding-bottom:13px}
+.empty .illustration:before{content:"";position:absolute;top:17px;width:58%;height:27px;background:linear-gradient(105deg,#eaf3ff,#bdcfe6);clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)}
+.empty .illustration:after{content:"";position:absolute;top:4px;left:37%;width:6px;height:17px;border-radius:6px;background:linear-gradient(#dbeafa,#b6cbe3);transform:rotate(15deg)}
+.illustration i{width:19px;height:42px;border-radius:3px;background:linear-gradient(#deebf9,#bdcee4);z-index:1}
+.illustration i:after{content:"";position:absolute;left:32%;right:32%;bottom:12px;height:6px;border-radius:5px;background:#bdcee4}
+.empty h3{font-size:16px}
+.empty p{margin:10px 0;color:#777;line-height:1.6}
+.foot{justify-content:flex-end;box-shadow:0 -3px 14px #23354e13;min-height:60px;padding-inline:24px}
+dialog{width:min(660px,calc(100vw - 24px));max-height:88dvh;border:0;border-radius:10px;box-shadow:0 14px 55px #182d4b38;padding:0;color:inherit}
+dialog::backdrop{background:#182d4b55}
+dialog.availability-dialog{width:min(900px,calc(100vw - 24px))}
+dialog.teacher-load-dialog{width:min(1640px,98vw)}
+dialog.teacher-load-dialog:not([open]){display:none}
+dialog.teacher-load-dialog .dialog-body{overflow:auto}
+.availability-scroll{overflow:auto;border:1px solid #bac8d7;border-radius:6px}
+.availability-table{min-width:620px;table-layout:fixed;color:#253344}
+.availability-table :is(th,td){border:1px solid #e4ebf3;padding:0;text-align:left;vertical-align:top}
+.availability-table thead th{background:#8b9cb0;color:#fff;text-align:center;padding:5px 6px;font-weight:600}
+.availability-table thead tr:first-child th{border-top:0}
+.availability-table thead .availability-date{background:#fff;color:#263344;font-weight:500;text-align:left;padding:5px 8px}
+.availability-table tbody td{height:62px;background:#fff}
+.availability-table tbody td.is-available{background:#eefde3;padding:6px 8px}
+.availability-table :is(th,td):first-child{border-left:0}
+.availability-table :is(th,td):last-child{border-right:0}
+.availability-table tbody tr:last-child td{border-bottom:0}
+.availability-slot{line-height:1.35;font-size:12px}
+.availability-slot+.availability-slot{margin-top:5px}
+.availability-slot time:before{content:"";display:inline-block;width:3px;height:9px;margin-right:5px;border-radius:2px;background:#3c8aff}
+.availability-slot span{display:block;margin:4px 0 0 8px;color:#61a719;font-weight:600}
+dialog h2{font-size:17px}
+dialog header,dialog footer{padding:15px 18px;display:flex;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #e7edf3}
+dialog footer{justify-content:flex-end;border-bottom:0;border-top:1px solid #e7edf3}
+.dialog-body{padding:18px;line-height:1.65}
+.dialog-body section+section{margin-top:15px}
+.dialog-body label{display:grid;gap:6px;margin:9px 0}
+.dialog-body select,.dialog-body textarea{font:inherit;border:1px solid #cbd9eb;border-radius:4px;padding:5px 8px}
+.float{position:fixed;z-index:4;width:max-content;max-width:min(360px,calc(100vw - 24px));background:#fff;padding:12px 15px;border-radius:7px;box-shadow:0 3px 20px #26385126;line-height:1.65;color:#666}
+.float strong{color:#f45155}
+.float .link{display:block;margin:8px 0 0 auto}
+.launcher{margin:24px}
+@media(max-width:1140px){.course-head .marked{max-width:52%}.card-meta{align-items:flex-start}}
+@media(max-width:840px){.top{flex-wrap:wrap}.zone{margin:0}.work{grid-template-columns:minmax(0,1fr) minmax(225px,.7fr);padding:12px;gap:10px}.grid{grid-template-columns:1fr}.course-head .marked{max-width:100%}.card-content{padding:12px}.card-title{margin-bottom:6px}}
+@media(max-width:620px){.shell{height:auto;min-height:100dvh}.top,.foot{position:sticky}.top{top:0}.foot{bottom:0}.work{display:flex;flex-direction:column}.right{order:-1}.pane{overflow:visible}.top-actions{margin-left:0}.card{min-height:145px}}
+</style>
+<body>
+<button class="primary launcher" data-action="open" hidden>打开选师 Demo</button>
+<main class="shell">
+  <header class="top">
+    <button class="x" data-action="close" aria-label="关闭">×</button><h1>选择授课老师</h1>
+    <span class="zone"><b>◉</b>上课时区： 中国 北京（Asia/Shanghai）</span>
+    <div class="top-actions"><button class="outline" data-action="requirements">查看老师要求</button><button class="outline" data-action="strategy">查看排课策略</button><button class="outline" data-action="request">查看排课要求</button></div>
+  </header>
+  <div class="work"><div class="pane left" aria-label="候选老师"></div><aside class="pane right" aria-labelledby="selected-heading"><header class="aside-heading"><h2 class="aside-title" id="selected-heading">已选授课老师</h2><span class="selected-count" role="status"></span></header><div class="chosen-list"></div></aside></div>
+  <footer class="foot"><button class="outline" data-action="transfer">无合适方案，转教务</button><button class="primary" data-action="generate">生成排课方案</button></footer>
+</main>
+<dialog aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button class="outline" data-action="dismiss" aria-label="关闭弹窗">×</button></header><div class="dialog-body"></div><footer></footer></dialog>
+<div class="float" hidden></div>
+<script>
+const courses=[
+  {id:'listening',name:'托福-听力-线上',long:'托福-听力-线上托福-听力-线上',mode:'线上',hours:34,total:18,teachers:['l1','l2','l3','l4']},
+  {id:'writing',name:'托福-写作-线下',mode:'线下',campus:'雅仕校区',hours:34,total:18,teachers:['w1','w2','w3'],relaxedTeachers:['w4']},
+  {id:'biology',name:'托福-口语-线上',mode:'线上',hours:16,total:8,teachers:['b1','b2','b3'],relaxedTeachers:['b4']},
+  {id:'chemistry',name:'托福-化学-线上',mode:'线上',hours:16,total:8,teachers:[],relaxedTeachers:['c1','c2']}
+];
+const profiles={
+  l1:['郑迪丽热巴普提','VA001688','star','停排-新生&老生','待审批'],
+  l2:['林依','VA001689','gold','停排-新生&老生','可排','passed'],
+  l3:['赵宁','VA001690','star','引导','停排-新生&老生','pending'],
+  l4:['何静','VA001691','gold','停排-新生&老生','待审批','rejected'],
+  w1:['郑迪丽','VA001682','','停排-新生&老生','可排','passed'],
+  w2:['陈静','VA001683','gold','可排','可排'],
+  w3:['郭文','VA001684','','引导','待审批'],
+  w4:['杨晨','VA001685','','可排','可排'],
+  b1:['许安','VA001701','','可排','可排'],
+  b2:['程欣','VA001702','gold','可排','待审批'],
+  b3:['周航','VA001703','','引导','可排'],
+  b4:['谢琳','VA001704','','可排','可排'],
+  c1:['沈嘉','VA001721','','可排','可排'],
+  c2:['王瑾','VA001722','gold','可排','可排']
+};
+const snapshot=[
+  {listening:['l1',15],writing:['w1',15],biology:['b1',7],chemistry:['c1',6]},
+  {listening:['l2',16],writing:['w2',16],biology:['b2',8],chemistry:['c2',8]},
+  {listening:['l3',13],writing:['w2',14],biology:['b1',6],chemistry:['c1',7]},
+  {listening:['l4',14],writing:['w3',15],biology:['b2',7],chemistry:['c2',6]},
+  {listening:['l1',14],writing:['w3',14],biology:['b3',6],chemistry:['c2',7]}
+];
+const $=selector=>document.querySelector(selector);
+const scenario=new URLSearchParams(location.search).get('scenario')||'consult';
+const requiresApprovalBeforePlan=!['educator','homeroom'].includes(scenario);
+const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const org='唯寻上海–英联邦浦西中心–班课教学部–教学组';
+const activeComb=()=>Object.keys(state.selected).length?snapshot.find(combo=>Object.entries(state.selected).every(([course,teacher])=>combo[course][0]===teacher)):null;
+const name=id=>profiles[id][0]+'('+profiles[id][1]+')';
+function courseLevelTag(course){
+  const rank=profiles[state.selected[course.id]]?.[2];
+  return rank?`<span class="course-level-tag ${rank}">${rank==='star'?'明星课程':'金牌课程'}</span>`:'';
+}
+function newState(){
+  const selected={listening:'l1'};
+  return {selected,expanded:new Set(courses.filter(course=>!selected[course.id]).map(course=>course.id)),targets:new Set(),
+    filters:{style:'循序善诱',gender:'女老师',level:'金牌'},approvals:Object.fromEntries(Object.entries(profiles).map(([id,p])=>[id,p[5]||''])),approvalReasons:{}};
+}
+let state=newState();
+let floatingAnchor=null;
+let profileView=null;
+const regularStatus=value=>['可排','引导'].includes(value);
+const statusColor=value=>regularStatus(value)?'status-green':'status-orange';
+const needsApproval=id=>![profiles[id][3],profiles[id][4]].every(regularStatus);
+const pool=course=>state.filters.style?course.teachers:[...course.teachers,...(course.relaxedTeachers||[])];
+function card(course,id,{right=false,coverage}={}){
+  const [teacher,code,rank,teacherStatus,subjectStatus]=profiles[id];
+  const selected=state.selected[course.id]===id;
+  const approval=state.approvals[id];
+  const info=[['老师排课状态',teacherStatus],['课程排课状态',subjectStatus]].map(([label,value])=>
+    `<button class="tag ${statusColor(value)}" data-action="statuses" data-teacher="${id}" aria-label="${label}：${escape(value)}">${escape(value)}</button>`).join('');
+  const approvalMarkup=approval==='passed'?'<span class="approval-text">● 排课审批通过</span>':approval==='pending'?'<span class="approval-text pending">● 排课审批中…</span>':
+    approval==='rejected'?'<button class="approval rejected" data-action="rejected" data-teacher="'+id+'">查看驳回原因</button>':
+    needsApproval(id)?'<button class="approval" data-action="approve" data-teacher="'+id+'">提交排课审批</button>':'';
+  return `<article class="card" data-teacher-card="${id}">${right&&coverage!=null?`<div class="recommend"><em>✦</em>系统推荐，可排：<b>${coverage}</b>/${course.total}</div>`:''}
+    <button class="corner" data-action="select" data-course="${course.id}" data-teacher="${id}" aria-label="${selected?'取消选择':'选择'}${escape(teacher)}" aria-pressed="${selected}">✓</button>
+    <div class="card-content"><div class="card-title">
+    ${rank?`<button class="badge ${rank}" data-action="rank" data-teacher="${id}" aria-label="${rank==='star'?'明星':'金牌'}课时包">${rank==='star'?'◆':'🏅'}</button>`:''}
+    <button class="link teacher-name" title="${escape(name(id))}" data-action="profile" data-teacher="${id}">${escape(teacher)}(${code})</button></div>
+    <div class="card-meta"><span class="org" title="${org}">${org}</span><button class="link" data-action="availability" data-course="${course.id}" data-teacher="${id}">可排时段 <span class="chevron">›</span></button></div>
+    <div class="card-bottom"><div class="statuses">${info}</div>${approvalMarkup}</div></div></article>`;
+}
+const targetExamples=[
+  {frequency:'每周 1–2 节',time:'优先 周一 18:30—20:30',weekCap:2,dayCap:1,rows:[
+    ['2026.09.01—2026.09.06',0,0,0,0],['2026.09.07—2026.09.13',3,1,2,2],['2026.09.14—2026.09.20',7,1,2,3],
+    ['2026.09.21—2026.09.27',7,1,2,1],['2026.09.28—2026.09.30',3,1,2,0]
+  ]},
+  {total:5,time:'常规 空闲时段可排',weekCap:3,dayCap:1,rows:[
+    ['2026.10.05—2026.10.11',4,3,3,3],['2026.10.12—2026.10.18',3,2,2,2]
+  ]}
+];
+const lessonRange=(min,max)=>min===max?`${min} 节`:`${min} — ${max} 节`;
+function targets({frequency,total,time,weekCap,dayCap,rows},index){
+  const tags=[frequency?`排课频次 ${frequency}`:`总课节数 ${total}节`,time,`课程周上限 ${weekCap}节`,`课程日上限 ${dayCap}节`];
+  return `<section class="target"><header><h3>学生排课目标 ${index+1}</h3>${tags.map(tag=>`<span>${escape(tag)}</span>`).join('')}</header>
+  <div class="table-box"><table><thead><tr>${['排课日期','有效排课天数','学生排课要求','学生可排课节数','学生排课目标'].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map(([date,days,min,max,capacity])=>`<tr><td>${date}</td><td>${days}天</td><td>${lessonRange(min,max)}</td><td class="${capacity<min?'short':'capacity'}">${capacity} 节</td><td>${lessonRange(Math.min(min,capacity),Math.min(max,capacity))}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
+function candidateNotice(course,count){
+  if(count>=4)return '';
+  const title=count===0?'当前要求下，暂无可用老师':'当前要求下，可用老师较少';
+  const extra=state.filters.style?(course.relaxedTeachers?.length||0):0;
+  const detail=`放宽授课风格要求后，新增${extra}位可用老师`;
+  const action=`<button class="link" data-action="${extra?'relax':'edit-req'}" data-course="${course.id}">放宽要求并推荐老师 <span class="chevron" aria-hidden="true">›</span></button>`;
+  return `<article class="card empty"><div class="illustration" aria-hidden="true"><i></i></div><div><h3>${title}</h3><p>${detail}</p>${action}</div></article>`;
+}
+function leftCourse(course){
+  const open=state.expanded.has(course.id), target=state.targets.has(course.id), candidates=pool(course);
+  const modeLabel=['线下','OMO'].includes(course.mode)&&course.campus?`${course.mode} ${course.campus}`:course.mode;
+  return `<section class="course" id="course-${course.id}"><header class="course-head" data-course-heading="${course.id}"><h2 class="marked"><button type="button" class="course-title-toggle" data-action="expand" data-course="${course.id}" aria-expanded="${open}" title="${escape(course.long||course.name)}">${escape(course.long||course.name)}</button>${courseLevelTag(course)}</h2>
+    <div class="chips"><span class="chip mode">${escape(modeLabel)}</span><span class="chip">${course.hours}课时/${course.total}节</span><span class="chip">2课时/节</span><span class="chip">1.5课时/节</span></div>
+    <div class="course-actions"><button class="link" data-action="target" data-course="${course.id}" aria-expanded="${target}">查看排课目标 <span class="chevron" aria-hidden="true">${target?'⌃':'⌄'}</span></button></div></header>
+    ${target?targetExamples.map(targets).join(''):''}
+    ${open?`<div class="grid">${candidates.map(id=>card(course,id)).join('')}${candidateNotice(course,candidates.length)}</div>`:''}</section>`;
+}
+function render(){
+  const combination=activeComb();
+  $('.left').innerHTML='<h2 class="aside-title">系统推荐结果</h2>'+courses.map(leftCourse).join('');
+  const count=courses.filter(course=>state.selected[course.id]).length;
+  $('.selected-count').textContent=`已选择：${count}/${courses.length}门`;
+  $('.chosen-list').innerHTML=courses.map(course=>{
+    const [suggested,coverage]=combination?.[course.id]||[];
+    const selected=state.selected[course.id];
+    const id=selected||(pool(course).includes(suggested)?suggested:'');
+    return `<section class="chosen" data-chosen="${course.id}"><header class="chosen-head"><h3 class="marked"><span>${course.name}</span>${courseLevelTag(course)}</h3>
+      ${id?`<button class="link" data-action="jump" data-course="${course.id}">查看更多教师</button>`:''}</header>
+      ${id?card(course,id,{right:true,coverage}):`<button class="add" data-action="jump" data-course="${course.id}" aria-label="添加${course.name}老师">＋</button>`}</section>`;
+  }).join('');
+  $('[data-action="generate"]').disabled=!canGeneratePlan();
+}
+function canGeneratePlan(){
+  return courses.some(course=>state.selected[course.id])&&
+    courses.every(course=>state.selected[course.id]||pool(course).length===0);
+}
+function jump(course){
+  state.expanded.add(course);
+  render();
+  $('#course-'+course).scrollIntoView({block:'start',behavior:'smooth'});
+}
+function toggleCoursePanel(panels,course){
+  if(panels.has(course))panels.delete(course);
+  else panels.add(course);
+  render();
+}
+function dialog(title,body,actions='',displayClass=''){
+  $('dialog').className=displayClass;
+  $('#dialog-title').textContent=title;
+  $('.dialog-body').innerHTML=body;
+  $('dialog footer').innerHTML=actions||'<button class="outline" data-action="dismiss">关闭</button>';
+  if(!$('dialog').open)$('dialog').showModal();
+}
+const weekDays=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
+const standardSlots=[[500,620],[630,750],[810,930],[960,1080],[1110,1230]];
+const sampleStudentSlots={
+  listening:[[0,1,2,3,4],[0,3],[0,4],[1,2],[1,3],[2,4],[1,2,3]],
+  writing:[[0,3],[1,2],[0,2],[2,4],[1,4],[1,2],[0,2,3]],
+  biology:[[1,4],[0,1],[2,4],[0,2],[1,3],[1,4],[2,3]],
+  chemistry:[[2,3],[0,3],[1,4],[1,3],[0,2],[0,3],[1,2]]
+};
+const sampleTeacherSlots=[[0,1,2,3,4],[3,4],[0,2],[1,2,4],[0,1,3],[0,1],[1,2,3]];
+const clock=minute=>String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+function dayIntersection(student,teacher){
+  return student.flatMap(([studentStart,studentEnd])=>teacher.flatMap(([teacherStart,teacherEnd])=>{
+    const start=Math.max(studentStart,teacherStart);
+    const end=Math.min(studentEnd,teacherEnd);
+    return start<end?[[start,end]]:[];
+  }));
+}
+function showAvailability(course,teacher){
+  const templateOffset=Object.keys(profiles).indexOf(teacher)%weekDays.length;
+  const intersections=sampleStudentSlots[course].map((slots,dayIndex)=>
+    dayIntersection(slots.map(slot=>standardSlots[slot]),
+      sampleTeacherSlots[(dayIndex+templateOffset)%weekDays.length].map(slot=>standardSlots[slot])));
+  const dates=weekDays.map((_,index)=>`2026-08-${24+index}`);
+  const headings=weekDays.map(day=>`<th scope="col">${day}</th>`).join('');
+  const dateRow=dates.map(date=>`<th class="availability-date">${date}</th>`).join('');
+  const rows=standardSlots.map(([rowStart,rowEnd])=>`<tr>${intersections.map(intervals=>{
+    const cells=intervals.filter(([start])=>start>=rowStart&&start<rowEnd);
+    return cells.length?`<td class="is-available">${cells.map(([start,end])=>
+      `<div class="availability-slot"><time>${clock(start)}-${clock(end)}</time><span>可排</span></div>`).join('')}</td>`:'<td></td>';
+  }).join('')}</tr>`).join('');
+  dialog('可排时段',`<div class="availability-scroll"><table class="availability-table" aria-label="老师与学生共同可排的周课表">
+    <thead><tr>${headings}</tr><tr>${dateRow}</tr></thead><tbody>${rows}</tbody></table></div>`,'','availability-dialog');
+}
+function showTeacherProfile(){
+  const {teacher,year,showTags}=profileView;
+  const [,employeeId,rank,status]=profiles[teacher];
+  const subjects=courses.filter(course=>[...course.teachers,...(course.relaxedTeachers||[])].includes(teacher));
+  const months=Array.from({length:12},(_,i)=>i+1);
+  const load=months.map(month=>`${Math.max(0,32+month*3+(year-2026)*4+Object.keys(profiles).indexOf(teacher)*2)} / 80`);
+  const fields=[
+    ['工号',`<span class="teacher-profile-id">${employeeId}</span>`],['教师级别',({star:'明星',gold:'金牌'})[rank]||'普通'],
+    ['教师性别','--'],['教师类型','全职'],['所属校区','雅仕校区'],['所属部门',escape(org)],
+    ['授课科目',subjects.map(course=>`<div>${escape(course.name)}</div>`).join('')+(`<small>共 ${subjects.length} 门</small>`)],
+    ['排课状态',`<span class="tag ${statusColor(status)}">${escape(status)}</span>`],['授课方式','线上/线下'],
+    ['课时负载',load[9]],['授课风格','<span class="teacher-profile-style">循序善诱</span>'],['备注','--'],
+    ['排课标签',`<button type="button" class="teacher-profile-tag-link" data-action="profile-tags" aria-expanded="${showTags}">${showTags?'收起标签':'查看标签'}</button>`]
+  ];
+  const buttonFocus=document.activeElement?.dataset;
+  dialog('教师信息',`<div class="teacher-profile-scroll"><table class="teacher-profile-table" aria-label="${escape(name(teacher))}的教师信息">
+    <thead><tr>${fields.map(([label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+    <tbody><tr>${fields.map(([,value])=>`<td>${value}</td>`).join('')}</tr></tbody></table></div>
+    ${showTags?'<div class="teacher-profile-tags"><strong>排课标签</strong><span>可带试听</span><span>可带诊断</span><span>可带自组班</span></div>':''}
+    <div class="teacher-load-year"><button type="button" data-action="profile-year" data-step="-1" aria-label="上一年">◀</button><strong>${year}</strong><button type="button" data-action="profile-year" data-step="1" aria-label="下一年">▶</button></div>
+    <div class="teacher-load-scroll"><table><thead><tr><th scope="col">月份</th>${months.map(month=>`<th scope="col">${month}月</th>`).join('')}</tr></thead>
+    <tbody><tr><th scope="row">已排课量/课量上限</th>${load.map(value=>`<td>${value}</td>`).join('')}</tr></tbody></table></div>`,'','teacher-load-dialog');
+  if(buttonFocus?.action==='profile-year')$('[data-action="profile-year"][data-step="'+buttonFocus.step+'"]').focus();
+  if(buttonFocus?.action==='profile-tags')$('[data-action="profile-tags"]').focus();
+}
+function requirements(edit=false){
+  const fields=[['style','授课风格',['循序善诱','热情活泼','严格严肃']],['gender','教师性别',['女老师','男老师']],['level','教师级别',['普通','金牌','明星']]];
+  const body=edit?fields.map(([key,label,options])=>`<label>${label}<select name="${key}"><option value="">不限</option>${options.map(value=>`<option${value===state.filters[key]?' selected':''}>${value}</option>`).join('')}</select></label>`).join(''):
+    fields.filter(([key])=>state.filters[key]).map(([key,label])=>`<p>${label}：${escape(state.filters[key])}</p>`).join('')||'<p>暂无老师要求</p>';
+  dialog(edit?'修改老师要求':'查看老师要求',body,edit?'<button class="outline" data-action="requirements">取消</button><button class="primary" data-action="save-req">确认修改并重新生成方案</button>':'<button class="primary" data-action="edit-req">修改老师要求</button>');
+}
+function showFloat(anchor,body){
+  const rect=anchor.getBoundingClientRect(), el=$('.float');
+  floatingAnchor=anchor;
+  el.innerHTML=body;el.hidden=false;
+  el.style.left=Math.max(8,Math.min(rect.left,innerWidth-el.offsetWidth-12))+'px';
+  el.style.top=(rect.bottom+el.offsetHeight+8<innerHeight?rect.bottom+5:Math.max(8,rect.top-el.offsetHeight-5))+'px';
+}
+function hideFloat(){floatingAnchor=null;$('.float').hidden=true}
+function showTeacherTip(button){
+  const [, , rank, teacherStatus, courseStatus]=profiles[button.dataset.teacher];
+  const body=button.dataset.action==='rank'
+    ?`选择该老师排课时，需购买<br><b>${rank==='star'?'◆ 明星课时包':'🏅 金牌课时包'}</b>`
+    :`<p><i class="status-dot ${statusColor(teacherStatus)}"></i>老师排课状态：${escape(teacherStatus)}</p><p><i class="status-dot ${statusColor(courseStatus)}"></i>课程排课状态：${escape(courseStatus)}</p>`;
+  showFloat(button,body);
+}
+function submitApproval(id,reason=''){
+  if(reason)state.approvalReasons[id]=reason;
+  state.approvals[id]='pending';
+  const approvals=state.approvals;
+  render();
+  setTimeout(()=>{
+    if(state.approvals!==approvals)return;
+    approvals[id]=id==='l4'||id==='w3'?'rejected':'passed';
+    render();
+  },2400);
+}
+function generatePlan({confirmedPartial=false}={}){
+  if(!canGeneratePlan())return;
+  const selected=courses.filter(course=>state.selected[course.id]);
+  if(selected.length<courses.length&&!confirmedPartial){
+    dialog('生成排课方案','<p>仅生成已选授课老师的排课方案</p>',
+      '<button class="outline" data-action="dismiss">取消</button><button class="primary" data-action="confirm-partial-plan">确认生成</button>');
+    return;
+  }
+  const awaitingApproval=[...new Set(selected.map(course=>state.selected[course.id]))]
+    .filter(id=>needsApproval(id)&&state.approvals[id]!=='passed');
+  awaitingApproval.filter(id=>!state.approvals[id]).forEach(id=>submitApproval(id));
+  if(requiresApprovalBeforePlan&&awaitingApproval.length){
+    dialog('排课审批','<p>已选授课老师排课需审批，请审批通过后再生成排课方案。</p>');
+    return;
+  }
+  const combination=activeComb();
+  dialog('排课方案',selected.map(course=>
+    `<p>${course.name}　${escape(name(state.selected[course.id]))}${combination?'　可排 '+combination[course.id][1]+'/'+course.total+' 节':''}</p>`
+  ).join(''));
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-action]');
+  if(!event.target.closest('.float')&&button!==floatingAnchor)hideFloat();
+  if(!button){
+    const heading=event.target.closest('[data-course-heading]');
+    if(heading)toggleCoursePanel(state.expanded,heading.dataset.courseHeading);
+    return;
+  }
+  const {action,course,teacher}=button.dataset;
+  switch(action){
+    case 'close':$('.shell').hidden=true;$('.launcher').hidden=false;break;
+    case 'open':state=newState();render();$('.launcher').hidden=true;$('.shell').hidden=false;break;
+    case 'dismiss':$('dialog').close();break;
+    case 'jump':jump(course);break;
+    case 'target':case 'expand':{
+      const focusClass=button.matches('.course-title-toggle')?'.course-title-toggle':'.course-actions button';
+      toggleCoursePanel(action==='target'?state.targets:state.expanded,course);
+      $(`#course-${course} ${focusClass}[data-action="${action}"]`).focus({preventScroll:true});
+      break;
+    }
+    case 'select':{
+      if(state.selected[course]===teacher){
+        delete state.selected[course];
+        jump(course);
+        break;
+      }
+      state.selected[course]=teacher;
+      state.expanded.delete(course);
+      state.targets.delete(course);
+      const next=courses.find(item=>!state.selected[item.id]);
+      if(next)jump(next.id);
+      else render();
+      break;
+    }
+    case 'requirements':requirements();break;
+    case 'edit-req':requirements(true);break;
+    case 'save-req':
+      state.filters=Object.fromEntries([...document.querySelectorAll('.dialog-body select')].map(select=>[select.name,select.value]));
+      for(const item of courses){
+        if(state.selected[item.id]&&!pool(item).includes(state.selected[item.id])){
+          delete state.selected[item.id];
+          state.expanded.add(item.id);
+        }
+      }
+      $('dialog').close();render();break;
+    case 'strategy':dialog('查看排课策略','<section><h3>全局排课策略</h3><p>多科目联合试排，同一时段只安排一节课。</p></section>'+courses.map(course=>`<section><h3>${course.name}</h3><p>按周期匹配学生可排时段，优先保留固定时段。</p></section>`).join(''));break;
+    case 'request':dialog('查看排课要求','<section><h3>排课要求</h3><p>按各课程周期排课，工作日晚间优先，排完全部课时结束。</p></section><section><h3>附件</h3><p>--</p></section>');break;
+    case 'profile':profileView={teacher,year:2026,showTags:false};showTeacherProfile();break;
+    case 'profile-year':profileView.year+=Number(button.dataset.step);showTeacherProfile();break;
+    case 'profile-tags':profileView.showTags=!profileView.showTags;showTeacherProfile();break;
+    case 'availability':showAvailability(course,teacher);break;
+    case 'rank':case 'statuses':showTeacherTip(button);break;
+    case 'rejected':showFloat(button,`<p><strong>驳回原因</strong> 当前时段已有教研安排，请补充可调换的时段。</p><button class="link" data-action="reapply" data-teacher="${teacher}">重新申请排课 ›</button>`);break;
+    case 'reapply':
+      hideFloat();
+      dialog('重新申请排课审批','<label>申请原因（必填）<textarea rows="4" maxlength="500" placeholder="请输入申请原因" required></textarea></label>',
+        `<button class="outline" data-action="dismiss">取消</button><button class="primary" data-action="confirm-reapply" data-teacher="${teacher}">确认提交</button>`);
+      $('dialog textarea').focus();
+      break;
+    case 'confirm-reapply':{
+      const field=$('dialog textarea');
+      const reason=field.value.trim();
+      if(!reason){field.setCustomValidity('请填写申请原因');field.reportValidity();field.setCustomValidity('');break;}
+      $('dialog').close();
+      submitApproval(teacher,reason);
+      break;
+    }
+    case 'approve':hideFloat();submitApproval(teacher);break;
+    case 'relax':state.filters.style='';jump(course);break;
+    case 'generate':generatePlan();break;
+    case 'confirm-partial-plan':generatePlan({confirmedPartial:true});break;
+    case 'transfer':dialog('转教务','<label>补充咨单要求<textarea rows="4" placeholder="请输入补充要求" required></textarea></label>','<button class="outline" data-action="dismiss">取消</button><button class="primary" data-action="confirm-transfer">确认转教务</button>');break;
+    case 'confirm-transfer':{
+      const field=$('dialog textarea');
+      if(!field.value.trim()){field.setCustomValidity('请填写补充咨单要求');field.reportValidity();field.setCustomValidity('');break;}
+      dialog('转交成功','<p>售前咨单已转教务处理。</p>');break;
+    }
+  }
+});
+document.querySelectorAll('.pane').forEach(pane=>pane.addEventListener('scroll',hideFloat,{passive:true}));
+document.addEventListener('pointerover',event=>{
+  const button=event.target.closest('button:is([data-action="rank"],[data-action="statuses"])');
+  if(button&&button!==floatingAnchor&&event.pointerType==='mouse')showTeacherTip(button);
+});
+document.addEventListener('pointerout',event=>{
+  if(floatingAnchor?.matches('[data-action="rank"],[data-action="statuses"]')&&
+    floatingAnchor.contains(event.target)&&!floatingAnchor.contains(event.relatedTarget))hideFloat();
+});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')hideFloat()});
+render();
+setTimeout(()=>{
+  if(state.approvals.l3==='pending'){state.approvals.l3='passed';render()}
+},14000);
+</script>
+</body>
+</html>

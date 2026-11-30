@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>匹配策略 · 多阶段布局 Demo</title>
+<style>
+:root{font:14px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#162744;background:#edf2f9;--muted:#526580;--blue:#245ee8;--line:#dce5f1;--pale:#f5f8fd}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #5484ff;outline-offset:2px}[hidden]{display:none!important}
+.shell{max-width:1340px;min-height:100dvh;margin:auto;background:#f5f8fc;display:flex;flex-direction:column;border-inline:1px solid var(--line)}
+.top,.bottom{position:sticky;z-index:5;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 28px}
+.top{top:0;border-bottom:1px solid var(--line)}.bottom{bottom:0;border-top:1px solid var(--line);margin-top:auto;min-height:70px;box-shadow:0 -6px 24px #263c630b}
+.heading,.actions,.chips,.stage-title,.rule-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.heading{gap:13px}.symbol{background:#245ee8;color:white;border-radius:10px;display:grid;place-items:center;width:38px;height:38px;font-size:22px}.heading h1{margin:0;font-size:22px;letter-spacing:.015em}.zone,.chip{color:#3c557e;background:#eef3fb;border-radius:6px;padding:3px 8px;font-size:12px}.chip.mode{background:#e8f2ff;color:#2457a5}
+.workspace{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start;gap:24px;padding:25px 28px 36px}
+.sidebar{position:sticky;top:100px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px}
+.sidebar h2{margin:3px 8px 10px;font-size:12px;color:var(--muted)}.nav-button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;text-align:left;background:none;color:#314969;padding:10px 9px;border:1px solid transparent;border-radius:7px;margin:2px 0}.nav-button[aria-current]{background:#edf3ff;border-color:#dde8ff;color:#1b50c9;font-weight:700}.nav-button span:first-child{overflow-wrap:anywhere}.nav-count{font-size:11px;white-space:nowrap;color:#526580}
+.course-head{margin-bottom:15px}.course-head h2{font-size:24px;margin:0 0 7px}.summary{margin:0 0 16px;border-left:3px solid #79a5ff;background:#edf4ff;padding:10px 13px;color:#345479;border-radius:0 8px 8px 0}.summary strong{margin-right:8px;color:#224e96}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;margin:0 0 10px;overflow:hidden}.card.open{border-color:#a8c2f9;box-shadow:0 5px 18px #2d5aac0b}
+.stage-toggle{display:grid;grid-template-columns:minmax(130px,1.14fr) minmax(165px,1.6fr) minmax(110px,1fr) 29px;align-items:center;gap:12px;border:0;background:#fff;color:inherit;text-align:left;width:100%;padding:14px 16px}.stage-toggle:hover{background:#f7faff}.card.open .stage-toggle{background:#f3f7ff}.stage-title strong{border-radius:6px;background:#e8efff;color:#2859cf;padding:4px 9px}.stage-date{font-variant-numeric:tabular-nums;color:#354e72}.stage-target{color:#344d70}.arrow{justify-self:end;font-size:17px;color:#405b83}.card.open .arrow{transform:rotate(180deg)}
+.card-body{border-top:1px solid var(--line);padding:16px}.field-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px}.field{display:grid;align-content:start;gap:5px;min-width:0}.field.wide{grid-column:span 2}.field-label{font-size:12px;color:var(--muted)}.field strong{font-size:14px;font-weight:650;min-height:24px}.date-editor,.frequency,.rule-controls{display:flex;align-items:center;gap:6px}.date-editor input{flex:1}.frequency select{flex:1}.frequency input{width:48px}.field input,.field select,.rule-controls input,.rule-controls select{background:#fff;color:inherit;border:1px solid #c3d1e4;border-radius:6px;min-width:0;min-height:34px;padding:5px 7px}.field select{max-width:100%;width:100%}.field input:not([type=number]){width:100%}
+.rules{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.rule-heading{justify-content:space-between;margin:0 0 5px}.rule-heading strong{font-size:13px}.rule-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:7px 9px;background:var(--pale);border:1px solid #e5ebf4;border-radius:7px;margin-top:5px}.rule-row .rule-controls{flex-wrap:wrap}.rule-action{margin-left:auto}.empty-summary{margin:13px 0 0;padding:8px 11px;border-radius:6px;background:var(--pale);font-size:12px;color:var(--muted)}.rule-tag{color:#2452b8;background:#e7efff;border-radius:4px;padding:2px 7px;font-size:12px}.rule-tag.blocked{color:#93401e;background:#fff0e8}
+.weekdays{min-width:118px}.weekdays summary{cursor:pointer;background:#fff;border:1px solid #c3d1e4;border-radius:6px;padding:5px 7px;color:#314969}.weekdays div{display:flex;gap:5px;flex-wrap:wrap;max-width:192px;margin-top:4px}.weekdays label{white-space:nowrap}.weekdays input[type=checkbox]{min-height:auto;margin-right:3px;accent-color:var(--blue)}
+.field:has(.frequency){grid-column:span 2}
+.mode-row{grid-column:1/-1}.mode-row fieldset{border:0;margin:0;padding:0;min-width:0}.mode-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--pale)}.mode-switch label{position:relative;text-align:center;cursor:pointer}.mode-switch input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.mode-switch span{display:block;padding:6px 2px;border-radius:5px}.mode-switch input:checked+span,.mode-chip{background:#e3eeff;color:#1d54c0;font-weight:700}.mode-switch input:focus-visible+span{outline:2px solid #5484ff}.mode-chip{width:fit-content;border-radius:5px;padding:2px 8px}
+.time-panel{margin-top:14px;border:1px solid var(--line);border-radius:8px}.time-panel>h4{margin:0;padding:7px 11px;border-radius:7px 7px 0 0;background:linear-gradient(105deg,#f2f7ff,#e6efff);color:#264975;font-size:13px}.time-panel-body{padding:9px 11px}.time-panel-body .rules{margin-top:9px;padding-top:8px}.time-panel-body .rules:first-child{margin-top:0;padding-top:0;border:0}.scope-chip{color:#146455;background:#e5f7ef;padding:3px 8px;border-radius:5px;width:fit-content}.ban-empty{display:flex;flex-wrap:wrap;gap:6px 20px;color:var(--muted);font-size:12px}
+.btn{border:1px solid #ccd9ee;color:#253d65;background:#fff;border-radius:7px;padding:8px 13px;font-weight:650}.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn.primary:hover{background:#194ecb}.link{border:0;background:none;color:#1d55ce;padding:3px;font-weight:650}.link.danger{color:#a83a35}.link:disabled{color:#68778b;cursor:default}.alert{color:#a33429;margin:0}.success{color:#146944}.bottom .actions{margin-left:auto}.stage-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:13px}.stage-toolbar:has(:only-child){justify-content:flex-end}.section-title{font-size:14px;color:#334d72;margin:0 0 8px}
+@media(max-width:1060px){.workspace{grid-template-columns:190px minmax(0,1fr);padding-inline:18px;gap:16px}.field-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.stage-toggle{grid-template-columns:minmax(115px,1fr) minmax(150px,1.35fr) minmax(95px,1fr) 18px}}
+@media(max-width:690px){.workspace{grid-template-columns:minmax(0,1fr);padding:14px 11px 25px}.sidebar{position:static}.sidebar nav{display:flex;flex-wrap:wrap;gap:3px}.nav-button{width:auto}.sidebar h2{display:none}.top,.bottom{padding:10px 12px}.heading h1{font-size:18px}.symbol{display:none}.zone{font-size:10px}.field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stage-toggle{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:10px}.stage-title{grid-row:1}.stage-date{grid-column:1}.stage-target{grid-column:1}.arrow{grid-column:2;grid-row:1/4}.card-body{padding:12px}.bottom{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top"><div class="heading"><span class="symbol" aria-hidden="true">▤</span><h1 id="title">查看匹配策略</h1><span class="zone">中国 · 北京（Asia/Shanghai）</span></div></header>
+<div class="workspace"><aside class="sidebar"><h2>策略范围</h2><nav id="nav" aria-label="策略范围"></nav></aside><main id="main"></main></div>
+<footer class="bottom"><p class="alert" id="status" role="status"></p><div class="actions" id="actions"></div></footer>
+</div>
+<script>
+const modes={frequency:'按频次排课',count:'按课节数排课',remaining:'排完剩余课程'};
+const scopeNames={all:'全部空闲时段可排',specified:'指定范围内空闲时段可排'};
+const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
+const ruleGroups={range:'指定范围',fixed:'固定时段',preferred:'优先时段',blocked:'不可排时段'};
+const phase=(id,start,end,values={})=>({id,start,end,mode:'frequency',period:'week',min:1,max:1,count:2,weekCap:'',dayCap:'1',scope:'all',rules:[],...values});
+let saved={global:{weekCap:'',dayCap:'',method:'随机排课'},courses:[
+ {id:'business',name:'ALEVEL-商务-OCR-线上',mode:'线上',hours:10,total:5,duration:2,phases:[phase('b1','2026-11-08','2026-12-03'),phase('b2','2026-12-04','2026-12-16',{mode:'count'}),phase('b3','2026-12-17','2026-12-30',{mode:'count'})]},
+ {id:'accounting',name:'ALEVEL-会计-EDX-线下',mode:'线下',campus:'舜元中心',hours:10,total:5,duration:2,phases:[phase('a1','2026-11-08','2026-12-30',{period:'biweek',min:1,max:2,weekCap:'2',rules:[{type:'preferred',days:['周四'],start:'18:30',end:'20:30'},{type:'blocked',from:'2026-12-20',to:'2026-12-23',days:[],allDay:true,start:'',end:''}]})]}
+]};
+let draft=null,current='business',open='b1',nextId=1;
+const $=selector=>document.querySelector(selector);
+const state=()=>draft||saved;
+const course=()=>state().courses.find(item=>item.id===current);
+const esc=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const opts=(values,selected)=>Object.entries(values).map(([key,name])=>`<option value="${esc(key)}" ${String(selected)===key?'selected':''}>${esc(name)}</option>`).join('');
+const limits=Object.fromEntries([['','无特殊要求'],...Array.from({length:10},(_,i)=>[String(i+1),` ${i+1} 节`])]);
+const dateText=value=>value?value.replaceAll('-','.'):'待填写';
+const phaseDates=s=>s.mode==='remaining'&&!s.end?`${dateText(s.start)} 起`:`${dateText(s.start)} 至 ${dateText(s.end)}`;
+const target=s=>s.mode==='remaining'?'排完剩余课程':s.mode==='count'?`${s.count||'—'} 节`:`${s.period==='week'?'每周':'每两周'} ${s.min===s.max?s.min:s.min+'–'+s.max} 节`;
+const field=(label,content,wide=false)=>`<div class="field ${wide?'wide':''}"><span class="field-label">${label}</span>${content}</div>`;
+const value=text=>`<strong>${esc(text)}</strong>`;
+const input=(key,label,type,val,min='')=>`<input data-field="${key}" aria-label="${label}" type="${type}" value="${esc(val)}" ${min!==''?`min="${min}" max="99"`:''}>`;
+const select=(key,label,values,val)=>`<select data-field="${key}" aria-label="${label}">${opts(values,val)}</select>`;
+const capLabel=val=>val?`${val} 节`:'无特殊要求';
+const hasPhaseWeekCap=s=>s.mode!=='frequency'||s.period!=='week';
+function showStatus(text='',success=false){
+  $('#status').textContent=text;$('#status').classList.toggle('success',success);
+}
+function render(){
+  $('#title').textContent=draft?'修改匹配策略':'查看匹配策略';
+  const entries=[{id:'global',name:'全局匹配策略'},...state().courses];
+  $('#nav').innerHTML=entries.map(item=>`<button class="nav-button" type="button" data-course="${item.id}" ${item.id===current?'aria-current="true"':''}><span>${esc(item.name)}</span>${item.phases?`<span class="nav-count">${item.phases.length} 阶段</span>`:''}</button>`).join('');
+  $('#main').innerHTML=current==='global'?renderGlobal():renderCourse(course());
+  $('#actions').innerHTML=draft?'<button class="btn" data-action="cancel">取消</button><button class="btn primary" data-action="save">确认修改并重新生成方案</button>':'<button class="btn primary" data-action="edit">修改匹配策略</button>';
+}
+function renderGlobal(){
+  const g=state().global;
+  return `<header class="course-head"><h2>全局匹配策略</h2></header><section class="card"><div class="card-body field-grid" data-global>
+   ${field('学生每周排课上限',draft?select('weekCap','学生每周排课上限',limits,g.weekCap):value(capLabel(g.weekCap)))}
+   ${field('学生每日排课上限',draft?select('dayCap','学生每日排课上限',limits,g.dayCap):value(capLabel(g.dayCap)))}
+   ${field('多课程排课方式',draft?select('method','多课程排课方式',{'随机排课':'随机排课','交叉排课':'交叉排课'},g.method):value(g.method))}
+   </div></section>`;
+}
+const summaryText=item=>item.phases.map(s=>target(s)).join('、');
+function renderCourse(item){
+  return `<header class="course-head"><h2>${esc(item.name)}</h2><div class="chips"><span class="chip mode">${esc([item.mode,item.campus].filter(Boolean).join(' · '))}</span><span class="chip">${item.hours} 课时 / ${item.total} 节</span><span class="chip">${item.duration} 课时 / 节</span></div></header>
+  <p class="summary"><strong>AI 分析摘要</strong>${esc(summaryText(saved.courses.find(entry=>entry.id===item.id)))}</p>
+  <h3 class="section-title">匹配策略</h3>
+  ${item.phases.map((s,index)=>renderPhase(item,s,index)).join('')}
+  ${draft?'<button class="btn" data-action="add-phase">＋ 添加策略</button>':''}`;
+}
+function renderPhase(item,s,index){
+  const active=open===s.id;
+  const dates=phaseDates(s);
+  return `<article class="card ${active?'open':''}" data-phase="${s.id}">
+  <button class="stage-toggle" type="button" data-action="toggle" aria-expanded="${active}" aria-controls="panel-${s.id}"><span class="stage-title"><strong>策略 ${index+1}</strong></span><span class="stage-date" data-stage-date>${dates}</span><span class="stage-target" data-stage-target>${esc(target(s))}</span><span class="arrow" aria-hidden="true">⌄</span></button>
+  <div class="card-body" id="panel-${s.id}" ${active?'':'hidden'}>${active?phaseFields(item,s):''}</div></article>`;
+}
+function phaseFields(item,s){
+  const dates=`<div class="date-editor">${input('start','策略开始日期','date',s.start)}<span>至</span>${input('end','策略结束日期','date',s.end)}</div>`;
+  const goalLabel=s.mode==='frequency'?'上课频次':s.mode==='count'?'排课课节数':'课节目标';
+  const goals=s.mode==='frequency'?`<div class="frequency">${select('period','上课周期',{week:'每周',biweek:'每两周'},s.period)}${input('min','频次下限','number',s.min,1)}<span>–</span>${input('max','频次上限','number',s.max,1)}<span>节</span></div>`:s.mode==='count'?input('count','排课课节数','number',s.count,1):value(target(s));
+  return `<div class="field-grid">
+    ${field('排课日期',draft?dates:value(phaseDates(s)),true)}
+    <div class="mode-row">${draft?`<fieldset><legend class="field-label">排课方式</legend><div class="mode-switch">${Object.entries(modes).map(([key,label])=>`<label><input type="radio" data-field="mode" name="phase-mode" value="${key}" ${key===s.mode?'checked':''}><span>${label}</span></label>`).join('')}</div></fieldset>`:`<span class="mode-chip">${modes[s.mode]}</span>`}</div>
+    ${field(goalLabel,draft?goals:value(target(s)))}
+    ${field('每日排课上限',draft?select('dayCap','每日排课上限',limits,s.dayCap):value(capLabel(s.dayCap)))}
+    ${hasPhaseWeekCap(s)?field('每周排课上限',draft?select('weekCap','每周排课上限',limits,s.weekCap):value(capLabel(s.weekCap))):''}
+  </div>${renderRules(s)}${draft?`<div class="stage-toolbar"><button class="link danger" data-action="remove-phase" ${item.phases.length===1?'disabled':''}>删除此策略</button></div>`:''}`;
+}
+function renderRules(s){
+  const group=key=>{
+    const label=ruleGroups[key];
+    const rows=s.rules.map((rule,index)=>({rule,index})).filter(({rule})=>rule.type===key);
+    if(!draft&&!rows.length)return '';
+    return `<section class="rules"><div class="rule-heading">${key==='blocked'?'':`<strong>${label}</strong>`}${draft?`<button class="link" data-action="add-rule" data-kind="${key}">＋ 添加${label}</button>`:''}</div>
+    ${rows.map(({rule,index})=>ruleRow(rule,index)).join('')||'<span class="field-label">未设置</span>'}</section>`;
+  };
+  return `<section class="time-panel"><h4>可排时段范围</h4><div class="time-panel-body">
+    ${draft?select('scope','可排课时段范围',scopeNames,s.scope):`<strong class="scope-chip">${scopeNames[s.scope]}</strong>`}
+    ${s.scope==='specified'?group('range'):''}
+    ${group('fixed')+group('preferred')||'<p class="empty-summary">时段要求 · 无</p>'}</div></section>
+    <section class="time-panel"><h4>不可排时段</h4><div class="time-panel-body">
+    ${group('blocked')||'<div class="ban-empty"><span>日期禁排 · 无</span><span>星期禁排 · 无</span><span>时间段禁排 · 无</span></div>'}</div></section>`;
+}
+function ruleRow(r,index){
+  const blocked=r.type==='blocked';
+  const clock=r.allDay?'全天':`${r.start}–${r.end}`;
+  const days=r.days.join('、')||(blocked?'每天':'选择星期');
+  if(!draft)return `<div class="rule-row"><span class="rule-tag ${blocked?'blocked':''}">${esc(days)}</span>${blocked?`<span>${dateText(r.from)} 至 ${dateText(r.to)}</span>`:''}<strong>${esc(clock)}</strong></div>`;
+  return `<div class="rule-row" data-rule="${index}"><div class="rule-controls">
+    ${blocked?`${input('from','禁排开始日期','date',r.from)}<span>至</span>${input('to','禁排结束日期','date',r.to)}`:''}
+    <details class="weekdays"><summary>${esc(days)}</summary><div>${weekdays.map(day=>`<label><input type="checkbox" data-field="weekday" value="${day}" ${r.days.includes(day)?'checked':''}>${day}</label>`).join('')}</div></details>
+    ${r.type!=='fixed'?select('timing','时间类型',{all:'全天',time:'指定时间'},r.allDay?'all':'time'):''}
+    ${r.allDay?'':`${input('start','时段开始','time',r.start)}<span>–</span>${input('end','时段结束','time',r.end)}`}</div>
+    <button class="link danger rule-action" data-action="remove-rule">删除</button></div>`;
+}
+function errors(item){
+  const isPositive=value=>Number.isInteger(Number(value))&&Number(value)>0;
+  let fixedCount=0;
+  for(const [index,s] of item.phases.entries()){
+    const fail=text=>({course:item.id,phase:s.id,text:`策略 ${index+1}：${text}`});
+    if(!s.start||!s.end&&s.mode!=='remaining'||s.end&&s.start>s.end)return fail('请填写有效的排课日期范围');
+    if(index&&s.start<=item.phases[index-1].end)return fail('排课日期须晚于上一阶段的结束日期');
+    if(s.mode==='frequency'&&(!isPositive(s.min)||!isPositive(s.max)||Number(s.min)>Number(s.max)))return fail('请核对上课频次的上下限');
+    if(s.mode==='count'){
+      if(!isPositive(s.count))return fail('请填写有效的排课课节数');
+      fixedCount+=Number(s.count);
+      if(fixedCount>item.total)return fail('各阶段指定课节数合计超过课程总节数');
+    }
+    if(s.mode==='remaining'&&index!==item.phases.length-1)return fail('排完剩余课程须放在最后一条策略');
+    const range=s.rules.filter(r=>r.type==='range');
+    if(s.scope==='specified'&&!range.length)return fail('请至少添加一个可排范围');
+    for(const r of s.rules){
+      if(r.type==='range'&&s.scope==='all')continue;
+      if(r.type==='blocked'&&(!r.from||!r.to||r.from>r.to||r.from<s.start||s.end&&r.to>s.end))return fail('禁排日期须在本阶段日期范围内');
+      if(r.type!=='blocked'&&!r.days.length)return fail('请为可排范围或时段要求选择星期');
+      if(!r.allDay&&(!r.start||!r.end||r.start>=r.end))return fail('请核对时段的开始和结束时间');
+      if(s.scope==='specified'&&['fixed','preferred'].includes(r.type)&&!r.days.every(day=>range.some(window=>window.days.includes(day)&&(window.allDay||!r.allDay&&window.start<=r.start&&window.end>=r.end))))return fail('固定或优先时段须落在指定的可排范围内');
+    }
+  }
+}
+function activePhase(el){return course().phases.find(s=>s.id===el.closest('[data-phase]').dataset.phase);}
+function focusAction(action){document.querySelector('#actions [data-action="'+action+'"]')?.focus();}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  const {action,course:id,kind}=button.dataset;
+  if(id){current=id;open=course()?.phases[0]?.id;showStatus();render();$('#nav [aria-current]')?.focus();return;}
+  if(action==='edit'){draft=structuredClone(saved);showStatus();render();focusAction('save');return;}
+  if(action==='cancel'){draft=null;if(!course()?.phases.some(s=>s.id===open))open=course()?.phases[0]?.id;showStatus();render();focusAction('edit');return;}
+  if(action==='save'){
+    const error=draft.courses.map(errors).find(Boolean);
+    if(error){current=error.course;open=error.phase;render();showStatus(error.text);document.querySelector('.card.open .stage-toggle')?.focus();return;}
+    saved=draft;draft=null;render();showStatus('策略已保存',true);focusAction('edit');return;
+  }
+  if(action==='toggle'){const id=activePhase(button).id;open=open===id?null:id;render();document.querySelector('[data-phase="'+id+'"] .stage-toggle')?.focus();return;}
+  if(!draft)return;
+  if(action==='add-phase'){
+    const last=course().phases.at(-1);
+    const day=new Date(last.end+'T00:00:00Z');
+    if(last.mode==='remaining'||Number.isNaN(day.getTime())){showStatus('请先确认最后一条策略的排课方式和结束日期');return;}
+    day.setUTCDate(day.getUTCDate()+1);
+    const date=day.toISOString().slice(0,10);
+    open='new-'+nextId++;course().phases.push(phase(open,date,date));showStatus();render();document.querySelector('.card.open [data-field="start"]')?.focus();return;
+  }
+  if(action==='remove-phase'){const item=course();const s=activePhase(button);if(item.phases.length<=1)return;item.phases=item.phases.filter(p=>p!==s);open=item.phases[0].id;render();return;}
+  if(action==='add-rule'){
+    const s=activePhase(button);
+    s.rules.push({type:kind,days:kind==='blocked'?[]:['周一'],from:s.start,to:s.start,allDay:kind==='blocked'||kind==='range',start:'08:20',end:'10:20'});
+    render();document.querySelector('.card.open [data-rule="'+(s.rules.length-1)+'"] input, .card.open [data-rule="'+(s.rules.length-1)+'"] select')?.focus();
+  }
+  if(action==='remove-rule'){activePhase(button).rules.splice(Number(button.closest('[data-rule]').dataset.rule),1);render();}
+});
+function updateField(event){
+  const el=event.target.closest('[data-field]');
+  if(!el||!draft)return;
+  const inputField=el.matches('input:not([type="checkbox"]):not([type="radio"])');
+  if(inputField!==(event.type==='input'))return;
+  const key=el.dataset.field, val=el.value;
+  if(el.closest('[data-global]')){draft.global[key]=val;return;}
+  const s=activePhase(el),row=el.closest('[data-rule]');
+  if(row){
+    const rule=s.rules[Number(row.dataset.rule)];
+    if(key==='timing'){rule.allDay=val==='all';render();document.querySelector('.card.open [data-rule="'+row.dataset.rule+'"] [data-field="timing"]')?.focus();}
+    else if(key==='weekday'){
+      rule.days=[...row.querySelectorAll('[data-field="weekday"]:checked')].map(input=>input.value);
+      row.querySelector('summary').textContent=rule.days.join('、')||(rule.type==='blocked'?'每天':'选择星期');
+    }
+    else rule[key]=val;
+    return;
+  }
+  s[key]=val;showStatus();
+  if(['mode','scope','period'].includes(key)){
+    render();
+    document.querySelector('.card.open [data-field="'+key+'"]'+(key==='mode'?':checked':''))?.focus();
+  }else{
+    const card=el.closest('[data-phase]');
+    card.querySelector('[data-stage-date]').textContent=phaseDates(s);
+    card.querySelector('[data-stage-target]').textContent=target(s);
+  }
+}
+document.addEventListener('input',updateField);
+document.addEventListener('change',updateField);
+render();
+</script>
+</body>
+</html>

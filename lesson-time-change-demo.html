@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>修改上课时间／时长 · 交互原型</title>
+  <style>
+    :root { font: 14px/1.55 "Microsoft YaHei", system-ui, sans-serif; color: #192b43; background: #f3f6fa; }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    .top { background: #fff; border-bottom: 1px solid #e0e7ef; }
+    .top > div { width: min(990px, calc(100% - 32px)); margin: auto; padding: 14px 0; color: #54667f; }
+    .top a { color: #1b62c3; text-decoration: none; }
+    main { width: min(990px, calc(100% - 32px)); margin: 28px auto; }
+    h1 { font-size: 24px; margin: 0 0 18px; }
+    h2, legend { font-size: 15px; font-weight: 650; }
+    h2 { margin: 0 0 12px; }
+    .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(230px, 1fr); align-items: start; gap: 16px; }
+    .card { border: 1px solid #dfe7f0; border-radius: 10px; background: #fff; padding: 18px; min-width: 0; }
+    .course { background: #eef5ff; border-radius: 7px; padding: 11px 13px; margin-bottom: 18px; }
+    .course span { display: block; color: #506581; }
+    fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+    legend { padding: 0; margin-bottom: 10px; }
+    .fields { display: grid; grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)); gap: 10px; }
+    label { color: #3c526f; }
+    input, button, textarea { font: inherit; }
+    input:not([type=radio]), textarea, .readonly-time {
+      width: 100%; min-width: 0; margin-top: 5px; border: 1px solid #cdd9e8; padding: 8px; min-height: 38px; border-radius: 5px; color: #192b43; background: #fff;
+    }
+    .readonly-time { display: block; background: #f4f7fb; }
+    button { border: 1px solid #cdd9e8; border-radius: 5px; background: #fff; padding: 7px 14px; color: #29415e; cursor: pointer; }
+    button.primary { background: #2369dc; border-color: #2369dc; color: #fff; font-weight: 600; }
+    button:disabled { opacity: .5; cursor: default; }
+    :focus-visible { outline: 2px solid #367df0; outline-offset: 2px; }
+    .keep-duration { display: inline-flex; align-items: center; gap: 5px; margin-top: 10px; }
+    .extra-area { border-top: 1px solid #e5ebf3; margin-top: 18px; padding-top: 15px; }
+    .extra-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .extra-head h2 { margin: 0; }
+    .modes { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 12px; }
+    .muted { color: #536984; }
+    .summary { margin: 0; }
+    .summary > div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #edf1f6; }
+    .summary > div:last-child { border-bottom: 0; }
+    .summary dd { font-weight: 650; margin: 0; }
+    .summary output { color: #1b62c3; }
+    .footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; border-top: 1px solid #e5ebf3; margin-top: 18px; padding-top: 13px; }
+    .error { color: #a52b32; background: #fff4f3; border-radius: 6px; padding: 9px; }
+    .success { color: #156548; background: #eaf8f2; border-radius: 6px; padding: 9px; margin: 15px 0 0; }
+    dialog { width: min(560px, calc(100% - 32px)); border: 1px solid #dfe7f0; border-radius: 10px; padding: 18px; color: inherit; }
+    dialog::backdrop { background: #152a4a65; }
+    .preview { padding-left: 21px; }
+    .preview li { padding: 4px 0; }
+    @media (max-width: 690px) { .layout { grid-template-columns: 1fr; } }
+    @media (max-width: 430px) { .fields { grid-template-columns: repeat(2, minmax(0,1fr)); } .fields > :first-child { grid-column: 1/-1; } }
+  </style>
+</head>
+<body>
+  <header class="top"><div><a href="homeroom-workspace.html#student=VA100078710">班主任工作台 · 学员课表</a> / 交互原型</div></header>
+  <main>
+    <h1>修改上课时间／时长</h1>
+    <div class="layout">
+      <form class="card" id="changeForm">
+        <div class="course"><strong>ALEVEL-会计-EDX-线下 · 李春玲</strong><span>原课 2026-11-28 10:00–12:00 · 2 小时</span></div>
+        <fieldset>
+          <legend>调整后的主课节</legend>
+          <div class="fields">
+            <label>上课日期<input name="date" type="date" value="2026-11-28" required></label>
+            <label>开始时间<input name="start" type="time" value="10:00" required></label>
+            <label>结束时间<input name="end" type="time" value="12:00" required></label>
+          </div>
+          <label class="keep-duration"><input type="checkbox" name="keepDuration"> 调整开始时间时保持原时长</label>
+        </fieldset>
+        <section class="extra-area" id="extraArea" hidden>
+          <div class="extra-head">
+            <h2 id="remainingTitle"></h2>
+            <button type="button" id="addLesson">＋ 添加一节课</button>
+            <button type="button" id="removeLesson" hidden>移除新增课节</button>
+          </div>
+          <fieldset id="extraFields" hidden disabled>
+            <legend>新增课节</legend>
+            <div class="modes">
+              <label><input type="radio" name="extraMode" value="manual" checked> 手动定时间</label>
+              <label><input type="radio" name="extraMode" value="request"> 按要求排课</label>
+            </div>
+            <fieldset class="fields" id="manualFields">
+              <label>上课日期<input name="extraDate" type="date" required></label>
+              <label>开始时间<input name="extraStart" type="time" required></label>
+              <label>结束时间<output class="readonly-time" id="extraEnd">—</output></label>
+            </fieldset>
+            <label id="requirementsField" hidden>新增课节排课要求
+              <textarea name="requirements" rows="3" maxlength="300" placeholder="例如：周二或周四 18:30 后" required disabled></textarea>
+            </label>
+          </fieldset>
+        </section>
+        <p class="error" id="formError" role="alert" hidden></p>
+        <p class="success" id="saved" role="status" hidden></p>
+        <footer class="footer"><button type="reset">重置</button><button type="submit" class="primary" id="previewButton" disabled>预览变更</button></footer>
+      </form>
+      <aside class="card" aria-label="本次课时变化">
+        <h2>课时变化</h2>
+        <dl class="summary">
+          <div><dt>原课时长</dt><dd>2 小时</dd></div>
+          <div><dt>主课节时长</dt><dd><output id="mainDuration">2 小时</output></dd></div>
+          <div><dt>新增课节时长</dt><dd><output id="addedDuration">—</output></dd></div>
+          <div><dt>预计返还课时</dt><dd><output id="refundDuration">0 分钟</output></dd></div>
+        </dl>
+      </aside>
+    </div>
+  </main>
+  <dialog id="review" aria-labelledby="reviewTitle">
+    <h2 id="reviewTitle">确认变更</h2>
+    <ul class="preview" id="previewRows"></ul>
+    <p class="muted" id="previewRefund"></p>
+    <div class="footer"><button type="button" id="back">返回修改</button><button type="button" class="primary" id="confirm">确认变更</button></div>
+  </dialog>
+  <script>
+    const original = { date:'2026-11-28', start:'10:00', end:'12:00' };
+    const booked = [
+      { date:'2026-11-29', start:'10:30', end:'12:30' },
+      { date:'2026-12-01', start:'18:30', end:'19:30' }
+    ];
+    const availability = ['2026-12-01','2026-12-03','2026-12-08','2026-12-10'];
+    const get = id => document.getElementById(id);
+    const form = get('changeForm');
+    const fields = form.elements;
+    const review = get('review');
+    let adding = false;
+    let preview = null;
+    const minutes = value => {
+      const [hour, minute] = value.split(':').map(Number);
+      return hour * 60 + minute;
+    };
+    const clock = value => `${String(Math.floor(value / 60)).padStart(2,'0')}:${String(value % 60).padStart(2,'0')}`;
+    const duration = slot => slot.start && slot.end ? minutes(slot.end) - minutes(slot.start) : NaN;
+    const originalMinutes = duration(original);
+    const labelMinutes = value => !Number.isFinite(value) ? '—' : value % 60 === 0 && value > 0
+      ? `${value / 60} 小时` : `${value} 分钟`;
+    const primarySlot = () => ({ date:fields.date.value, start:fields.start.value, end:fields.end.value });
+    const overlaps = (a,b) => a.date === b.date && a.start < b.end && b.start < a.end;
+    const extraFinish = (start, remaining) => start && minutes(start) + remaining < 1440 ? clock(minutes(start) + remaining) : '';
+    const setError = message => { get('formError').textContent = message; get('formError').hidden = !message; };
+    function render() {
+      const slot = primarySlot();
+      const length = duration(slot);
+      const remaining = originalMinutes - length;
+      const canAdd = length > 0 && remaining > 0;
+      if (!canAdd) adding = false;
+      const manual = adding && fields.extraMode.value === 'manual';
+      get('extraArea').hidden = !canAdd;
+      get('extraFields').hidden = get('extraFields').disabled = !adding;
+      get('addLesson').hidden = adding;
+      get('removeLesson').hidden = !adding;
+      get('manualFields').hidden = get('manualFields').disabled = !manual;
+      get('requirementsField').hidden = fields.requirements.disabled = !adding || manual;
+      get('remainingTitle').textContent = `可用于再排 ${labelMinutes(remaining)}`;
+      get('mainDuration').textContent = length > 0 ? labelMinutes(length) : '—';
+      get('addedDuration').textContent = adding ? labelMinutes(remaining) : '—';
+      get('refundDuration').textContent = length > 0 && remaining >= 0 ? labelMinutes(adding ? 0 : remaining) : '—';
+      get('extraEnd').textContent = manual ? extraFinish(fields.extraStart.value, remaining) || '—' : '—';
+      get('previewButton').disabled = Object.keys(original).every(key => original[key] === slot[key]);
+    }
+    function recommend(requirement, primary, remaining) {
+      const date = requirement.match(/\d{4}-\d{2}-\d{2}/)?.[0];
+      const weekdays = [...requirement.matchAll(/(?:周|星期)([日一二三四五六])/g)].map(match => '日一二三四五六'.indexOf(match[1]));
+      const times = requirement.match(/\b\d{2}:\d{2}\b/g) || [];
+      if (!date && !weekdays.length && !times.length && !/按老师时间/.test(requirement)) return null;
+      if (/不可|不排|不要|除外/.test(requirement) || times.length > 2) return null;
+      const lower = times[0] ? minutes(times[0]) : 18 * 60 + 30;
+      const upper = times[1] ? minutes(times[1]) : 20 * 60 + 30;
+      for (const day of availability) {
+        if (date && date !== day || weekdays.length && !weekdays.includes(new Date(day + 'T00:00:00Z').getUTCDay())) continue;
+        for (let start = Math.max(lower, 18 * 60 + 30); start + remaining <= Math.min(upper, 20 * 60 + 30); start += 15) {
+          const candidate = { date:day, start:clock(start), end:clock(start + remaining) };
+          if (![...booked,primary].some(slot => overlaps(slot,candidate))) return candidate;
+        }
+      }
+      return null;
+    }
+    const describe = slot => `${slot.date} ${slot.start}–${slot.end} · ${labelMinutes(duration(slot))}`;
+    form.addEventListener('input', event => {
+      if ((event.target === fields.start || event.target === fields.keepDuration) && fields.keepDuration.checked) {
+        fields.end.value = extraFinish(fields.start.value, originalMinutes);
+      }
+      if (event.target === fields.end) fields.keepDuration.checked = false;
+      setError('');
+      get('saved').hidden = true;
+      render();
+    });
+    form.addEventListener('reset', () => {
+      adding = false;
+      setError('');
+      get('saved').hidden = true;
+      queueMicrotask(render);
+    });
+    get('addLesson').addEventListener('click', () => {
+      adding = true;
+      render();
+      get('extraFields').querySelector('input:checked').focus();
+    });
+    get('removeLesson').addEventListener('click', () => {
+      adding = false;
+      setError('');
+      render();
+      get('addLesson').focus();
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const primary = primarySlot();
+      const length = duration(primary);
+      if (!(length > 0 && length <= originalMinutes)) {
+        setError('结束时间须晚于开始时间，调整后的时长不能超过原课时。'); return;
+      }
+      if (booked.some(slot => overlaps(slot,primary))) { setError('主课节与已有课程冲突，请调整时间。'); return; }
+      const remainder = originalMinutes - length;
+      let extra = null;
+      if (adding && fields.extraMode.value === 'manual') {
+        extra = { date:fields.extraDate.value, start:fields.extraStart.value, end:extraFinish(fields.extraStart.value,remainder) };
+        if (!extra.end) { setError('请调整新增课节的开始时间，使课节能在当天结束。'); return; }
+        if ([...booked,primary].some(slot => overlaps(slot,extra))) { setError('新增课节与其他课程时间重叠，请另选时段。'); return; }
+      } else if (adding) {
+        extra = recommend(fields.requirements.value,primary,remainder);
+        if (!extra) { setError('示例日程中没有匹配的时段。可试试「周二或周四 18:30 后」。'); return; }
+      }
+      const entries = [['主课节',primary],...(extra ? [['新增课节',extra]] : [])];
+      get('previewRows').replaceChildren(...entries.map(([title,slot]) => {
+        const row = document.createElement('li');
+        row.textContent = `${title}　${describe(slot)}`;
+        return row;
+      }));
+      preview = { count:entries.length, refund:extra ? 0 : remainder };
+      get('previewRefund').textContent = `预计返还课时 ${labelMinutes(preview.refund)}`;
+      review.showModal();
+    });
+    get('back').addEventListener('click', () => review.close());
+    get('confirm').addEventListener('click', () => {
+      review.close();
+      get('saved').textContent = `已确认示例变更，包含 ${preview.count} 节课，返还 ${labelMinutes(preview.refund)}。`;
+      get('saved').hidden = false;
+    });
+    render();
+  </script>
+</body>
+</html>

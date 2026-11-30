@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>企微手机端｜售前咨单</title>
+  <link rel="stylesheet" href="wecom-sidebar.css?v=ai-draft-resume">
+  <link rel="stylesheet" href="wecom-mobile.css?v=ai-draft-resume">
+  <link rel="stylesheet" href="scheduling-drawers.css?v=order-requirements-status"><link rel="stylesheet" href="wecom-consult-form.css?v=ai-draft-resume">
+  <link rel="stylesheet" href="analysis-motion.css?v=20261126">
+</head>
+<body class="wecom-mobile" data-contact="张同学">
+  <main class="wecom-mobile-chat" aria-label="客户会话">
+    <header class="wecom-mobile-chat-head"><strong>张同学</strong><span>客户会话</span></header>
+    <div class="wecom-mobile-messages">
+      <time>今天 12:28</time>
+    </div>
+    <div class="wecom-mobile-chat-tools">
+      <button type="button" id="mobileProfileOpen" aria-haspopup="dialog"><span aria-hidden="true">▣</span>客户概况</button>
+    </div>
+    <form class="wecom-mobile-compose" id="mobileCompose"><input type="text" aria-label="消息" placeholder="输入消息"><button type="submit">发送</button></form>
+  </main>
+  <dialog class="wecom-mobile-sheet" id="mobileProfile" aria-labelledby="mobileProfileTitle">
+    <header><button type="button" id="mobileProfileClose" aria-label="关闭客户概况">×</button><h1 id="mobileProfileTitle">客户概况</h1></header>
+    <div class="wecom-mobile-profile-scroll">
+      <section class="wecom-mobile-profile-card">
+        <div class="wecom-mobile-profile-person"><span class="wecom-mobile-avatar" aria-hidden="true">张</span><strong>张同学</strong></div>
+        <dl>
+          <div><dt>备注</dt><dd>--</dd></div><div><dt>电话</dt><dd>--</dd></div><div><dt>跟进顾问</dt><dd>李春玲</dd></div>
+          <div><dt>共享人</dt><dd>--</dd></div><div><dt>专属班主任</dt><dd>--</dd></div><div><dt>升学规划师</dt><dd>--</dd></div>
+          <div><dt>咨询内容</dt><dd>ALEVEL 数学排课</dd></div><div><dt>添加时间</dt><dd>--</dd></div>
+        </dl>
+      </section>
+      <section class="wecom-mobile-profile-card">
+        <h2><label for="mobileCustomerNumber">客户编号</label></h2>
+        <div class="wecom-mobile-bind"><input id="mobileCustomerNumber" placeholder="请输入客户编号"><button type="button" id="mobileBindCustomer">绑定</button></div>
+        <p id="mobileBindFeedback" class="side-feedback" role="status"></p>
+        <h2>微信角色</h2>
+        <div class="role-options" aria-label="微信角色"><button type="button" aria-pressed="false">父亲</button><button type="button" aria-pressed="false">母亲</button><button type="button" aria-pressed="false">学生</button><button type="button" aria-pressed="false">其它</button></div>
+      </section>
+      <section class="wecom-mobile-profile-card"><h2>个人标签</h2><div id="mobilePersonalTags" class="card-empty">客户未添加个人标签</div></section>
+      <section class="wecom-mobile-profile-card">
+        <div class="wecom-mobile-card-heading"><h2>售前咨单</h2><button type="button" id="mobileConsultCreate" class="side-primary">新增</button></div>
+        <div id="mobileConsultList" class="card-empty">暂无售前咨单</div>
+      </section>
+      <section class="wecom-mobile-profile-card">
+        <div class="wecom-mobile-card-heading"><h2>续排方案</h2><button type="button" id="mobileRenewalOpen" class="side-primary">查看方案</button></div>
+      </section>
+    </div>
+  </dialog>
+  <dialog class="wecom-mobile-sheet" id="mobileConsultDialog" aria-labelledby="mobileConsultTitle">
+    <header><button type="button" id="mobileConsultClose" aria-label="返回客户概况">‹</button><h2 id="mobileConsultTitle">售前咨单</h2></header>
+    <iframe id="mobileConsultFrame" title="手机端售前咨单"></iframe>
+  </dialog>
+  <dialog class="wecom-mobile-sheet wecom-mobile-form-sheet" id="mobileConsultFormDialog" aria-labelledby="mobileConsultFormTitle">
+    <header><button type="button" id="mobileConsultFormBack" aria-label="返回客户概况">‹</button><h2 id="mobileConsultFormTitle">新增售前咨单</h2></header>
+    <div id="wecomDrawerBody" class="wecom-drawer-body"></div>
+    <footer id="wecomDrawerFooter">
+      <button type="button" id="wecomDrawerCancel">取消</button>
+      <button type="button" id="wecomDrawerSave">保存草稿</button>
+      <button type="button" id="wecomDrawerPrevious" hidden>上一步</button>
+      <button type="button" id="wecomDrawerNext">选择课程</button>
+      <button type="button" id="wecomDrawerSubmit" hidden>提交咨单</button>
+    </footer>
+    <dialog class="wecom-urgent-dialog" data-wecom-urgent aria-label="紧急排课"><form method="dialog">
+      <h3>紧急排课</h3><p>今、明两天紧急排课需教学审批，确认发起紧急排课？</p>
+      <div><button type="submit" value="cancel">取消</button><button type="submit" value="confirm">确认</button></div>
+    </form></dialog>
+  </dialog>
+  <script src="wecom-consult-entry.js?v=ai-draft-resume"></script>
+  <script src="analysis-motion.js?v=20261126"></script>
+  <script src="course-catalog.js?v=wecom-consult-course-fields"></script>
+  <script src="teacher-level-picker.js?v=2"></script><script src="wecom-consult-form.js?v=ai-draft-resume"></script>
+  <script src="wecom-mobile.js?v=ai-draft-resume"></script>
+</body>
+</html>

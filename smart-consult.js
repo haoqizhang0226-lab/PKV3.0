@@ -1,0 +1,2096 @@
+(() => {
+  const byId = id => document.getElementById(id);
+  const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const display = value => safe(value || '--');
+  const pageParams = new URLSearchParams(location.search);
+  const educatorMode = pageParams.has('embed-consult');
+  const wecomMode = pageParams.get('embed-wecom-consult');
+  const currentUserName = '李春玲';
+  const consultNumberFor = item => /^\d{12}$/.test(String(item.schemeNo || '')) ? 'GW' + item.schemeNo : '待生成';
+  const schemeDateFor = item => {
+    const created = String(item.created || '').match(/^(\d{4})[-./](\d{2})[-./](\d{2})/);
+    if (created) return created[1] + created[2] + created[3];
+    const fromId = String(item.id || '').match(/^ZD(\d{8})/);
+    if (fromId) return fromId[1];
+    const now = new Date();
+    return String(now.getFullYear()) + String(now.getMonth() + 1).padStart(2,'0') + String(now.getDate()).padStart(2,'0');
+  };
+  const normalizeSchemeNumbers = items => {
+    const ordered = [...items].sort((a,b) => String(a.created || '').localeCompare(String(b.created || '')) || String(a.id || '').localeCompare(String(b.id || '')));
+    const used = new Set();
+    const nextByDate = new Map();
+    let changed = false;
+    for (const item of ordered) {
+      const prefix = schemeDateFor(item);
+      const number = String(item.schemeNo || '');
+      if (/^\d{12}$/.test(number) && number.startsWith(prefix) && !used.has(number)) {
+        used.add(number);
+        nextByDate.set(prefix,Math.max(nextByDate.get(prefix) ?? 0,Number(number.slice(8)) + 1));
+      } else {
+        if (number) changed = true;
+        item.schemeNo = '';
+      }
+    }
+    for (const item of ordered) {
+      if (item.schemeNo) continue;
+      const prefix = schemeDateFor(item);
+      let sequence = nextByDate.get(prefix) ?? 0;
+      while (sequence <= 9999 && used.has(prefix + String(sequence).padStart(4,'0'))) sequence++;
+      if (sequence > 9999) continue;
+      item.schemeNo = prefix + String(sequence).padStart(4,'0');
+      used.add(item.schemeNo);
+      nextByDate.set(prefix,sequence + 1);
+      changed = true;
+    }
+    return changed;
+  };
+  const educatorLoginName = () => {
+    if (!educatorMode) return currentUserName;
+    try { return window.parent.document.getElementById('educatorCurrentUserName')?.textContent.trim() || currentUserName; }
+    catch { return currentUserName; }
+  };
+  const storageKey = 'smart-scheduling-v32-consults';
+  const approvalStorageKey = 'smart-scheduling-teacher-approvals-v1';
+  const defaultCourse = (subject, hours, mode = '线下') => ({
+    system:'英联邦学科',item:'ALEVEL',subject,classType:'1v1',
+    board:subject === '商务' ? 'OCR' : 'EDX',grade:'AS',module:subject === '商务' ? 'P1' : '',
+    mode,campus:mode === '线上' ? '' : '舜元中心',hours,
+    historicalTeacher:'李春玲',currentTeacher:'',teacherDiscussed:'是',studentLevel:'先修/同步-B及以上',studentResult:'先修'
+  });
+  const seeds = [
+    {id:'ZD20261106001',customerNo:'VA100078710',customerName:'授课反馈产品验收',advisorName:'李春玲',created:'2026-11-06 10:26:08',initiator:'李春玲',status:'待分配',transferredToEducator:true,transferredAt:'2026-11-06 11:00:00',transferRequirement:'顾问未找到能够同时覆盖两门课程的方案，请教务协调老师并确认可排时段。',start:'2026-11-08',end:'2026-12-30',requirement:'两门课程尽量交叉安排，先确认学生和老师共同可用的时间。',linkedOrderIds:[],courses:[defaultCourse('商务',10,'线上'),defaultCourse('会计',10)]},
+    {id:'ZD20261105002',customerNo:'VA100086215',customerName:'陈同学',advisorName:'李春玲',created:'2026-11-05 16:12:35',completedAt:'2026-11-05 16:45:00',initiator:'李春玲',status:'已完结',start:'2026-11-09',end:'2026-12-15',requirement:'工作日晚上优先；每周安排两到三节。',linkedOrderIds:[2],courses:[defaultCourse('商务',16)]},
+    {id:'ZD20261104003',customerNo:'VA100094332',customerName:'王同学',advisorName:'王若华',initiatorRole:'学管师',created:'2026-11-04 14:38:21',initiator:'王若华',status:'进行中',handlerName:'王若华',start:'2026-11-10',end:'2027-01-31',requirement:'优先沿用当前授课老师，课程分布尽量均匀。',linkedOrderIds:[],courses:[defaultCourse('会计',30)]},
+    {id:'ZD20261102004',customerNo:'VA100073946',customerName:'张同学',advisorName:'李春玲',created:'2026-11-02 09:17:43',completedAt:'2026-11-02 10:06:00',initiator:'李春玲',status:'已完结',start:'2026-11-08',end:'2026-12-20',requirement:'周末优先排课，需避开周日晚上。',linkedOrderIds:[],courses:[defaultCourse('商务',20)]},
+    {id:'ZD20261030005',customerNo:'',customerName:'赵同学',advisorName:'陈顾问',created:'2026-10-30 11:42:06',initiator:'陈顾问',status:'进行中',start:'2026-11-15',end:'2027-01-15',requirement:'先确认可上课的时段。',linkedOrderIds:[],courses:[defaultCourse('商务',12)]},
+    {id:'ZD20261028006',customerNo:'VA100084126',customerName:'',advisorName:'王若华',initiatorRole:'学管师',created:'2026-10-28 17:08:12',initiator:'王若华',status:'已关闭',closeReason:'客户资料未补全，且「周二或周四」未明确具体上课时段，请补充后重新提交。',start:'2026-11-20',end:'2026-12-20',requirement:'周二或周四排课。',linkedOrderIds:[],courses:[defaultCourse('会计',8)]},
+    {id:'ZD20261026007',customerNo:'',customerName:'',advisorName:'李春玲',created:'2026-10-26 09:25:31',initiator:'李春玲',status:'进行中',start:'2026-11-18',end:'2026-12-30',requirement:'待补充客户资料；优先周末。',linkedOrderIds:[],courses:[defaultCourse('商务',10)]},
+    {id:'ZD20261110008',customerNo:'VA100092578',customerName:'刘同学',advisorName:'李春玲',consultType:'自组班',created:'2026-11-10 14:22:09',initiator:'李春玲',status:'教务已关闭',transferredToEducator:true,transferRequirement:'学生希望周六上午固定上课，顾问暂未确认两门课程的可用老师，请教务协助核实。',handlerName:'王若华',handledAt:'2026-11-10 15:08:36',closeReason:'周六上午固定时段未与授课老师确认，且两门课程课时分配未说明，请确认后重新提交。',start:'2026-11-16',end:'2026-12-28',requirement:'希望固定周六上午上课，其余时段待与学生确认。',linkedOrderIds:[],courses:[{...defaultCourse('商务',10,'线上'),classType:'自组班'},{...defaultCourse('会计',10),classType:'自组班'}]}
+  ];
+  const {courseSystems, divisionForSystem, itemsFor, catalogFor,consultCourseItem,
+    consultProgressField:studentProgressColumn,consultStudentLevels,consultCampuses} = window.prototypeCourseCatalog;
+  const usesCurrentResult = course => studentProgressColumn(course).key==='studentResult';
+  const scheduleWeekdays = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+  const teacherStyles = ['风趣幽默','可全英文','热情活泼','严格严肃','循序善诱','疑难专家','生动形象','温柔耐心','雷厉风行','其他'];
+  const consultCourseGroupKey=course=>JSON.stringify([course.system||'',consultCourseItem(course.system,course.item)||'']);
+  function consultCourseGroups(courses){
+    const groups=new Map();
+    for(const course of courses||[]){
+      const key=consultCourseGroupKey(course);
+      if(!groups.has(key))groups.set(key,{system:course.system,item:consultCourseItem(course.system,course.item),courses:[],teacherLevels:[]});
+      const group=groups.get(key);
+      group.courses.push(course);
+      group.teacherLevels.push(...window.teacherLevelPicker.normalize(course.teacherLevels??course.teacherLevel));
+    }
+    return [...groups.values()].map(group=>({...group,teacherLevels:window.teacherLevelPicker.requiredLevels(group.teacherLevels)}));
+  }
+  const consultTypes = ['1V1','试听','诊断','自组班'];
+  const consultEndMode = item => item.endMode || (item.end ? 'SPECIFIED_DATE' : 'FINISH_ALL');
+
+  let saved = [];
+  try {
+    const value = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    if (Array.isArray(value)) saved = value;
+  } catch {}
+  const hasPreplan = item => Boolean(item?.preview?.lessons?.length);
+  const restorePendingStatus = item => {
+    if(item.status==='教务处理中'&&item.preview?.generatedBy==='advisor')return false;
+    if (['进行中','教务处理中'].includes(item.status) && item.planConfirmed === false && hasPreplan(item)) {
+      item.status = '待确认';
+      return true;
+    }
+    return false;
+  };
+  let migratedPreplans = false;
+  let consults = saved.map(item => {
+    const seed = seeds.find(entry => entry.id === item.id);
+    const merged = {...seed,...item};
+    if(merged.status==='已完成')merged.status=merged.transferredToEducator?'教务已完结':'已完结';
+    if(merged.status==='处理中')merged.status=merged.transferredToEducator?'教务处理中':'进行中';
+    if(merged.initiatorRole==='教务'&&merged.status==='进行中'){merged.status='教务处理中';merged.transferredToEducator=true;merged.handlerName ||= merged.initiator;}
+    if(['已撤回','已驳回'].includes(merged.status))merged.status=merged.transferredToEducator?'教务已关闭':'已关闭';
+    if(merged.transferredToEducator){
+      if(merged.status==='进行中')merged.status='教务处理中';
+      if(merged.status==='已完结')merged.status='教务已完结';
+      if(merged.status==='已关闭')merged.status='教务已关闭';
+    }
+    if(merged.priorStatus==='已完成')merged.priorStatus='已完结';
+    if(merged.status==='待分配'&&merged.priorStatus==='已完结'&&merged.completedAt){merged.priorCompletedAt=merged.completedAt;merged.completedAt='';}
+    if(merged.status.endsWith('已关闭')&&!merged.closeReason)merged.closeReason=merged.rejectReason||'暂无关闭原因';
+    merged.advisorName = merged.advisorName || merged.initiator || '';
+    merged.initiatorRole = ['学管师','教务'].includes(merged.initiatorRole) ? merged.initiatorRole : '销售顾问';
+    merged.linkedOrderIds = Array.isArray(merged.linkedOrderIds) ? merged.linkedOrderIds : (seed?.linkedOrderIds || []);
+    if (!['已完结','教务已完结'].includes(merged.status) && !merged.transferredToEducator) merged.linkedOrderIds = [];
+    merged.courses = Array.isArray(merged.courses) && merged.courses.length ? merged.courses : (seed?.courses || [defaultCourse('商务',Number(merged.hours) || 10)]);
+    merged.preplanVersions = Array.isArray(merged.preplanVersions) ? merged.preplanVersions : [];
+    if (restorePendingStatus(merged)) migratedPreplans = true;
+    return merged;
+  });
+  seeds.forEach(seed => { if (!consults.some(item => item.id === seed.id)) consults.push({...seed}); });
+  const schemeNumbersUpdated = normalizeSchemeNumbers(consults);
+  const save = () => { try { localStorage.setItem(storageKey,JSON.stringify(consults)); return true; } catch { return false; } };
+  if (schemeNumbersUpdated || migratedPreplans) save();
+  const nextSchemeNo = created => {
+    const prefix = schemeDateFor({created});
+    let highest = -1;
+    let latest = [];
+    try { latest = JSON.parse(localStorage.getItem(storageKey) || '[]'); } catch {}
+    for (const item of [...consults,...(Array.isArray(latest) ? latest : [])]) {
+      const number = String(item.schemeNo || '');
+      if (/^\d{12}$/.test(number) && number.startsWith(prefix)) highest = Math.max(highest,Number(number.slice(8)));
+    }
+    return highest < 9999 ? prefix + String(highest + 1).padStart(4,'0') : null;
+  };
+  let currentId = null;
+  let drawerMode = 'view';
+  let selectedPreplanId = null;
+  let linkedOrderId = null;
+  let pendingConsultId = null;
+  window.getPendingConsultId = () => pendingConsultId;
+  window.clearPendingConsultId = () => { pendingConsultId = null; };
+  let formCourses = [];
+  let formAttachments = [];
+  let formGroups = [];
+  let groupSequence = 0;
+  let activeGroupId = null;
+  let modalCatalog = [];
+  let modalSelected = new Map();
+  let modalPage = 1;
+  let modalFilters = {subject:'',board:'',grade:'',mode:''};
+  let associateConsultId = null;
+  let associateOrderId = null;
+  let transferConsultId = null;
+  let transferConsultReason = '';
+  let transferConsultRecommendation = null;
+  let filters = {};
+  let activeConsultTab = 'all';
+  const selectedConsultIds = new Set();
+  let assignConsultIds = [];
+  let assignSelectedName = '';
+  const assignStaff = [
+    {name:'李春玲',no:'VA000811',role:educatorMode?'教务':'销售顾问',active:true},
+    {name:'王若华',no:'VA000812',role:'学管师',active:true},
+    {name:'刘敏',no:'VA000821',role:'教务',active:true},
+    {name:'周晓雯',no:'VA000822',role:'教务',active:true},
+    {name:'赵宇',no:'VA000823',role:'销售顾问',active:true},
+    {name:'孙倩',no:'VA000824',role:'学管师',active:true}
+  ];
+  const initiatorStaff = [{name:'李春玲',no:'VA000811',role:'销售顾问',active:true},...assignStaff.filter(staff => ['销售顾问','学管师'].includes(staff.role) && staff.name !== '李春玲')];
+  const assignableStatus = status => status === '待分配';
+  const educatorAssignedStatuses = new Set(['教务处理中','教务已完结','教务已关闭']);
+  const completeStatus = status => status === '已完结' || status === '教务已完结';
+  const awaitingPlanConfirmation = item => item?.status === '待确认' && hasPreplan(item);
+  const canConfirmPendingPlan = item => awaitingPlanConfirmation(item) && (!educatorMode || item.transferredToEducator);
+  const canChangePendingTeachers = item => awaitingPlanConfirmation(item) &&
+    Boolean(item.transferredToEducator) === educatorMode &&
+    handlerName(item) === educatorLoginName();
+  const canStartFormal = item => !educatorMode&&Boolean(item&&item.planConfirmed!==false&&
+    (item.status==='已完结'||item.status==='教务已完结'&&item.planConfirmed===true));
+  const canReconsult = item => (educatorMode?['教务已完结','教务已关闭']:['已完结','已关闭']).includes(item?.status) && (educatorMode || !item?.transferredToEducator);
+  function applyConsultTimeouts() {
+    let changed=false;
+    for(const item of consults){
+      if(!item.autoCloseEligible)continue;
+      const start=item.status==='进行中'?item.created:item.transferredAt;
+      const elapsed=Date.now()-new Date(String(start||'').replace(' ','T')).getTime();
+      if(!Number.isFinite(elapsed)||elapsed<48*60*60*1000)continue;
+      if(item.status==='进行中'){
+        item.status='已关闭';
+        item.closeReason='超过48小时未选择转教务或已完结，系统自动关闭';
+      }else continue;
+      item.closedAt=currentTimestamp();changed=true;
+    }
+    if(changed)save();
+  }
+  const assignableTab = () => educatorMode && (activeConsultTab === 'all' || activeConsultTab === 'pending');
+  let consultAnalysisDraft = null;
+  let consultIssueAttachments = [];
+  let consultAnalysisSourceMode = 'create';
+  let formCreating = false;
+  let customerSearchMode = false;
+  const urgentDialog = byId('consultUrgentDialog');
+  const planConfirmDialog = byId('consultPlanConfirmDialog');
+  let pendingPlanConfirmation = null;
+  const consultDateFormatter = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+  let pendingStartDate = null;
+  const current = () => consults.find(item => item.id === currentId);
+  const linkedOrders = item => (item.linkedOrderIds || []).map(id => {
+    const order = allOrders.find(order => String(order.id) === String(id));
+    if (order) return order;
+    const childId = String(id).match(/^(.+):package:(\d+)$/);
+    if (!childId) return null;
+    const parent = allOrders.find(order => String(order.id) === childId[1]);
+    return parent ? window.packageOrderAssignment.children(parent)[Number(childId[2])-1] : null;
+  }).filter(Boolean);
+  function sendConsultCatalog() {
+    if (!educatorMode || window.parent === window) return;
+    window.parent.postMessage({kind:'CONSULT_CATALOG',consults:consults.map(item=>({id:item.id,name:planNameFor(item),customer:customerLabel(item),status:item.status,transferredToEducator:Boolean(item.transferredToEducator),linkedOrderIds:item.linkedOrderIds||[]}))},'*');
+  }
+  const courseLabel = item => (item.courses || []).map(course => [course.system,course.item,course.subject].filter(Boolean).join('-')).join('、') || item.course || '--';
+  const totalHours = item => (item.courses || []).reduce((sum,course) => sum + (Number(course.hours) || 0),0);
+  const statusClass = status => status.endsWith('已关闭') || status.endsWith('已驳回') ? 'withdrawn' : completeStatus(status) ? 'finished' : status === '待分配' ? 'pending' : 'processing';
+  const consultStatuses = ['待提交','处理中','待确认','已完结','待分配','教务处理中','教务已完结','教务已驳回'];
+  const consultDisplayStatus = (item, status = item.status) => {
+    if (consultStatuses.includes(status)) return status;
+    if (['已关闭','教务已关闭','已驳回','已撤回'].includes(status)) return '教务已驳回';
+    return item.transferredToEducator ? '教务处理中' : '处理中';
+  };
+  const formalOrderState = hasOrder => hasOrder ? '已发起' : '未发起';
+  const staffNumbers = {'李春玲':'VA000811','王若华':'VA000812','陈顾问':'VA000813'};
+  const staffText = (name,number) => name ? name + '（' + (number || staffNumbers[name] || '--') + '）' : '--';
+  const staffLabel = (name,number) => safe(staffText(name,number));
+  const initiatorRole = item => ['学管师','教务'].includes(item.initiatorRole) ? item.initiatorRole : '销售顾问';
+  const starterName = item => initiatorRole(item) === '学管师' ? item.managerName || item.initiator :
+    initiatorRole(item) === '教务' ? item.initiator : item.advisorName || item.initiator;
+  const starterNumber = item => item.initiatorNo || (initiatorRole(item) === '学管师' ? item.managerNo : item.advisorNo);
+  const initiatorName = item => staffLabel(starterName(item),starterNumber(item));
+  const assignedHandler = item => item.transferredToEducator ? item.handlerName : starterName(item);
+  const handlerName = item => assignedHandler(item) || (item.transferredToEducator ? '教务' : '顾问');
+  const handlerNumber = item => item.transferredToEducator ? item.handlerNo : starterNumber(item);
+  const handlerText = item => assignedHandler(item) ? staffText(handlerName(item),handlerNumber(item)) : handlerName(item);
+  const handlerLabel = item => safe(handlerText(item));
+  const customerLabel = item => item.customerName && item.customerNo ? item.customerName + '（' + item.customerNo + '）' : item.customerName || (item.customerNo ? '--（' + item.customerNo + '）' : '--');
+  const processedAt = item => item.status === '待分配' ? '' : (item.handledAt || item.completedAt || item.created || '');
+  function planNameFor(item) {
+    const customer = item.customerName || item.customerNo || '未填写客户姓名';
+    const customerKey = entry => entry.customerNo || entry.customerName || entry.id;
+    const byCreation = (a,b) => (a.created || '').localeCompare(b.created || '') || String(a.id).localeCompare(String(b.id));
+    const customerConsults = consults.filter(other => customerKey(other) === customerKey(item)).sort(byCreation);
+    const position = customerConsults.findIndex(other => other.id === item.id);
+    const sequence = (position < 0 ? customerConsults.length : position) + 1;
+    const date = schemeDateFor(item);
+    return [customer,'售前咨单',date.slice(0,4),date.slice(4,6),date.slice(6),'（' + String(sequence).padStart(2,'0') + '）'].join('-');
+  }
+
+  function showSection(section) {
+    const consult = section === 'consult';
+    const classes = section === 'classes';
+    if (!byId('orderDrawer').hidden) showList();
+    byId('listPanel').hidden = consult || classes;
+    byId('smartConsultPanel').hidden = !consult;
+    byId('myClassesPanel').hidden = !classes;
+    byId('smartConsultNav').classList.toggle('active',consult);
+    byId('myClassesNav').classList.toggle('active',classes);
+    byId('myScheduleNav').classList.toggle('active',!consult && !classes);
+    if (consult) renderConsults();
+    if (classes) window.renderSelfClasses?.();
+  }
+  window.showSalesSection = showSection;
+
+  function syncAssignToolbar() {
+    const assignButton = byId('consultAssign');
+    if (assignButton) assignButton.disabled = selectedConsultIds.size === 0;
+    const selectAll = byId('consultSelectAll');
+    if (!selectAll) return;
+    const boxes = [...byId('consultRows').querySelectorAll('[data-consult-select]:not(:disabled)')];
+    const checked = boxes.filter(box => box.checked).length;
+    selectAll.checked = boxes.length > 0 && checked === boxes.length;
+    selectAll.indeterminate = checked > 0 && checked < boxes.length;
+    selectAll.disabled = boxes.length === 0;
+  }
+
+  const assignedToEducator = item => educatorAssignedStatuses.has(item.status) || (item.status === '待确认' && item.transferredToEducator);
+  const canProcessConsult = item => canChangePendingTeachers(item) ||
+    (educatorMode ? item.status === '教务处理中' : item.status === '进行中' && !item.transferredToEducator);
+
+  function readConsultApprovals() {
+    try {
+      const records=JSON.parse(localStorage.getItem(approvalStorageKey)||'[]');
+      return Array.isArray(records) ? records.filter(record=>record?.source==='顾问咨单') : [];
+    } catch { return []; }
+  }
+
+  function consultApprovalResult(item,records) {
+    const {preview}=confirmedPreplanData(item);
+    const ids=preview?.approvalIds ?? (!preview ? item.draftApprovalIds : undefined);
+    const relevant=Array.isArray(ids) ? records.filter(record=>ids.includes(record.id)) : records.filter(record=>{
+      if (!preview?.teachers?.length || !record.orderKey) return false;
+      try {
+        const [,consultId]=JSON.parse(record.orderKey);
+        const courseIndex=Number(/^course-(\d+)$/.exec(record.courseId)?.[1])-1;
+        return consultId===item.id && courseIndex>=0 && preview.teachers[courseIndex]===record.teacher;
+      } catch { return false; }
+    });
+    if (!relevant.length) return '--';
+    if (relevant.some(record=>record.result==='驳回')) return '审批驳回';
+    if (relevant.some(record=>record.result!=='通过')) return '审批中';
+    return '审批通过';
+  }
+
+  function renderConsults() {
+    applyConsultTimeouts();
+    const showAssign = assignableTab();
+    if (!showAssign) selectedConsultIds.clear();
+    const assignButton = byId('consultAssign');
+    if (assignButton) assignButton.hidden = !showAssign;
+    const table = byId('consultRows').closest('table');
+    const headRow = table.querySelector('thead tr');
+    let selectHead = headRow.querySelector('th.consult-select-column');
+    if (showAssign && !selectHead) {
+      headRow.insertAdjacentHTML('afterbegin','<th class="consult-select-column"><input type="checkbox" id="consultSelectAll" aria-label="全选当前列表中可分配的售前咨单"></th>');
+    } else if (!showAssign && selectHead) {
+      selectHead.remove();
+    }
+    table.classList.toggle('assignment-mode',showAssign);
+    const approvalRecords=readConsultApprovals();
+    const rows = consults.filter(item => {
+      const created = (item.created || '').slice(0,10);
+      const transferred = (item.transferredAt || '').slice(0,10);
+      const customer = [item.customerName,item.customerNo].filter(Boolean).join(' ').toLowerCase();
+      const linked = linkedOrders(item).length > 0;
+      const initiator = [item.initiator,item.initiatorNo || staffNumbers[item.initiator],item.advisorName,item.advisorNo,item.managerName,item.managerNo].filter(Boolean).join(' ').toLowerCase();
+      const handler = [handlerName(item),handlerNumber(item) || staffNumbers[handlerName(item)]].filter(Boolean).join(' ').toLowerCase();
+      const completed = (item.completedAt || '').slice(0,10);
+      if (!educatorMode && initiatorRole(item) !== '销售顾问') return false;
+      if (educatorMode && activeConsultTab === 'pending' && item.status !== '待分配') return false;
+      if (educatorMode && activeConsultTab === 'assigned' && !assignedToEducator(item)) return false;
+      if (educatorMode && activeConsultTab === 'mine' && (!assignedToEducator(item) || handlerName(item) !== educatorLoginName())) return false;
+      return (!filters.schemeNo || consultNumberFor(item).toLowerCase().includes(filters.schemeNo))
+        && (!filters.plan || planNameFor(item).toLowerCase().includes(filters.plan))
+        && (!filters.consultType || (item.consultType || '1V1') === filters.consultType)
+        && (!filters.customer || customer.includes(filters.customer))
+        && (!filters.from || created >= filters.from)
+        && (!filters.to || created <= filters.to)
+        && (!filters.status || consultDisplayStatus(item) === filters.status)
+        && (!filters.initiator || initiator.includes(filters.initiator))
+        && (!filters.handler || handler.includes(filters.handler))
+        && (!filters.transferFrom || transferred >= filters.transferFrom)
+        && (!filters.transferTo || (transferred && transferred <= filters.transferTo))
+        && (!filters.completedFrom || completed >= filters.completedFrom)
+        && (!filters.completedTo || (completed && completed <= filters.completedTo))
+        && (!filters.linked || (filters.linked === 'yes') === linked)
+        && (!filters.approval || consultApprovalResult(item,approvalRecords) === filters.approval);
+    });
+    for (const id of [...selectedConsultIds]) {
+      if (!rows.some(item => item.id === id)) selectedConsultIds.delete(id);
+    }
+    const visibleColumnCount = headRow.querySelectorAll('th').length;
+    byId('consultRows').innerHTML = rows.length ? rows.map(item => {
+      const linked = linkedOrders(item).length > 0;
+      const status = consultDisplayStatus(item);
+      const name = safe(planNameFor(item));
+      const selectCell = showAssign ? '<td class="consult-select-column"><input type="checkbox" data-consult-select="' + safe(item.id) + '"' +
+        (selectedConsultIds.has(item.id) ? ' checked' : '') +
+        (assignableStatus(item.status) ? '' : ' disabled title="仅待分配的售前咨单可分配"') +
+        ' aria-label="选择售前咨单 ' + name + '"></td>' : '';
+      return '<tr>' + selectCell +
+        '<td class="consult-number-column"><button type="button" class="consult-number-link" data-consult-id="' + safe(item.id) + '">' + safe(consultNumberFor(item)) + '</button></td>' +
+        '<td class="consult-customer-name-column">' + display(item.customerName) + '</td>' +
+        '<td class="consult-customer-number-column">' + display(item.customerNo) + '</td>' +
+        '<td><span class="smart-consult-plan-name" title="' + name + '">' + name + '</span></td>' +
+        '<td class="consult-type-column">' + safe(item.consultType || '1V1') + '</td>' +
+        '<td><span class="smart-consult-course" title="' + safe(courseLabel(item)) + '">' + safe(courseLabel(item)) + '</span></td>' +
+        '<td>' + safe(totalHours(item)) + ' 课时</td><td>' + staffLabel(item.initiator,item.initiatorNo) + '</td><td>' + display(item.created) + '</td>' +
+        '<td class="consult-status-column">' + safe(status) + '</td>' +
+        '<td>' + handlerLabel(item) + '</td><td class="consult-transfer-time-column">' + display(item.transferredAt) + '</td><td>' + display(item.completedAt) + '</td>' +
+        '<td>' + formalOrderState(linked) + '</td>' +
+        '<td class="consult-approval-column">' + consultApprovalResult(item,approvalRecords) + '</td></tr>';
+    }).join('') : '<tr><td colspan="' + visibleColumnCount + '" class="smart-consult-empty">暂无符合条件的售前咨单</td></tr>';
+    byId('consultCount').textContent = '共 ' + rows.length + ' 条';
+    syncAssignToolbar();
+    if (educatorMode) sendConsultCatalog();
+  }
+
+  function courseTable(group) {
+    const progress = studentProgressColumn(group);
+    const headings = ['科目','考试局','年级','模块',progress.label,'授课模式','校区','课时'];
+    const keys = ['subject','board','grade','module',progress.key,'mode','campus','hours'];
+    return '<div class="smart-consult-course-scroll"><table class="smart-consult-course-table"><thead><tr>' +
+      headings.map(label => '<th>' + label + '</th>').join('') +
+      '</tr></thead><tbody>' + group.courses.map(course => '<tr>' + keys.map(key => {
+        const value = key === 'campus' && course.mode === '线上' ? '' : course[key];
+        return '<td>' + display(value) + '</td>';
+      }).join('') + '</tr>').join('') +
+      '</tbody></table></div>';
+  }
+  function groupedCourseTables(courses) {
+    return consultCourseGroups(courses).map(group => '<section class="detail-package-block smart-consult-grouped-table">' +
+      '<div class="detail-package-heading"><span class="detail-package-label">' + safe([group.system||'未设置课程体系',group.item||'未设置课程项',group.teacherLevels.join('&')].join('/')) + '</span></div>' +
+      courseTable(group) + '</section>').join('') || '<p class="smart-consult-empty">暂无课程</p>';
+  }
+
+  function consultTransferFields(item) {
+    if (!item.transferredToEducator || !(item.transferredAt || item.transferRequirement || item.transferReason)) return [];
+    return [['转交原因',item.transferRequirement || item.transferReason],['转交时间',item.transferredAt]];
+  }
+
+  function detailMarkup(item,{showPreplan=true,currentStatus=item.status,currentCompletedAt=item.completedAt}={}) {
+    const formalOrders = linkedOrders(item);
+    const status = item.id ? consultDisplayStatus(item,currentStatus) : currentStatus;
+    const selection = showPreplan ? displayedPreplan(item) : null;
+    return '<div class="smart-consult-view-layout' + (showPreplan ? '' : ' compact') + '"><div class="smart-consult-view-sidebar"><section class="smart-consult-detail smart-consult-customer-sidebar"><h3>基础信息</h3><div class="smart-consult-detail-grid">' +
+      '<div><small>售前咨单编号</small><strong>' + safe(consultNumberFor(item)) + '</strong></div>' +
+      (item.id ? '<div><small>售前咨单名称</small><strong>' + safe(planNameFor(item)) + '</strong></div>' : '') +
+      '<div><small>售前咨单类型</small><strong>' + display(item.consultType || '1V1') + '</strong></div>' +
+      '<div><small>客户姓名</small><strong>' + display(item.customerName) + '</strong></div>' +
+      '<div><small>客户编号</small><strong>' + display(item.customerNo) + '</strong></div>' +
+      (educatorMode ? '<div><small>发起人角色</small><strong>' + safe(initiatorRole(item)) + '</strong></div>' : '') +
+      '<div><small>' + (educatorMode ? (initiatorRole(item) === '学管师' ? '学管姓名' : initiatorRole(item) === '教务' ? '发起人' : '顾问姓名') : '发起人') + '</small><strong>' + initiatorName(item) + '</strong></div>' +
+      '<div><small>发起时间</small><strong>' + display(item.created) + '</strong></div>' +
+      '<div><small>售前咨单状态</small><strong><span class="smart-consult-status ' + statusClass(status) + '">' + safe(status) + '</span></strong></div>' +
+      consultTransferFields(item).map(([label,value],index) => '<div class="full' + (index===0?' smart-consult-transfer-reason':'') +
+        '"><small>' + label + '</small><strong>' + display(value) + '</strong></div>').join('') +
+      (currentStatus.endsWith('已关闭') ? '<div class="full smart-consult-reject-reason"><small>关闭原因</small><strong>' + display(item.closeReason) + '</strong></div>' : '') +
+      '<div><small>处理人</small><strong>' + handlerLabel(item) + '</strong></div>' +
+      '<div><small>完成时间</small><strong>' + display(currentCompletedAt) + '</strong></div>' +
+      (item.id ? '<div><small>发起正式排课</small><strong>' + formalOrderState(formalOrders.length > 0) + '</strong></div>' : '') +
+      '</div></section>' +
+      (showPreplan ? '<section class="smart-consult-detail smart-consult-plan-card"><div class="smart-consult-plan-block"><span class="smart-consult-plan-label">正式排课单</span><div class="smart-consult-formal-orders">' + (formalOrders.length ? formalOrders.map(order => '<button type="button" data-consult-order-detail="' + safe(order.id) + '">' + safe(order.course || '排课单 ' + order.id) + '</button>').join('') : '--') + '</div></div></section>' : '') +
+      '</div><div class="smart-consult-view-main">' +
+      (showPreplan ? '<section class="smart-consult-detail smart-consult-detail-preplan">'+consultPreplanMarkup(item,selection)+'</section>' : '') +
+      (selection ? '<section class="smart-consult-detail"><h3>课程信息</h3>' +
+        groupedCourseTables(preplanData(item,selection).courses)+'</section>' : '') +
+      '<section class="smart-consult-detail"><h3>售前咨单要求</h3>' + consultReadonlyRequirementsMarkup(item) +
+      '</section></div></div>';
+  }
+
+  function formalOrderMarkup(order) {
+    const orderFields = detailFields(order);
+    const headings = ['课程项','科目','考试局','年级','模块','授课模式','校区','课时','历史授课老师','当前授课老师','老师时间是否已沟通','学生成绩'];
+    const firstCourse = courseInfo(order)[0] || [];
+    const legacySystem = (order.course || '').split('-').find(part => /学科|课程|语言/.test(part)) || '课程包';
+    const legacyPackage = [legacySystem,firstCourse[0],firstCourse[1]].filter(Boolean).join('-');
+    const legacyTable = '<section class="detail-package-block smart-consult-grouped-table"><div class="detail-package-heading"><span class="detail-package-label">' + safe(legacyPackage) + '</span></div><div class="smart-consult-course-scroll"><table class="smart-consult-course-table"><thead><tr>' +
+      headings.map(label => '<th>' + label + '</th>').join('') + '</tr></thead><tbody>' +
+      courseInfo(order).map(row => '<tr>' + row.filter((_,index) => index !== 1).map(value => '<td>' + display(value) + '</td>').join('') + '</tr>').join('') +
+      '</tbody></table></div></section>';
+    const packageTables = order.submission?.packages?.length
+      ? order.submission.packages.map(packageCourseTable).join('') : legacyTable;
+    return '<section class="smart-consult-detail smart-consult-linked-packages"><h3>课程信息</h3>' + packageTables +
+      '</section><section class="smart-consult-detail"><h3>排课单信息</h3><div class="smart-consult-detail-grid">' +
+      orderFields.map(([label,value]) => '<div><small>' + safe(label) + '</small><strong>' + display(value) + '</strong></div>').join('') +
+      '</div></section>';
+  }
+
+  function linkedMarkup(item) {
+    const orders = linkedOrders(item);
+    if (!orders.length) return '<section class="smart-consult-detail">暂无关联排课单</section>';
+    if (!orders.some(order => String(order.id) === linkedOrderId)) linkedOrderId = String(orders[0].id);
+    const selected = orders.find(order => String(order.id) === linkedOrderId);
+    return '<div class="smart-consult-linked-layout"><aside class="smart-consult-linked-student smart-consult-detail"><h3>学生信息</h3><div class="smart-consult-linked-student-fields">' +
+      studentInfo(selected).map(([label,value]) => '<div><small>' + safe(label) + '</small><strong>' + display(value) + '</strong></div>').join('') +
+      '</div></aside><div class="smart-consult-linked-main"><section class="smart-consult-detail"><h3>关联排课单</h3><div class="smart-consult-order-list">' +
+      orders.map(order => '<button type="button" class="smart-consult-order-option ' + (String(order.id) === linkedOrderId ? 'selected' : '') +
+        '" data-linked-order="' + safe(order.id) + '">' + safe(order.course) + '</button>').join('') +
+      '</div></section>' + formalOrderMarkup(selected) + '</div></div>';
+  }
+
+  const options = (values,selected) => {
+    const choices = selected && !values.includes(selected) ? [...values,selected] : values;
+    return choices.map(value => '<option value="' + safe(value) + '"' + (value === selected ? ' selected' : '') + '>' + safe(value || '请选择') + '</option>').join('');
+  };
+  const choice = (key,values,value,disabled=false) => '<select data-course-field="' + key + '"' + (disabled ? ' disabled aria-disabled="true"' : '') + '>' + options(values,value) + '</select>';
+  function selectedCourseRow(course,index,group) {
+    const resultField = usesCurrentResult(group)
+      ? '<input type="text" data-course-field="studentResult" value="' + safe(course.studentResult || '') +
+        '" aria-label="' + safe(course.subject) + '目前成绩" placeholder="请输入目前成绩">'
+      : choice('studentLevel',consultStudentLevels,course.studentLevel || consultStudentLevels[0]);
+    return '<tr data-course-index="' + index + '"><td>' + display(course.subject) + '</td><td>' + display(course.board) +
+      '</td><td>' + display(course.grade) + '</td><td>' + display(course.module) + '</td>' +
+      '<td>' + resultField + '</td>' +
+      '<td>' + display(course.mode) + '</td>' +
+      '<td>' + choice('campus',['',...consultCampuses],course.mode === '线上' ? '' : course.campus || '',course.mode === '线上') + '</td>' +
+      '<td><span class="smart-consult-hour-step"><button type="button" data-hour-adjust="-0.25" aria-label="减少课时">−</button>' +
+      '<input data-course-field="hours" type="number" min="0" step="0.25" value="' + safe(Number(course.hours || 0).toFixed(2)) + '" aria-label="' + safe(course.subject) + '课时">' +
+      '<button type="button" data-hour-adjust="0.25" aria-label="增加课时">+</button></span></td>' +
+      '<td><button type="button" data-remove-course="' + index + '">移除</button></td></tr>';
+  }
+  function formCourseTable(group) {
+    const courses = formCourses.map((course,index) => ({course,index})).filter(entry => entry.course.groupId === group.id);
+    return '<div class="smart-consult-form-table-scroll"><table class="smart-consult-form-table create-columns"><thead><tr>' +
+      ['科目','考试局','年级','模块',studentProgressColumn(group).label,'授课模式','校区','课时','操作'].map(label => '<th>' + label + '</th>').join('') +
+      '</tr></thead><tbody class="consult-course-editors">' +
+      (courses.length ? courses.map(entry => selectedCourseRow(entry.course,entry.index,group)).join('') : '<tr><td colspan="9" class="smart-consult-form-empty">请先选择课程体系和课程项，再添加科目</td></tr>') +
+      '</tbody></table></div>';
+  }
+  function formGroupMarkup(group) {
+    return '<div class="smart-consult-course-group" data-group-id="' + safe(group.id) + '"><div class="smart-consult-course-top">' +
+      '<label>课程体系<select data-group-system required>' + options(['',...courseSystems],group.system) + '</select></label>' +
+      '<label>课程项<select data-group-item required' + (group.system ? '' : ' disabled') + '>' + options(['',...itemsFor(group.division,group.system).map(item=>consultCourseItem(group.system,item))],group.item) + '</select></label>' +
+      (group.item ? '<div class="consult-group-levels"><span>教师级别 <span class="smart-consult-required" aria-hidden="true">*</span></span>' +
+        window.teacherLevelPicker.render(group.teacherLevels,'data-group-levels',{required:true}) + '</div>' : '') +
+      '<button type="button" data-add-course-group="' + safe(group.id) + '">＋ 添加科目</button>' +
+      (formGroups.length > 1 ? '<button type="button" class="smart-consult-remove-group" data-remove-group="' + safe(group.id) + '">' + (drawerMode === 'create' ? '删除课程体系/课程项' : '移除组合') + '</button>' : '') +
+      '</div>' + formCourseTable(group) + '</div>';
+  }
+  function renderFormCourses() {
+    const groups = byId('consultCourseGroups');
+    if (groups) groups.innerHTML = formGroups.map(formGroupMarkup).join('');
+    updateTotal();
+  }
+  const newConsultCourseGroup = () => ({id:'cg' + (++groupSequence),division:'',system:'',item:'',teacherLevels:['普通']});
+
+  function customerCatalog() {
+    const records = new Map();
+    consults.forEach(item => { if (item.customerName && item.customerNo) records.set(item.customerName + item.customerNo,{name:item.customerName,no:item.customerNo}); });
+    allOrders.slice(0,20).forEach(order => {
+      const data = studentInfo(order),name = data.find(row => row[0] === '姓名')?.[1],no = data.find(row => row[0] === '学生编号')?.[1];
+      if (name && name !== '--' && no && no !== '--') records.set(name + no,{name,no});
+    });
+    return [...records.values()];
+  }
+
+  function formAttachmentsMarkup(attachments=formAttachments) {
+    return attachments.map((file,index) => '<span class="smart-consult-attachment-chip">' + safe(file.name) + '<button type="button" data-remove-attachment="' + index + '" aria-label="移除附件 ' + safe(file.name) + '">×</button></span>').join('');
+  }
+  function addFormAttachments(files,forIssue=false) {
+    const attachments = forIssue ? consultIssueAttachments : formAttachments;
+    const valid = [...files].filter(file => {
+      const image = /\.(jpe?g|png|bmp)$/i.test(file.name) && (!file.type || /^image\/(jpeg|png|bmp|x-ms-bmp)$/.test(file.type));
+      if (!image) { toast('仅支持 JPG、PNG、BMP 图片'); return false; }
+      if (file.size > 20 * 1024 * 1024) { toast('单个文件不能超过 20MB'); return false; }
+      return true;
+    });
+    const originalCount = forIssue ? (consultAnalysisDraft?.attachments?.length || 0) : 0;
+    if (originalCount + attachments.length + valid.length > 20) { toast('最多上传 20 个文件'); return; }
+    attachments.push(...valid.map(file => ({name:file.name,size:file.size,type:file.type})));
+    const list = byId(forIssue ? 'consultIssueAttachments' : 'consultAttachmentList');
+    if (list) list.innerHTML = formAttachmentsMarkup(attachments);
+  }
+
+  function formMarkup(item,creating) {
+    formCreating = creating;
+    const isNew = drawerMode === 'create';
+    const contact = wecomMode ? pageParams.get('contact')||'' : '';
+    const contactNo = contact ? consults.find(row=>row.customerName===contact&&row.customerNo)?.customerNo : '';
+    const data = item || {customerName:contact,customerNo:contactNo||'',advisorName:'李春玲',start:'',end:'',requirement:'',courses:[]};
+    customerSearchMode = (!creating || Boolean(contact)) && !!data.customerNo;
+    formAttachments = (data.attachments || []).map(file => typeof file === 'string' ? {name:file} : {...file});
+    formGroups = [];
+    formCourses = consultCourseGroups(data.courses).flatMap(({system,item,teacherLevels,courses})=>{
+      const group={...newConsultCourseGroup(),division:divisionForSystem(system),system:system||'',item:item||'',teacherLevels};
+      formGroups.push(group);
+      return courses.map(course=>({...course,groupId:group.id}));
+    });
+    if (!formGroups.length) formGroups.push(newConsultCourseGroup());
+    return '<form id="consultForm" class="smart-consult-form' + (creating ? ' smart-consult-create-form' : '') + '">' +
+      '<section class="smart-consult-edit"><h3>基本信息</h3>' +
+      '<div class="smart-consult-basic-type"><span>售前咨单类型</span><div role="radiogroup" aria-label="售前咨单类型">' + consultTypes.map(type => '<label><input type="radio" name="consultType" value="' + type + '"' + ((data.consultType || '1V1') === type ? ' checked' : '') + '>' + type + '</label>').join('') + '</div></div>' +
+      '<div class="smart-consult-edit-grid smart-consult-customer-grid">' +
+      '<div class="smart-consult-customer-entry"><label class="smart-consult-customer-field">客户信息<input id="consultCustomerName" name="customerName" value="' + safe(customerSearchMode ? data.customerName + '（' + data.customerNo + '）' : data.customerName) +
+      '" autocomplete="off"' + (creating ? ' required' : '') + ' maxlength="80"' + (creating ? '' : ' readonly aria-readonly="true"') + ' placeholder="' + (customerSearchMode ? '输入姓名或客户编号搜索已入库客户' : '请填写未入库客户姓名') + '"><div id="consultCustomerSuggestions" class="smart-consult-suggestions" role="listbox" hidden></div></label>' +
+      (creating ? '<button type="button" id="consultCustomerSearchToggle" class="smart-consult-customer-toggle">' + (customerSearchMode ? '填写未入库客户' : '搜索已入库客户') + '</button>' : '') + '</div>' +
+      '<input id="consultCustomerNo" name="customerNo" type="hidden" value="' + safe(data.customerNo) + '">' +
+      '<input id="consultCustomerPureName" name="customerPureName" type="hidden" value="' + safe(data.customerName) + '">' +
+      '</div>' +
+      (educatorMode && drawerMode === 'create' ? '<div class="smart-consult-initiator-entry"><label class="smart-consult-initiator-role-field">发起人角色<select id="consultInitiatorRole" name="initiatorRole" required><option value="">请选择</option><option value="销售顾问">销售顾问</option><option value="学管师">学管师</option></select></label><label class="smart-consult-initiator-field">发起人<input id="consultInitiatorName" name="initiatorName" type="search" autocomplete="off" placeholder="先选角色，再搜索在职员工" required aria-autocomplete="list" aria-controls="consultInitiatorSuggestions"><div id="consultInitiatorSuggestions" class="smart-consult-suggestions" role="listbox" hidden></div></label><input id="consultInitiatorNo" name="initiatorNo" type="hidden"></div>' : '') +
+      '</section>' +
+      '<section class="smart-consult-edit"><h3 class="smart-consult-course-heading">课程信息' +
+      (isNew ? '<span class="smart-consult-course-total">总课时：<output id="consultTotalHours">0</output>课时</span>' : '') +
+      '</h3><div id="consultCourseGroups">' + formGroups.map(formGroupMarkup).join('') +
+      '</div><button type="button" id="consultAddGroup" class="smart-consult-add-group">＋ ' + (isNew ? '添加课程体系/课程项' : '添加课程组合') + '</button></section>' +
+      consultRequirementsMarkup(data,{isNew}) + '</form>';
+  }
+  function consultRequirementsMarkup(data,{isNew=false}={}) {
+    const required = isNew ? ' required' : '';
+    const requiredMark = isNew ? '<span class="smart-consult-required-mark" aria-hidden="true">* </span>' : '';
+    const endMode = consultEndMode(data);
+    const attachments = '<label class="create-voucher-drop" id="consultAttachmentDrop" for="consultAttachmentInput"><span class="create-voucher-icon">☁</span><span>将文件拖拽到此处，或 <em>点击上传</em></span><small>支持 JPG、PNG、BMP，最多 20 个文件，单个文件不超过 20MB</small></label><input id="consultAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden><div id="consultAttachmentList" class="create-voucher-list">' + formAttachmentsMarkup() + '</div>';
+    return '<section class="smart-consult-edit"><h3>' + (isNew ? '售前咨单要求' : '匹配要求') + '</h3><div class="smart-consult-schedule-row">' +
+      '<label>' + (isNew ? '首课日期' : '开课日期') + '<input name="start" type="date" value="' + safe(data.start) + '"' +
+      (isNew ? ' data-confirmed-start="' + safe(data.start) + '"' : '') + ' required></label>' +
+      (isNew ? '' : '<div class="smart-consult-end-field"><span>结课日期</span><div class="smart-consult-end-switch" role="group" aria-label="结课日期">' +
+      '<button type="button" data-consult-end-mode="FINISH_ALL" class="' + (endMode === 'FINISH_ALL' ? 'active' : '') + '" aria-pressed="' + (endMode === 'FINISH_ALL') + '">排完全部课程结束</button>' +
+      '<button type="button" data-consult-end-mode="SPECIFIED_DATE" class="' + (endMode === 'SPECIFIED_DATE' ? 'active' : '') + '" aria-pressed="' + (endMode === 'SPECIFIED_DATE') + '">指定结课日期</button></div><input name="endMode" type="hidden" value="' + endMode + '"></div>' +
+      '<label class="smart-consult-end-date"' + (endMode === 'FINISH_ALL' ? ' hidden' : '') + '><input name="end" type="date" aria-label="指定结课日期" value="' + safe(data.end) + '" min="' + safe(data.start) + '"' + (endMode === 'SPECIFIED_DATE' ? ' required' : '') + '></label>') +
+      '</div><input name="scheduleType" type="hidden" value="' + safe(data.scheduleType || '此科目新排') + '"><input name="timeRequirement" type="hidden" value="vague">' +
+      '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><label class="full"><span>' + requiredMark + '时间要求</span><textarea name="requirement"' + required + ' maxlength="1000" placeholder="请输入学生可上课的日期、时段及频次要求">' + safe(data.requirement) + '</textarea></label></div>' +
+      '<div class="smart-consult-attachments">' + attachments + '</div>' +
+      '<div class="smart-consult-choice-field"><span>' + requiredMark + '老师风格</span><div role="radiogroup" aria-label="老师风格">' + teacherStyles.map(style => '<label><input type="radio" name="teacherStyles" value="' + style + '"' + required + ((data.teacherStyles || [])[0] === style ? ' checked' : '') + '>' + style + '</label>').join('') + '</div></div>' +
+      '<div class="smart-consult-choice-field"><span>' + requiredMark + '老师性别</span><div role="radiogroup" aria-label="老师性别">' + ['男老师','女老师','都可以'].map(gender => '<label><input type="radio" name="teacherGender" value="' + gender + '"' + required + (data.teacherGender === gender ? ' checked' : '') + '>' + gender + '</label>').join('') + '</div></div>' +
+      '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><label class="full">目前校内进度/需要听的知识点<textarea name="progress" maxlength="500"' + (isNew ? '' : ' required') + ' placeholder="请输入学生目前校内进度和需要学习的知识点">' + safe(data.progress) + '</textarea></label></div>' +
+      '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><label class="full">其他要求<textarea name="otherRequirement" maxlength="500" placeholder="可补充其他匹配要求">' + safe(data.otherRequirement) + '</textarea></label></div>' +
+      '</section>';
+  }
+  function checkConsultStartDate(field) {
+    const date = field.value;
+    if (date === field.dataset.confirmedStart) return;
+    const now = Date.now();
+    if (date !== consultDateFormatter.format(now) && date !== consultDateFormatter.format(now + 86400000)) {
+      field.dataset.confirmedStart = date;
+      return;
+    }
+    pendingStartDate = {field,date};
+    field.value = field.dataset.confirmedStart;
+    if (!urgentDialog.open) urgentDialog.showModal();
+  }
+  function finishUrgentConsultDate(confirmed) {
+    const pending = pendingStartDate;
+    pendingStartDate = null;
+    urgentDialog.close();
+    if (!pending?.field.isConnected) return;
+    if (confirmed) {
+      pending.field.value = pending.date;
+      pending.field.dataset.confirmedStart = pending.date;
+    }
+    pending.field.focus({preventScroll:true});
+    if (!confirmed) {
+      try { pending.field.showPicker?.(); } catch { /* The focused date field is available if the browser restricts opening its picker. */ }
+    }
+  }
+  function syncConsultEndMode(form) {
+    const specified = form.elements.endMode.value === 'SPECIFIED_DATE';
+    const dateField = form.querySelector('.smart-consult-end-date');
+    dateField.hidden = !specified;
+    form.elements.end.required = specified;
+    form.elements.end.min = form.elements.start.value;
+    if (!specified) form.elements.end.value = '';
+    form.querySelectorAll('[data-consult-end-mode]').forEach(button => {
+      const active = button.dataset.consultEndMode === form.elements.endMode.value;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-pressed',String(active));
+    });
+  }
+  function consultIssue(data,reply='') {
+    const content = [data.requirement,data.transferRequirement].filter(Boolean).join('\n').trim();
+    if (reply.trim().length>=6 && /(周|月|日|时|节|课|老师|教师|日期|时间|按照|确认)/.test(reply) && !/仍有冲突|继续报错|待定|不确定|不知道/.test(reply)) return '';
+    if (/仍有冲突|继续报错|待定|不确定|不知道/.test(content+' '+reply)) return '1. 排课要求中仍有待定或冲突的内容，请明确可上课的日期、时段及课程安排。';
+    if (/老师时间(排课|安排|上课)?(即可|就行)?/.test(content)) return '';
+    if (data.timeRequirement==='precise' && (data.preciseTime?.slots?.length||data.preciseTime?.custom?.length)) return '';
+    if (content.length < 8)
+      return '1. 排课要求尚未明确学生可上课的日期或时段。请补充学生的可排时间与需要避开的时间。';
+    if (/冲突|展示报错|报错/.test(content)) return '1. 排课要求中存在前后冲突的时段，请明确最终采用的课程与上课时间。';
+    return '';
+  }
+  function consultReadonlyRequirementsMarkup(item) {
+    const history=consultRequirementParts(item);
+    const requirements = [
+      ['首课日期',item.start],
+      ['老师风格',item.teacherStyles?.join('、')],
+      ['老师性别',item.teacherGender],
+      ['目前校内进度/需要听的知识点',item.progress],
+      ['其他要求',item.otherRequirement]
+    ];
+    const supplements=[...history.supplements,...(item.matchingReview?.supplementHistory||[])];
+    const historyMarkup=window.orderAnalysisSummary.historyMarkup('时间要求',{...history,supplements,descriptionList:true});
+    return '<dl class="smart-consult-readonly-requirements">' +
+      requirements.map(([label,value],index) => '<div><dt>' + label + '</dt><dd>' + display(value) + '</dd></div>' +
+        (index===0?historyMarkup:'')).join('') + '</dl>';
+  }
+  function consultRequirementParts(item) {
+    const [text,...legacyReplies]=String(item.requirement||'').split(/\n补充要求[：:]/);
+    return {
+      text:text||window.orderAnalysisSummary.preciseDescription(item.preciseTime),
+      attachments:item.attachments||[],
+      supplements:[...legacyReplies.filter(Boolean).map(text=>({text})),...(item.supplements||[])],
+    };
+  }
+
+  function consultIssueMarkup(draft,issue,reply) {
+    const saved = current()?.pendingAnalysis?.newItem || consultAnalysisSourceMode !== 'create' ? current() : null;
+    const preview = {...saved,...draft,created:saved?.created || currentTimestamp()};
+    return '<div class="smart-consult-issue-layout"><section class="smart-consult-create-form smart-consult-issue-summary" aria-label="售前咨单信息" tabindex="0">' +
+      '<section class="smart-consult-edit"><h3>基本信息</h3><div class="smart-consult-detail-grid smart-consult-issue-basics">' +
+      '<div><small>售前咨单名称</small><strong>' + safe(planNameFor(preview)) + '</strong></div>' +
+      '<div><small>售前咨单状态</small><strong><span class="smart-consult-status pending">待提交</span></strong></div>' +
+      '<div><small>客户姓名</small><strong>' + display(preview.customerName) + '</strong></div>' +
+      '<div><small>客户编号</small><strong>' + display(preview.customerNo) + '</strong></div></div></section>' +
+      '<section class="smart-consult-edit"><h3>课程信息</h3>' +
+      '<div class="smart-consult-issue-courses">' + groupedCourseTables(preview.courses) + '</div></section>' +
+      '<section class="smart-consult-edit"><h3>售前咨单要求</h3>' + consultReadonlyRequirementsMarkup(preview) + '</section>' +
+      '</section><section class="smart-consult-detail smart-consult-issue-result" aria-labelledby="consultIssueHeading" tabindex="0"><h3 class="smart-consult-issue-heading" id="consultIssueHeading">智能分析结果<span>请确认以下信息</span></h3>' +
+      '<div class="smart-consult-issue-text">' + safe(issue) + '</div><label class="smart-consult-issue-reply">补充匹配要求<textarea id="consultIssueReply" placeholder="请一次性补充以上待确认内容">' + safe(reply) + '</textarea></label>' +
+      '<button type="button" class="ai-precheck-upload" id="consultIssueAttachmentDrop"><strong>⊕ 上传附件</strong><span>点击选择或拖拽 JPG、PNG、BMP 图片</span></button>' +
+      '<input id="consultIssueAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden>' +
+      '<div class="create-voucher-list smart-consult-issue-attachments" id="consultIssueAttachments">' + formAttachmentsMarkup(consultIssueAttachments) + '</div></section></div>';
+  }
+
+  function newConsultRecord(draft){
+    const created=currentTimestamp();
+    const schemeNo=nextSchemeNo(created);
+    if(!schemeNo){toast('当日售前咨单编号已用尽，无法新增售前咨单');return null;}
+    return {...draft,id:'ZD'+Date.now(),created,schemeNo,initiator:draft.initiator||educatorLoginName(),
+      initiatorNo:draft.initiatorNo||'',initiatorRole:draft.initiatorRole||'销售顾问',
+      status:educatorMode?'教务处理中':'进行中',transferredToEducator:educatorMode,
+      handlerName:educatorMode?educatorLoginName():'',autoCloseEligible:!educatorMode,linkedOrderIds:[],
+      ...(wecomMode?{source:'企微侧边栏',wecomContact:pageParams.get('contact')||''}:{})};
+  }
+
+  function showConsultIssue(issue,reply=''){
+    byId('consultDrawer').classList.remove('teacher-mode','preplan-mode','orders-mode','detail-mode');
+    byId('consultDrawer').classList.add('create-mode','issue-mode');
+    byId('consultViewTransfer').hidden=true;
+    drawerMode='issue';
+    byId('consultDrawerTitle').textContent='新增售前咨单';
+    byId('consultDrawerBody').innerHTML=consultIssueMarkup(consultAnalysisDraft,issue,reply);
+    byId('consultDrawerFoot').innerHTML='<button type="button" data-consult-footer="save-issue">暂存</button><button type="button" class="primary" data-consult-footer="submit-reply">重新提交智能匹配</button>';
+    byId('consultDrawerFoot').dataset.issue=issue;
+    setConsultDrawerVisibility(true);
+    window.analysisMotion.reveal(byId('consultDrawerBody'),'.smart-consult-edit, .smart-consult-detail');
+    byId('consultIssueReply').focus({preventScroll:true});
+  }
+
+  function saveConsultIssue(){
+    const existing=current();
+    const newItem=existing?.pendingAnalysis?.newItem||consultAnalysisSourceMode==='create';
+    const item=newItem&&!existing?.pendingAnalysis?.newItem?newConsultRecord(consultAnalysisDraft):existing;
+    if(!item)return;
+    const previous=item.pendingAnalysis;
+    const insertable=item!==existing;
+    item.pendingAnalysis={newItem,sourceMode:consultAnalysisSourceMode,
+      draft:consultAnalysisDraft,issue:byId('consultDrawerFoot').dataset.issue,
+      reply:byId('consultIssueReply').value,attachments:[...consultIssueAttachments]};
+    if(insertable){item.status='待提交';consults.unshift(item);}
+    if(!save()){
+      if(insertable)consults.shift();
+      else if(previous)item.pendingAnalysis=previous;
+      else delete item.pendingAnalysis;
+      toast('暂存失败，请重试');
+      return;
+    }
+    renderConsults();
+    clearWecomFormDraft();
+    if(wecomMode)closeEntryDrawer();
+    else{openDrawer(item.id,'view');toast('已暂存');}
+  }
+
+  function resumeConsultIssue(item){
+    const pending=item.pendingAnalysis;
+    consultAnalysisDraft=structuredClone(pending.draft);
+    consultAnalysisSourceMode=pending.sourceMode;
+    consultIssueAttachments=[...(pending.attachments||[])];
+    showConsultIssue(pending.issue,pending.reply);
+  }
+
+  function runConsultAnalysis(reply='') {
+    const draft=consultAnalysisDraft;
+    if (!draft) return;
+    if(reply.trim()||consultIssueAttachments.length)(draft.supplements||=[]).push({time:currentTimestamp(),text:reply.trim(),attachments:[...consultIssueAttachments]});
+    consultIssueAttachments=[];
+    drawerMode='analyzing';
+    byId('consultDrawer').classList.remove('teacher-mode','preplan-mode','orders-mode');
+    byId('consultDrawerTitle').textContent='AI分析排课要求';
+    const drawer=byId('consultDrawer');
+    window.analysisMotion.start(drawer,{title:'AI正在分析咨单要求',description:'核对课程信息和匹配要求',
+      header:drawer.firstElementChild,surface:[byId('consultDrawerBody'),byId('consultDrawerFoot')]});
+    const token=Symbol('analysis');
+    runConsultAnalysis.token=token;
+    setTimeout(()=>{
+      if (runConsultAnalysis.token!==token || byId('consultDrawer').hidden) return;
+      window.analysisMotion.stop(drawer);
+      const issue=consultIssue(draft,reply);
+      if (issue) {
+        const pending=current()?.pendingAnalysis;
+        if(pending){Object.assign(pending,{draft,issue,reply:'',attachments:[]});save();}
+        showConsultIssue(issue);
+        return;
+      }
+      let item;
+      if (consultAnalysisSourceMode==='create'&&!current()?.pendingAnalysis?.newItem) {
+        item=newConsultRecord(draft);
+        if (!item) {openDrawer(null,'create');return;}
+        consults.unshift(item);
+      } else {
+        item=current();
+        if (!item) return;
+        preserveCurrentPreplan(item);
+        Object.assign(item,draft);
+        delete item.matchingReview;
+        item.status=educatorMode?'教务处理中':'进行中';
+        item.handledAt=educatorMode?currentTimestamp():'';
+        delete item.priorStatus;
+        delete item.preview;
+        delete item.planConfirmed;
+        delete item.draftApprovalIds;
+        delete item.confirmedPreplanId;
+        item.completedAt='';
+      }
+      delete item.pendingAnalysis;
+      save();renderConsults();
+      clearWecomFormDraft();
+      consultAnalysisDraft=null;
+      toast('AI分析通过，正在选择授课老师');
+      openConsultTeachers(item);
+    },1500);
+  }
+
+  function clearWecomFormDraft(){
+    if(!wecomMode||window.parent===window||!window.frameElement?.wecomConsultDraft)return;
+    try{localStorage.removeItem('wecom-consult-draft:'+(pageParams.get('contact')||''));}catch{}
+    delete window.frameElement.wecomConsultDraft;
+  }
+
+  function consultPickerPayload(item) {
+    const history=consultRequirementParts(item);
+    const levelsByGroup=new Map(consultCourseGroups(item.courses).map(group=>[consultCourseGroupKey(group),group.teacherLevels]));
+    const transferReason=educatorMode&&item.transferredToEducator
+      ? item.transferRequirement?.trim()||item.transferReason?.trim() : '';
+    return {id:item.id,consultId:item.id,consultPreview:true,educatorConsultScheduling:educatorMode,consultName:planNameFor(item),
+      consultStatus:consultDisplayStatus(item),consultCustomerNo:item.customerNo,consultCustomerName:item.customerName,
+      wecomMobile:wecomMode==='mobile',allowConsultTransfer:canTransferConsult(item),consultType:item.consultType||'1V1',course:courseLabel(item),matchingReview:item.matchingReview,supplements:history.supplements,
+      approvalSource:educatorMode?'教务售前咨单':'顾问售前咨单',
+      applicant:educatorMode?(handlerName(item)||educatorLoginName()):starterName(item),submission:{
+      student:item.customerName||'咨询客户',start:item.start,endMode:consultEndMode(item),end:item.end||'',
+      originalTimeRequirement:history.text,
+      otherRequirement:item.otherRequirement||'',
+      ...(transferReason?{transferReason}:{}),
+      requirement:[history.text,...history.supplements.map(entry=>entry.text),item.otherRequirement,item.transferRequirement].filter(Boolean).join('\n'),
+      requirementAttachments:item.attachments||[],preciseTime:item.timeRequirement==='precise'?item.preciseTime:null,
+      teacherStyles:item.teacherStyles||[],teacherGender:item.teacherGender||'',progress:item.progress||'',courses:item.courses.map(course=>({name:course.subject,item:consultCourseItem(course.system,course.item),system:course.system,board:course.board,grade:course.grade,module:course.module,hours:course.hours,mode:course.mode||'线下',campus:course.mode==='线上'?'':(course.campus||'雅仕校区'),studentLevel:course.studentLevel,studentResult:course.studentResult,teacherLevels:levelsByGroup.get(consultCourseGroupKey(course)),teacherDiscussed:course.teacherDiscussed,
+        currentTeacher:course.currentTeacher||'',historicalTeacher:course.historicalTeacher||''}))}};
+  }
+
+  function consultPickerUrl(payload) {
+    return '教务端/index.html?v=consult-requirement-analysis#flow-order='+encodeURIComponent(JSON.stringify(payload));
+  }
+
+  function openConsultTeachers(item,{replaceAdvisorTeachers=false,processAssignedConsult=false}={}) {
+    currentId=item.id;
+    drawerMode='teachers';
+    byId('consultDrawer').classList.remove('preplan-mode','create-mode','issue-mode');
+    byId('consultDrawer').classList.add('teacher-mode');
+    byId('consultDrawerTitle').textContent='选择授课老师';
+    byId('consultViewTransfer').hidden=true;
+    const frame=document.createElement('iframe');
+    frame.className='smart-consult-teacher-frame';
+    frame.id='consultTeacherFrame';
+    frame.title='选择授课老师';
+    const payload=consultPickerPayload(item);
+    if(processAssignedConsult){
+      const previous=item.educatorRecommendation||item.advisorRecommendation||item.preview;
+      const teachers=item.educatorRecommendation
+        ? item.educatorRecommendation.teachers||[]
+        : item.advisorRecommendation?.teachers||item.courses.map((_,index)=>preplanTeacher(item,index));
+      frame.consultTeacherResume={teachers,pickerSnapshot:previous?.pickerSnapshot};
+      payload.processAssignedConsult=true;
+      if(previous?.matchingReview)payload.matchingReview={...payload.matchingReview,...previous.matchingReview};
+    }else if(replaceAdvisorTeachers){
+      const preview=item.preview;
+      frame.consultTeacherResume={
+        teachers:item.courses.map((_,index)=>preplanTeacher(item,index)),
+        pickerSnapshot:preview?.pickerSnapshot
+      };
+      if(preview?.matchingReview)payload.matchingReview={...payload.matchingReview,...preview.matchingReview};
+    }
+    frame.src=consultPickerUrl(payload);
+    byId('consultDrawerBody').replaceChildren(frame);
+    byId('consultDrawerFoot').innerHTML='';
+    setConsultDrawerVisibility(true);
+  }
+
+  const slotHours=slot=>{
+    const [from,to]=String(slot||'').split('-');
+    const minutes=value=>{const [hour,minute]=String(value||'').split(':').map(Number);return hour*60+minute;};
+    const length=minutes(to)-minutes(from);
+    return Number.isFinite(length)&&length>0?length/60:2;
+  };
+  function preserveCurrentPreplan(item) {
+    if (!hasPreplan(item)) return;
+    item.preplanVersions ||= [];
+    const fields = ['courses','start','end','endMode','requirement','attachments','supplements','teacherStyles','teacherGender','progress','otherRequirement','scheduleType','timeRequirement','preciseTime','preview','completedAt'];
+    const version = {id:'plan-' + Date.now() + '-' + item.preplanVersions.length};
+    fields.forEach(field => { version[field] = JSON.parse(JSON.stringify(item[field] ?? null)); });
+    version.preview.generatedBy ||= preplanIssuer(item);
+    item.preplanVersions.push(version);
+  }
+  const preplanTimeFormatter=new Intl.DateTimeFormat('sv-SE',{
+    timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+  });
+  function preplanTime(value){
+    if(!value)return '';
+    const date=new Date(value);
+    return Number.isNaN(date.getTime())?'':preplanTimeFormatter.format(date);
+  }
+  function preplanIssuer(item,version){
+    const preview=version ? version.preview : item.preview;
+    if (preview?.generatedBy) return preview.generatedBy;
+    if (!item.transferredToEducator) return 'advisor';
+    const completedAt=version ? version.completedAt : item.completedAt;
+    if (completedAt && item.transferredAt && completedAt <= item.transferredAt) return 'advisor';
+    if (!version && ['待分配','教务处理中'].includes(item.status)) return 'advisor';
+    return version ? '' : 'educator';
+  }
+  function preplanChoice(item, id, version=null){
+    const preview=version ? version.preview : item.preview;
+    const issuer=preplanIssuer(item,version);
+    const label=issuer==='advisor'?'顾问预排方案':issuer==='educator'?'教务预排方案':'预排方案';
+    return {id,label,version,issuer,generatedAt:preplanTime(preview?.generatedAt)};
+  }
+  function preplanChoices(item) {
+    const history = (item.preplanVersions || []).map((version,index) => preplanChoice(item,version.id || 'plan-' + index,version));
+    if (hasPreplan(item)) history.push(preplanChoice(item,'current'));
+    return history;
+  }
+  function displayedPreplan(item) {
+    const options = preplanChoices(item);
+    return options.find(option => option.id === (selectedPreplanId || item.confirmedPreplanId)) || options[0];
+  }
+
+  function preplanData(item, option) {
+    return option?.version ? {...item,...option.version,id:item.id,status:item.status,completedAt:item.completedAt} : item;
+  }
+
+  function confirmedPreplanData(item) {
+    const option = item.confirmedPreplanId && preplanChoices(item).find(entry => entry.id === item.confirmedPreplanId);
+    return preplanData(item,option);
+  }
+
+  function preplanTeacher(item,index) {
+    const valid = name => name && !['--','无','未选择','未指定'].includes(name);
+    const chosen = item.preview?.teachers?.[index];
+    if (valid(chosen)) return chosen;
+    return (item.preview?.lessons || []).find(lesson => Number(lesson.courseIndex)===index && valid(lesson.teacher))?.teacher || '';
+  }
+
+  function openPreplanTeacher(consult,courseIndex,trigger) {
+    const item=preplanData(consult,displayedPreplan(consult));
+    const teacher=preplanTeacher(item,courseIndex);
+    if(!item.courses[courseIndex] || !teacher || byId('consultPreplanTeacherDialog')) return;
+    const dialog=document.createElement('dialog');
+    dialog.id='consultPreplanTeacherDialog';
+    dialog.className='smart-consult-plan-teacher-dialog';
+    dialog.setAttribute('aria-label','教师信息');
+    const frame=document.createElement('iframe');
+    frame.title='教师信息及可排时段';
+    frame.consultAvailabilitySnapshot=item.preview?.pickerSnapshot?.availability;
+    frame.src=consultPickerUrl({...consultPickerPayload(item),matchingReview:item.preview?.matchingReview||item.matchingReview,
+      consultTeacherDetail:{courseIndex,teacher}});
+    dialog.append(frame);
+    document.body.append(dialog);
+    const onMessage=event=>{
+      if(event.origin===location.origin && event.source===frame.contentWindow &&
+        event.data?.type==='consult-preplan-teacher-close') dialog.close();
+    };
+    window.addEventListener('message',onMessage);
+    dialog.addEventListener('close',()=>{
+      window.removeEventListener('message',onMessage);
+      dialog.remove();
+      trigger.focus({preventScroll:true});
+    },{once:true});
+    dialog.showModal();
+  }
+
+  const canTransferConsult = item => !educatorMode && item && !item.transferredToEducator && ['进行中','待确认','已完结'].includes(item.status);
+
+  function openTransferModal(item,reason,recommendation=null) {
+    if (!canTransferConsult(item)) return;
+    transferConsultId = item.id;
+    transferConsultReason = reason;
+    transferConsultRecommendation = recommendation;
+    byId('consultTransferRequirement').value = '';
+    byId('consultTransferError').hidden = true;
+    byId('consultTransferBackdrop').hidden = false;
+    byId('consultTransferModal').hidden = false;
+    byId('consultTransferRequirement').focus();
+  }
+
+  function closeTransferModal() {
+    byId('consultTransferBackdrop').hidden = true;
+    byId('consultTransferModal').hidden = true;
+    transferConsultId = null;
+    transferConsultReason = '';
+    transferConsultRecommendation = null;
+  }
+
+  function transferToEducator(item,reason,requirement,recommendation=null) {
+    if (!canTransferConsult(item) || !requirement.trim()) return;
+    if (hasPreplan(item) && !item.preview.generatedBy) item.preview.generatedBy='advisor';
+    if (item.status === '已完结') item.priorStatus = '已完结';
+    item.transferredToEducator = true;
+    item.transferReason = reason;
+    item.transferRequirement = requirement.trim();
+    item.transferredAt = currentTimestamp();
+    if(recommendation?.pickerSnapshot)item.advisorRecommendation=recommendation;
+    item.autoCloseEligible = true;
+    if(item.completedAt){item.priorCompletedAt=item.completedAt;item.completedAt='';}
+    item.status = '待分配';
+    item.handlerName = '';
+    item.handlerNo = '';
+    item.handledAt = '';
+    save();
+    renderConsults();
+    closeTransferModal();
+    closeDrawer();
+    toast('售前咨单已转交教务，等待分配处理');
+  }
+
+  function finishPlanConfirmation(accepted) {
+    const pending=pendingPlanConfirmation;
+    pendingPlanConfirmation=null;
+    planConfirmDialog.close();
+    if(!accepted || !pending) return;
+    const item=current();
+    if(item?.id!==pending.consultId || !canConfirmPendingPlan(item)) return;
+    const selection=preplanChoices(item).find(option=>option.id===pending.planId);
+    if(!selection || preplanData(item,selection).preview!==pending.preview){
+      toast('预排方案已更新，请重新选择并确认');
+      return;
+    }
+    const previous={...item};
+    const stamp=currentTimestamp();
+    item.confirmedPreplanId=selection.id;
+    item.planConfirmed=true;
+    item.status=item.transferredToEducator?'教务已完结':'已完结';
+    item.completedAt=stamp;
+    if(item.transferredToEducator)item.handledAt=stamp;
+    if(!save()){
+      consults[consults.indexOf(item)]=previous;
+      toast('方案确认未保存，请重试');
+      return;
+    }
+    renderConsults();
+    openDrawer(item.id,'view',selection.id);
+    byId('consultDrawerFoot').querySelector('[data-consult-footer="formal"]')?.focus();
+    toast('方案已确认');
+  }
+
+  const weekdayOf = date => {
+    const parsed = new Date((date || '') + 'T00:00:00');
+    return Number.isNaN(parsed.getTime()) ? '--' : scheduleWeekdays[parsed.getDay()];
+  };
+
+  function consultCourseName({item,subject,board,mode}) {
+    return [item,subject,board,mode].filter(value=>value&&value!=='/'&&value!=='--').join('-');
+  }
+
+  function canExportConsultPreplan(item) {
+    return !!(item && completeStatus(item.status) && item.preview?.lessons?.length);
+  }
+
+  function consultPlanSummary(item,lessons,courseTotals,selection) {
+    const formatTotals=({hours,count})=>`${Number(hours.toFixed(2))}课时 / ${count}节`;
+    const totals=[...courseTotals.values()].reduce((sum,course)=>({hours:sum.hours+course.hours,count:sum.count+course.count}),{hours:0,count:0});
+    const courseRows=(item.courses||[]).map((course,index)=>{
+      const teacher=preplanTeacher(item,index);
+      const teacherName=teacher.replace(/\s*[（(][^()（）]*[）)]\s*$/,'');
+      const teacherLink=teacher?'<button type="button" class="smart-consult-plan-teacher" data-consult-plan-teacher="'+index+'" aria-haspopup="dialog">'+display(teacherName)+'</button>':'<span>--</span>';
+      return '<li><span>'+display(consultCourseName(course))+'</span><strong>'+
+        formatTotals(courseTotals.get(index)||{hours:0,count:0})+'</strong>'+teacherLink+'</li>';
+    }).join('');
+    const handler=selection.issuer==='educator'?'<div><dt>处理人</dt><dd>'+display(item.preview?.generatedByName||item.handlerName)+'</dd></div>':'';
+    return '<div class="smart-consult-plan-summary"><dl><div><dt>首课日期</dt><dd>'+display(lessons[0]?.date)+'</dd></div>'+
+      '<div><dt>结课日期</dt><dd>'+display(lessons.at(-1)?.date)+'</dd></div>'+
+      '<div class="smart-consult-plan-total"><dt>总课时 / 总课节</dt><dd>'+formatTotals(totals)+'</dd></div>'+
+      '<div><dt>方案生成时间</dt><dd>'+display(selection.generatedAt)+'</dd></div>'+handler+'</dl>'+
+      (courseRows?'<ul class="smart-consult-plan-course-totals" aria-label="各课程课时、课节和授课老师">'+courseRows+'</ul>':'')+'</div>';
+  }
+
+  function consultPreplanTable(rows='') {
+    const headers=['上课时间','星期','课程','授课老师','授课模式','授课校区','课节时长'];
+    return '<div class="smart-consult-preplan-table-wrap"><table class="smart-consult-preplan-table"><thead><tr>'+
+      headers.map(label=>'<th scope="col">'+label+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+  }
+
+  function consultPreplanMarkup(consult, selection) {
+    if (!selection) return '<h4>预排方案</h4>'+consultPreplanTable();
+    const item = preplanData(consult,selection);
+    const options = preplanChoices(consult);
+    const picker = '<div class="smart-consult-preplan-options" role="group" aria-label="切换预排方案">' +
+      options.map(option => {
+        const repeated=options.some(other=>other.id!==option.id && other.label===option.label);
+        const label=repeated && option.generatedAt ? option.label+' · '+option.generatedAt : option.label;
+        const confirmed=consult.confirmedPreplanId===option.id;
+        return '<button type="button" data-consult-preplan="'+safe(option.id)+'" aria-pressed="'+(option.id===selection.id)+'">'+safe(label)+
+          (confirmed?'<span class="smart-consult-confirmed-plan-badge">已确认</span>':'')+'</button>';
+      }).join('') + '</div>';
+    const lessons=[...(item.preview?.lessons||[])].sort((a,b)=>(a.date+' '+a.slot).localeCompare(b.date+' '+b.slot));
+    const courseTotals=new Map();
+    const rows=lessons.map(lesson=>{
+      const index=Number(lesson.courseIndex);
+      const course=item.courses[index]||{};
+      const total=Number(course.hours)||2;
+      const courseTotal=courseTotals.get(index)||{hours:0,count:0};
+      const duration=Number(lesson.durationHours)||Math.min(slotHours(lesson.slot),Math.max(0.25,total-courseTotal.hours));
+      courseTotals.set(index,{hours:courseTotal.hours+duration,count:courseTotal.count+1});
+      const start=(lesson.slot||'08:20-10:20').split('-')[0];
+      const startMinutes=Number(start.slice(0,2))*60+Number(start.slice(3,5));
+      const endMinutes=startMinutes+Math.round(duration*60);
+      const end=String(Math.floor(endMinutes/60)).padStart(2,'0')+':'+String(endMinutes%60).padStart(2,'0');
+      const courseName=consultCourseName(course);
+      return '<tr data-course-index="'+index+'" data-duration-hours="'+safe(duration)+'"><td>'+safe(lesson.date+' '+start+'—'+end)+'</td><td>'+display(weekdayOf(lesson.date))+'</td><td>'+display(courseName)+'</td><td>'+display(String(lesson.teacher||'').replace(/\([^)]*\)/,''))+'</td><td>'+display(course.mode)+'</td><td>'+display(course.mode==='线上'?'--':course.campus)+'</td><td>'+safe(duration)+' 课时</td></tr>';
+    }).join('');
+    const exportAction = canExportConsultPreplan(item)
+      ? '<div class="smart-consult-preplan-actions"><button type="button" data-consult-export>导出排课方案</button></div>'
+      : '';
+    return '<div class="smart-consult-preplan"><div class="smart-consult-preplan-heading"><h4>预排方案</h4>'+picker+exportAction+'</div>'+
+      consultPlanSummary(item,lessons,courseTotals,selection)+
+      consultPreplanTable(rows)+'</div>';
+  }
+
+  function openConsultExportModal() {
+    const consult=current();
+    if(drawerMode!=='view'||!consult)return;
+    const item=preplanData(consult,displayedPreplan(consult));
+    if(!canExportConsultPreplan(item))return;
+    const courses=item.courses||[];
+    const scheduledCourses=new Set(item.preview.lessons.map(lesson=>Number(lesson.courseIndex)));
+    byId('consultExportCourses').innerHTML=courses.map((course,index)=>scheduledCourses.has(index)
+      ? '<label class="smart-consult-export-course"><input type="checkbox" data-consult-export-course="'+index+'" checked><span>'+safe(consultCourseName(course)||course.subject||'课程 '+(index+1))+'</span></label>'
+      : ''
+    ).join('');
+    byId('consultExportAll').checked=true;
+    byId('consultExportAll').indeterminate=false;
+    byId('consultExportBackdrop').hidden=false;
+    byId('consultExportModal').hidden=false;
+    byId('consultExportAll').focus();
+  }
+
+  function closeConsultExportModal() {
+    byId('consultExportBackdrop').hidden=true;
+    byId('consultExportModal').hidden=true;
+  }
+
+  function exportConsultPreplan(selectedCourses) {
+    const table=byId('consultDrawerBody').querySelector('.smart-consult-preplan-table');
+    if(!table)return false;
+    const consult=current();
+    if(!consult)return false;
+    const selection=displayedPreplan(consult);
+    const item=preplanData(consult,selection);
+    const courses=(item.courses||[]).map(course=>({name:consultCourseName(course),hours:course.hours}));
+    try {
+      const exported=window.ConsultPreplanPdf.export({
+        table,selectedCourses,courses,
+        filename:(selection?.label||'排课方案')+'_'+currentId+'.pdf'
+      });
+      if(!exported)toast('所选课程暂无可导出的课节');
+      return exported;
+    } catch(error) {
+      console.error('导出排课方案失败',error);
+      toast('PDF生成失败，请重试');
+      return false;
+    }
+  }
+  function openConsultPreplan(item, selection = null) {
+    if(!item?.preview && !item?.preplanVersions?.length) return;
+    openDrawer(item.id,'view',selection);
+  }
+
+  function openDrawer(id,mode,selection=null) {
+    currentId = id;
+    selectedPreplanId = selection;
+    drawerMode = mode;
+    if(educatorMode&&mode==='match'&&!['教务处理中','教务已完结','教务已关闭'].includes(current()?.status)){toast('当前状态仅支持查看');return;}
+    if(mode==='reconsult'&&!canReconsult(current())){toast('当前状态仅支持查看');return;}
+    byId('consultDrawer').classList.remove('teacher-mode','preplan-mode','issue-mode');
+    linkedOrderId = null;
+    const creating = mode === 'create' || mode === 'reconsult' || mode === 'match';
+    const item = current();
+    if (!creating && !item) return;
+    const titles = {view:'查看售前咨单',edit:'修改售前咨单',create:'新增售前咨单',reconsult:'重新匹配',match:canReconsult(item)?'重新匹配':'处理售前咨单',orders:'关联排课单'};
+    byId('consultDrawer').classList.toggle('create-mode',creating);
+    byId('consultDrawer').classList.toggle('detail-mode',mode==='view');
+    byId('consultDrawer').classList.toggle('orders-mode',mode==='orders');
+    byId('consultViewTransfer').hidden = !(mode==='view' && canTransferConsult(item) && canChangePendingTeachers(item));
+    byId('consultDrawerTitle').innerHTML = creating ? '<span class="smart-consult-create-spark">✦</span><span>' + safe(titles[mode]) + '</span>' + (mode === 'create' ? '' : '<span class="smart-consult-create-ai">AI 智能辅助</span>') :
+      mode==='view' ? '<span>查看售前咨单</span>' : safe(titles[mode]);
+    byId('consultDrawerBody').innerHTML = creating || mode === 'edit' ? formMarkup(item,creating) :
+      mode === 'orders' ? linkedMarkup(item) : '';
+    if (mode === 'create') updateTotal();
+    if (mode === 'view') byId('consultDrawerBody').innerHTML = detailMarkup(item);
+    byId('consultDrawerFoot').innerHTML = creating || mode === 'edit' ?
+      '<button type="submit" form="consultForm" class="primary">' + (mode === 'create' ? '发起智能匹配' : creating ? '提交咨单' : '保存') + '</button>' :
+      mode==='view' ? consultViewFooter(item) : '';
+    setConsultDrawerVisibility(true);
+    byId('consultClose').focus();
+  }
+
+  function consultViewFooter(item){
+    if(item.pendingAnalysis&&Boolean(item.transferredToEducator)===educatorMode)
+      return '<button type="button" data-consult-footer="resume-issue" class="primary">去处理</button>';
+    const confirmButton='<button type="button" data-consult-footer="confirm-plan" class="primary">确认方案</button>';
+    if(canConfirmPendingPlan(item))return (canChangePendingTeachers(item)
+      ? '<button type="button" data-consult-footer="replace-teachers">更换老师</button>' : '')+confirmButton;
+    if(educatorMode){
+      if(item.status==='待分配')return '<button type="button" data-consult-footer="assign" class="primary">分配</button>';
+      if(item.status==='教务处理中')return '<button type="button" data-consult-footer="go-process" class="primary">去处理</button>';
+      return '';
+    }
+    if(item.status==='进行中')return '<button type="button" data-consult-footer="choose-plan" class="primary">去处理</button>';
+    if(canStartFormal(item))return '<button type="button" data-consult-footer="formal" class="primary">发起正式排课</button>';
+    return '';
+  }
+
+  function setConsultDrawerVisibility(open) {
+    const drawer = byId('consultDrawer');
+    const changed = drawer.hidden === open;
+    byId('consultBackdrop').hidden = !open;
+    drawer.hidden = !open;
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (changed && educatorMode && window.parent !== window)
+      window.parent.postMessage({kind:'SCHEDULING_DRAWER',open},location.origin);
+  }
+
+  function closeDrawer() {
+    runConsultAnalysis.token=null;
+    window.analysisMotion.stop(byId('consultDrawer'),false);
+    consultAnalysisDraft=null;
+    consultIssueAttachments=[];
+    byId('consultDrawer').classList.remove('teacher-mode','preplan-mode','create-mode','detail-mode','orders-mode','issue-mode');
+    closeCourseModal();
+    closeConsultExportModal();
+    setConsultDrawerVisibility(false);
+    currentId = null;
+  }
+
+  function closeEntryDrawer(){
+    closeDrawer();
+    if(wecomMode&&window.parent!==window)window.parent.postMessage({kind:'WECOM_CONSULT_CLOSE'},location.origin);
+  }
+
+  function readGroupLevels(group) {
+    const controls = group.querySelector('[data-group-levels]');
+    return controls ? window.teacherLevelPicker.read(controls)
+      : formGroups.find(entry => entry.id === group.dataset.groupId).teacherLevels;
+  }
+  function readCourses() {
+    return [...byId('consultCourseGroups').querySelectorAll('tr[data-course-index]')].map(row => {
+      const base = formCourses[Number(row.dataset.courseIndex)];
+      const value = key => row.querySelector('[data-course-field="' + key + '"]')?.value.trim() ?? base[key] ?? '';
+      const group = row.closest('[data-group-id]');
+      const system = group.querySelector('[data-group-system]').value;
+      const item = group.querySelector('[data-group-item]').value;
+      const progress = studentProgressColumn({system,item});
+      return {...base,groupId:group.dataset.groupId,division:divisionForSystem(system),
+        system,item,teacherLevels:readGroupLevels(group),[progress.key]:value(progress.key),
+        campus:base.mode === '线上' ? '' : value('campus'),hours:Number(value('hours'))};
+    });
+  }
+  function readGroups() {
+    return [...byId('consultCourseGroups').querySelectorAll('[data-group-id]')].map(group => ({
+      id:group.dataset.groupId,division:divisionForSystem(group.querySelector('[data-group-system]').value),
+      system:group.querySelector('[data-group-system]').value,item:group.querySelector('[data-group-item]').value,teacherLevels:readGroupLevels(group)
+    }));
+  }
+  function syncFormState() {
+    formCourses = readCourses();
+    formGroups = readGroups();
+  }
+  function updateTotal() {
+    const inputs = byId('consultCourseGroups')?.querySelectorAll('[data-course-field="hours"]') || [];
+    const total = byId('consultTotalHours');
+    if (total) total.value = String([...inputs].reduce((sum,input) => sum + (Number(input.value) || 0),0));
+  }
+  const catalogKey = course => [course.subject,course.board,course.grade,course.mode].join('|');
+
+  function closeCourseModal() {
+    byId('consultCourseBackdrop').hidden = true;
+    byId('consultCourseModal').hidden = true;
+  }
+  function openCourseModal(groupId) {
+    syncFormState();
+    const group = formGroups.find(entry => entry.id === groupId);
+    if (!group?.system || !group?.item) { toast('请先选择课程体系和课程项'); return; }
+    activeGroupId = groupId;
+    modalCatalog = catalogFor(usesCurrentResult(group)?'高端竞赛':group.item);
+    modalSelected = new Map();
+    modalPage = 1;
+    modalFilters = {subject:'',board:'',grade:'',mode:''};
+    const keys = [
+      ['consultCourseSubjectFilter','subject'],['consultCourseBoardFilter','board'],
+      ['consultCourseGradeFilter','grade'],['consultCourseModeFilter','mode']
+    ];
+    keys.forEach(([id,key]) => {
+      byId(id).innerHTML = options(['',...new Set(modalCatalog.map(course => course[key]))],'');
+      byId(id).options[0].textContent = '请选择' + ({subject:'科目',board:'考试局',grade:'年级',mode:'授课模式'}[key]);
+      byId(id).value = '';
+    });
+    renderCourseCatalog();
+    byId('consultCourseBackdrop').hidden = false;
+    byId('consultCourseModal').hidden = false;
+    byId('consultCourseClose').focus();
+  }
+  function filteredCatalog() {
+    return modalCatalog.filter(course => Object.entries(modalFilters).every(([key,value]) => !value || course[key] === value));
+  }
+  function renderCourseCatalog() {
+    const filtered = filteredCatalog();
+    const pageCount = Math.max(1,Math.ceil(filtered.length / 10));
+    modalPage = Math.min(Math.max(1,modalPage),pageCount);
+    const pageRows = filtered.slice((modalPage - 1) * 10,modalPage * 10);
+    const alreadyAdded = new Set(formCourses.filter(course => course.groupId === activeGroupId).map(catalogKey));
+    const listScroll = byId('consultCourseResults').closest('.smart-consult-course-list-scroll');
+    const previousScroll = listScroll.scrollTop;
+    byId('consultCourseResults').innerHTML = pageRows.length ? pageRows.map(course => {
+      const key = catalogKey(course);
+      const checked = modalSelected.has(key);
+      const disabled = alreadyAdded.has(key);
+      return '<tr><td><input type="checkbox" data-catalog-key="' + safe(key) + '"' + (checked ? ' checked' : '') +
+        (disabled ? ' disabled' : '') + ' aria-label="选择' + safe(course.subject) + '课程"></td>' +
+        '<td>' + safe(course.subject) + '</td><td>' + safe(course.board) + '</td><td>' + safe(course.grade) +
+        '</td><td>' + safe(course.mode) + '</td></tr>';
+    }).join('') : '<tr><td colspan="5" class="smart-consult-form-empty">暂无符合条件的课程</td></tr>';
+    listScroll.scrollTop = previousScroll;
+    byId('consultCourseSelectPage').checked = pageRows.length > 0 && pageRows.every(course => alreadyAdded.has(catalogKey(course)) || modalSelected.has(catalogKey(course)));
+    byId('consultCourseSelectPage').disabled = pageRows.every(course => alreadyAdded.has(catalogKey(course)));
+    byId('consultCoursePages').innerHTML = Array.from({length:pageCount},(_,index) =>
+      '<button type="button" data-course-page="' + (index + 1) + '"' + (modalPage === index + 1 ? ' class="active"' : '') + '>' + (index + 1) + '</button>').join('');
+    byId('consultCoursePrev').disabled = modalPage === 1;
+    byId('consultCourseNext').disabled = modalPage === pageCount;
+    byId('consultCourseCount').textContent = '共 ' + filtered.length + ' 条';
+    byId('consultCourseSelectedCount').textContent = modalSelected.size;
+    byId('consultCourseSelected').innerHTML = modalSelected.size ?
+      [...modalSelected.values()].map(course => '<tr><td>' + safe(course.subject) + '</td><td>' + safe(course.board) +
+        '</td><td>' + safe(course.grade) + '</td><td>' + safe(course.mode) + '</td><td><button type="button" data-selected-remove="' +
+        safe(catalogKey(course)) + '">移除</button></td></tr>').join('') :
+      '<tr><td colspan="5" class="smart-consult-form-empty">尚未选择课程</td></tr>';
+  }
+  function confirmCourses() {
+    if (!modalSelected.size) { toast('请至少选择一门课程'); return; }
+    syncFormState();
+    const group = formGroups.find(entry => entry.id === activeGroupId);
+    if (!group) { closeCourseModal(); return; }
+    for (const course of modalSelected.values()) {
+      formCourses.push({...defaultCourse(course.subject,0,course.mode),...course,
+        groupId:group.id,division:group.division,system:group.system,item:group.item,
+        board:course.board,grade:course.grade,module:'/',historicalTeacher:'无',
+        campus:course.mode === '线上' ? '' : '舜元中心',
+        studentLevel:usesCurrentResult(group)?'':'先修/同步-B及以上',studentResult:'',
+        currentTeacher:'',teacherDiscussed:''});
+    }
+    renderFormCourses();
+    closeCourseModal();
+  }
+  function showCustomerSuggestions(query) {
+    const list = byId('consultCustomerSuggestions');
+    if (!customerSearchMode) { list.hidden = true; return; }
+    const matches = query ? customerCatalog().filter(item => item.name.includes(query) || item.no.toLowerCase().includes(query.toLowerCase())).slice(0,6) : [];
+    list.innerHTML = matches.map((item,index) => '<button type="button" role="option" aria-selected="false" data-customer-index="' + index + '"><span class="smart-consult-customer-radio" aria-hidden="true"></span>' + safe(item.name + '（' + item.no + '）') + '</button>').join('') || (query ? '<div class="smart-consult-customer-no-match">未找到已入库客户</div>' : '');
+    list.hidden = !query;
+    list._matches = matches;
+  }
+
+  function showInitiatorSuggestions(query) {
+    const list = byId('consultInitiatorSuggestions');
+    if (!list) return;
+    const keyword = query.trim().toLowerCase();
+    const role = byId('consultInitiatorRole')?.value;
+    const matches = keyword ? initiatorStaff.filter(staff => staff.active && staff.role === role && (staff.name + ' ' + staff.no).toLowerCase().includes(keyword)).slice(0,8) : [];
+    list.innerHTML = matches.map((staff,index) => '<button type="button" role="option" aria-selected="false" data-initiator-index="' + index + '">' + safe(staff.name + '（' + staff.no + '） · ' + staff.role) + '</button>').join('') || (keyword ? '<div class="smart-consult-customer-no-match">' + (role ? '未找到该角色的在职员工' : '请先选择发起人角色') + '</div>' : '');
+    list._matches = matches;
+    list.hidden = !keyword;
+  }
+
+  function startFormal(id) {
+    const consult = consults.find(row => row.id === id);
+    if (!consult) return;
+    const item = confirmedPreplanData(consult);
+    if (!canStartFormal(item)) { toast('当前状态不可发起正式排课'); return; }
+    if (!item.customerName) { toast('请先补充客户姓名'); openDrawer(id,'edit'); return; }
+    pendingConsultId = id;
+    closeDrawer();
+    showSection('schedule');
+    openCreateOrder();
+    if (item.customerNo) {
+      if (!window.createOrderDetails?.selectExistingStudent(item.customerName,item.customerNo))
+        toast('请先从搜索结果中确认已入库学生');
+    } else {
+      const studentSearch = byId('createStudentSearch');
+      studentSearch.value = item.customerName;
+      studentSearch.dispatchEvent(new Event('input'));
+      toast('请先选择已入库学生，再选择其已购课时包');
+    }
+    byId('createStartDate').value = item.start || '';
+    byId('createEndMode').value = consultEndMode(item);
+    byId('createEndMode').dispatchEvent(new Event('change'));
+    byId('createEndDate').value = item.end || '';
+    const classType=['试听','诊断'].includes(item.consultType)?item.consultType:null;
+    window.createOrderPackages.setConsultIntent((item.courses||[]).map((course,index)=>{
+      const plannedTeacher = consult.confirmedPreplanId && preplanTeacher(item,index);
+      return {...course,...(plannedTeacher ? {currentTeacher:plannedTeacher} : {}),...(classType ? {classType} : {})};
+    }));
+    const formalForm = byId('createOrderForm');
+    formalForm.querySelector('.create-type-row select').value = item.scheduleType || '此科目新排';
+    const timeMode = formalForm.querySelector('input[name="timeRequirement"][value="' + (item.timeRequirement === 'precise' ? 'precise' : 'vague') + '"]');
+    timeMode.checked = true;
+    timeMode.dispatchEvent(new Event('change'));
+    formalForm.querySelectorAll('input[name="createPreciseWeekday"],input[name="createPreciseSlot"]').forEach(input => {
+      input.checked = input.name === 'createPreciseWeekday' ? (item.preciseTime?.weekdays || []).includes(Number(input.value)) : (item.preciseTime?.slots || []).includes(input.value);
+    });
+    byId('createCustomTimeRows').replaceChildren();
+    (item.preciseTime?.custom || []).forEach(([start,end]) => {
+      byId('createAddCustomTime').click();
+      const inputs = byId('createCustomTimeRows').lastElementChild.querySelectorAll('input');
+      inputs[0].value = start; inputs[1].value = end;
+    });
+    formalForm.querySelectorAll('#createTeacherStyles input').forEach(input => { input.checked = (item.teacherStyles || []).includes(input.value); });
+    formalForm.querySelectorAll('input[name="createTeacherGender"]').forEach(input => { input.checked = item.teacherGender === input.value; });
+    byId('createProgress').value = item.progress || '';
+    byId('createProgress').dispatchEvent(new Event('input'));
+    const history=consultRequirementParts(item);
+    byId('createRequirement').value = [history.text,...history.supplements.map(entry=>entry.text),item.otherRequirement].filter(Boolean).join('\n').slice(0,500);
+    byId('createRequirementCount').textContent = byId('createRequirement').value.length + '/500';
+  }
+
+  function renderAssociateOrders() {
+    const query = byId('consultAssociateSearch').value.trim().toLowerCase();
+    const linked = consults.find(item => item.id === associateConsultId)?.linkedOrderIds || [];
+    const choices = allOrders.filter(order => order.course && !linked.some(id => Number(id) === Number(order.id)) && (!query || order.course.toLowerCase().includes(query))).slice(0,30);
+    byId('consultAssociateOrders').innerHTML = choices.length ? choices.map(order =>
+      '<label class="smart-consult-associate-option"><input type="radio" name="associateOrder" value="' + safe(order.id) + '"' + (order.id === associateOrderId ? ' checked' : '') + '><span>' + safe(order.course) + '</span></label>'
+    ).join('') : '<p class="smart-consult-empty">未找到排课单</p>';
+  }
+  function openAssociateModal(id,skipStatusCheck=false) {
+    if (educatorMode || consults.find(item => item.id === id)?.status !== '已完结') { toast('当前状态不可关联正式排课单'); return; }
+    associateConsultId = id;
+    associateOrderId = null;
+    byId('consultAssociateSearch').value = '';
+    renderAssociateOrders();
+    byId('consultAssociateBackdrop').hidden = false;
+    byId('consultAssociateModal').hidden = false;
+    byId('consultAssociateSearch').focus();
+  }
+  function closeAssociateModal() {
+    byId('consultAssociateBackdrop').hidden = true;
+    byId('consultAssociateModal').hidden = true;
+    associateConsultId = null;
+    associateOrderId = null;
+  }
+  function renderAssignStaff() {
+    const box = byId('consultAssignStaff');
+    const keyword = (byId('consultAssignSearch').value || '').trim().toLowerCase();
+    const matched = assignStaff.filter(staff => staff.active&&staff.role==='教务'&&(staff.name + ' ' + staff.no).toLowerCase().includes(keyword));
+    box.innerHTML = matched.length ? matched.map(staff =>
+      '<label class="smart-consult-associate-option"><input type="radio" name="assignStaff" value="' + safe(staff.name) + '"' +
+      (assignSelectedName === staff.name ? ' checked' : '') + '><span>' + safe(staff.name) + '（' + safe(staff.no) + '）</span></label>'
+    ).join('') : '<div class="smart-consult-assign-empty">未找到匹配的教务，请更换姓名或工号</div>';
+  }
+  function openAssignModal(singleId=null) {
+    const ids = (singleId?[singleId]:[...selectedConsultIds]).filter(id => {
+      const item = consults.find(row => row.id === id);
+      return item && (singleId?item.status==='待分配':assignableStatus(item.status));
+    });
+    if (!ids.length) { toast('请先勾选待分配的售前咨单'); return; }
+    assignConsultIds = ids;
+    assignSelectedName = '';
+    const names = ids.map(id => planNameFor(consults.find(row => row.id === id)));
+    byId('consultAssignSummary').textContent = '已选择 ' + ids.length + ' 条售前咨单：' + names.join('、');
+    byId('consultAssignSearch').value = '';
+    renderAssignStaff();
+    byId('consultAssignBackdrop').hidden = false;
+    byId('consultAssignModal').hidden = false;
+    byId('consultAssignSearch').focus();
+  }
+  function closeAssignModal() {
+    byId('consultAssignBackdrop').hidden = true;
+    byId('consultAssignModal').hidden = true;
+    assignConsultIds = [];
+    assignSelectedName = '';
+  }
+  function confirmAssign() {
+    if (!assignSelectedName) { toast('请先选择要分配的教务'); return; }
+    const staff = assignStaff.find(row => row.name === assignSelectedName);
+    if (!staff||staff.role!=='教务'||!staff.active) { toast('请先选择在职教务'); return; }
+    const stamp = currentTimestamp();
+    let count = 0;
+    assignConsultIds.forEach(id => {
+      const item = consults.find(row => row.id === id);
+      if (!item || !assignableStatus(item.status)) return;
+      item.handlerName = staff.name;
+      item.handlerNo = staff.no;
+      item.handledAt = stamp;
+      item.assignedAt = stamp;
+      item.assignedBy = educatorLoginName();
+      if (item.status === '待分配') item.status = '教务处理中';
+      count += 1;
+    });
+    const detailId=drawerMode==='view'&&!byId('consultDrawer').hidden?currentId:null;
+    selectedConsultIds.clear();
+    closeAssignModal();
+    save(); renderConsults();
+    if(detailId&&consults.some(item=>item.id===detailId&&item.status==='教务处理中'))openDrawer(detailId,'view');
+    toast(count ? '已将 ' + count + ' 条售前咨单分配给 ' + staff.name : '没有可分配的售前咨单');
+  }
+  function associateConsult(consultId,orderId,orderFromParent) {
+    const item = consults.find(row => row.id === consultId);
+    if (!item || !['已完结','教务已完结'].includes(item.status)) return false;
+    const order = allOrders.find(row => String(row.id) === String(orderId)) || orderFromParent;
+    if (!order) return false;
+    if (!(item.linkedOrderIds || []).some(id => String(id) === String(order.id))) item.linkedOrderIds = [...(item.linkedOrderIds || []),order.id];
+    if (!save()) return false;
+    if (!educatorMode) { order.consultId = item.id; saveDemoOrders(); }
+    renderConsults();
+    if (drawerMode === 'view' && currentId === consultId) renderSelectedPreplan(item);
+    return true;
+  }
+
+  // 排课单详情页与售前咨单共用同一份方案数据和关联关系。
+  const consultSnapshot = item => {
+    if (!item) return null;
+    return JSON.parse(JSON.stringify({...confirmedPreplanData(item),schemeNo:consultNumberFor(item),name:planNameFor(item),customerDisplay:customerLabel(item),
+      initiatorDisplay:staffText(starterName(item),starterNumber(item)),handlerName:handlerName(item),
+      handlerNo:handlerNumber(item)||'',handlerDisplay:handlerText(item),processedAt:processedAt(item)||'--',transferFields:consultTransferFields(item)}));
+  };
+  window.salesConsultBridge = {
+    list: () => consults.map(item => ({
+      id:item.id,schemeNo:consultNumberFor(item),name:planNameFor(item),status:item.status,
+      customer:customerLabel(item),linkedOrderIds:[...(item.linkedOrderIds || [])]
+    })),
+    get: id => consultSnapshot(consults.find(row => row.id === id)),
+    associate: (consultId,orderId) => associateConsult(consultId,orderId)
+  };
+  window.dispatchEvent(new Event('sales-consult-ready'));
+
+  byId('smartConsultNav').addEventListener('click',() => showSection('consult'));
+  byId('myScheduleNav').addEventListener('click',() => showSection('schedule'));
+  byId('myClassesNav').addEventListener('click',() => showSection('classes'));
+  for (const id of ['smartConsultNav','myScheduleNav','myClassesNav']) byId(id).addEventListener('keydown',event => {
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); byId(id).click(); }
+  });
+  byId('consultCreate').addEventListener('click',() => openDrawer(null,'create'));
+  byId('consultUrgentConfirm').addEventListener('click',() => finishUrgentConsultDate(true));
+  byId('consultUrgentCancel').addEventListener('click',() => finishUrgentConsultDate(false));
+  urgentDialog.addEventListener('cancel',event => {
+    event.preventDefault();
+    finishUrgentConsultDate(false);
+  });
+  byId('consultPlanConfirmCancel').addEventListener('click',()=>finishPlanConfirmation(false));
+  byId('consultPlanConfirmAccept').addEventListener('click',()=>finishPlanConfirmation(true));
+  planConfirmDialog.addEventListener('cancel',event=>{
+    event.preventDefault();
+    finishPlanConfirmation(false);
+  });
+  byId('consultStatusFilter').append(...consultStatuses.map(status => new Option(status,status)));
+  const consultTextFilters = ['consultNumberFilter','consultPlanFilter','consultCustomerFilter','consultInitiatorFilter','consultHandlerFilter'];
+  byId('consultSearch').addEventListener('click',() => {
+    filters = {schemeNo:byId('consultNumberFilter').value.trim().toLowerCase(),plan:byId('consultPlanFilter').value.trim().toLowerCase(),consultType:byId('consultTypeFilter').value,
+      customer:byId('consultCustomerFilter').value.trim().toLowerCase(),
+      from:byId('consultFromFilter').value,to:byId('consultToFilter').value,status:byId('consultStatusFilter').value,
+      initiator:byId('consultInitiatorFilter').value.trim().toLowerCase(),
+      handler:byId('consultHandlerFilter').value.trim().toLowerCase(),
+      transferFrom:byId('consultTransferFromFilter').value,transferTo:byId('consultTransferToFilter').value,
+      completedFrom:byId('consultHandledFromFilter').value,
+      completedTo:byId('consultHandledToFilter').value,linked:byId('consultLinkedFilter').value,
+      approval:byId('consultApprovalFilter').value};
+    renderConsults();
+  });
+  byId('consultReset').addEventListener('click',() => {
+    for (const id of [...consultTextFilters,'consultTypeFilter','consultFromFilter','consultToFilter','consultStatusFilter','consultTransferFromFilter','consultTransferToFilter','consultHandledFromFilter','consultHandledToFilter','consultLinkedFilter','consultApprovalFilter']) byId(id).value = '';
+    filters = {};
+    renderConsults();
+  });
+  for (const id of consultTextFilters) {
+    byId(id).addEventListener('keydown',event => { if (event.key === 'Enter') byId('consultSearch').click(); });
+  }
+  byId('consultTabs').addEventListener('click',event => {
+    const tab = event.target.closest('[data-consult-tab]');
+    if (!tab) return;
+    activeConsultTab = tab.dataset.consultTab;
+    selectedConsultIds.clear();
+    byId('consultTabs').querySelectorAll('[data-consult-tab]').forEach(button => {
+      const active = button === tab;
+      button.classList.toggle('active',active);
+      button.setAttribute('aria-selected',String(active));
+    });
+    renderConsults();
+  });
+  const consultTable = byId('consultRows').closest('table');
+  consultTable.addEventListener('change',event => {
+    const box = event.target.closest('[data-consult-select]');
+    if (event.target.id === 'consultSelectAll') {
+      const checked = event.target.checked;
+      byId('consultRows').querySelectorAll('[data-consult-select]:not(:disabled)').forEach(rowBox => {
+        rowBox.checked = checked;
+        if (checked) selectedConsultIds.add(rowBox.dataset.consultSelect);
+        else selectedConsultIds.delete(rowBox.dataset.consultSelect);
+      });
+      syncAssignToolbar();
+      return;
+    }
+    if (!box) return;
+    if (box.checked) selectedConsultIds.add(box.dataset.consultSelect);
+    else selectedConsultIds.delete(box.dataset.consultSelect);
+    syncAssignToolbar();
+  });
+  byId('consultAssign').addEventListener('click',()=>openAssignModal());
+  byId('consultAssignSearch').addEventListener('input',renderAssignStaff);
+  byId('consultAssignStaff').addEventListener('change',event => {
+    if (event.target.name === 'assignStaff') assignSelectedName = event.target.value;
+  });
+  for (const id of ['consultAssignClose','consultAssignCancel','consultAssignBackdrop']) byId(id).addEventListener('click',closeAssignModal);
+  byId('consultAssignConfirm').addEventListener('click',confirmAssign);
+  byId('consultRows').addEventListener('click',event => {
+    const id=event.target.closest('.consult-number-link')?.dataset.consultId;
+    if (id && consults.some(row=>row.id===id)) openDrawer(id,'view');
+  });
+  byId('consultClose').addEventListener('click',closeEntryDrawer);
+  byId('consultViewTransfer').addEventListener('click',() => {
+    if (drawerMode==='view') openTransferModal(current(),'方案需教务处理');
+  });
+  byId('consultBackdrop').addEventListener('click',closeDrawer);
+  byId('consultDrawerFoot').addEventListener('click',event => {
+    const button = event.target.closest('[data-consult-footer]');
+    if (!button||button.disabled) return;
+    const item=current();
+    if(button.dataset.consultFooter==='save-issue'&&drawerMode==='issue'){saveConsultIssue();return;}
+    if(button.dataset.consultFooter==='resume-issue'&&item?.pendingAnalysis){resumeConsultIssue(item);return;}
+    if(button.dataset.consultFooter==='assign'&&educatorMode&&item?.status==='待分配'){openAssignModal(item.id);return;}
+    if(button.dataset.consultFooter==='go-process'&&educatorMode&&item?.status==='教务处理中'){
+      if(item.assignedAt||consultTransferFields(item).length)openConsultTeachers(item,{processAssignedConsult:true});
+      else openDrawer(currentId,'match');
+      return;
+    }
+    if(button.dataset.consultFooter==='replace-teachers'&&canChangePendingTeachers(item)){
+      openConsultTeachers(item,{replaceAdvisorTeachers:!educatorMode});
+      return;
+    }
+    if(button.dataset.consultFooter==='confirm-plan'&&canConfirmPendingPlan(item)){
+      const selection=displayedPreplan(item);
+      if (!selection || planConfirmDialog.open) return;
+      pendingPlanConfirmation={consultId:item.id,planId:selection.id,preview:preplanData(item,selection).preview};
+      planConfirmDialog.showModal();
+      return;
+    }
+    if (button.dataset.consultFooter === 'formal') startFormal(currentId);
+    else if (button.dataset.consultFooter === 'associate'&&!educatorMode&&item?.status==='已完结') openAssociateModal(currentId);
+    else if (button.dataset.consultFooter === 'choose-plan'&&!educatorMode&&item?.status==='进行中') openConsultTeachers(item);
+    else if (button.dataset.consultFooter === 'match'&&educatorMode&&item?.status==='教务处理中') openDrawer(currentId,'match');
+    else if (button.dataset.consultFooter === 'submit-reply') {
+      const reply=byId('consultIssueReply')?.value.trim()||'';
+      if(!reply&&!consultIssueAttachments.length){toast('请补充匹配要求');byId('consultIssueReply')?.focus();return;}
+      runConsultAnalysis(reply);
+    }
+  });
+  for (const id of ['consultAssociateClose','consultAssociateCancel','consultAssociateBackdrop']) byId(id).addEventListener('click',closeAssociateModal);
+  for (const id of ['consultExportClose','consultExportCancel','consultExportBackdrop']) byId(id).addEventListener('click',closeConsultExportModal);
+  byId('consultExportAll').addEventListener('change',event=>{
+    byId('consultExportCourses').querySelectorAll('[data-consult-export-course]').forEach(input=>{input.checked=event.target.checked;});
+  });
+  byId('consultExportCourses').addEventListener('change',()=>{
+    const inputs=[...byId('consultExportCourses').querySelectorAll('[data-consult-export-course]')];
+    const selected=inputs.filter(input=>input.checked).length;
+    byId('consultExportAll').checked=selected===inputs.length;
+    byId('consultExportAll').indeterminate=selected>0&&selected<inputs.length;
+  });
+  byId('consultExportConfirm').addEventListener('click',()=>{
+    const selected=new Set([...byId('consultExportCourses').querySelectorAll('[data-consult-export-course]:checked')]
+      .map(input=>Number(input.dataset.consultExportCourse)));
+    if(!selected.size){toast('请至少选择一门课程');return;}
+    if(exportConsultPreplan(selected))closeConsultExportModal();
+  });
+  for (const id of ['consultTransferClose','consultTransferCancel','consultTransferBackdrop']) byId(id).addEventListener('click',closeTransferModal);
+  byId('consultTransferRequirement').addEventListener('input',() => { byId('consultTransferError').hidden = true; });
+  byId('consultTransferConfirm').addEventListener('click',() => {
+    const requirement = byId('consultTransferRequirement').value.trim();
+    if (!requirement) {
+      byId('consultTransferError').hidden = false;
+      byId('consultTransferRequirement').focus();
+      return;
+    }
+    transferToEducator(consults.find(item => item.id === transferConsultId),transferConsultReason,requirement,transferConsultRecommendation);
+  });
+  byId('consultAssociateSearch').addEventListener('input',renderAssociateOrders);
+  byId('consultAssociateOrders').addEventListener('change',event => {
+    if (event.target.name === 'associateOrder') associateOrderId = Number(event.target.value);
+  });
+  byId('consultAssociateConfirm').addEventListener('click',() => {
+    if (!associateOrderId) { toast('请选择排课单'); return; }
+    if (!associateConsult(associateConsultId,associateOrderId)) { toast('关联失败，请重试'); return; }
+    closeAssociateModal(); toast('已关联正式排课单');
+  });
+  window.addEventListener('message',event => {
+    if (!educatorMode || event.source !== window.parent || !event.data) return;
+    if (event.data.kind === 'REQUEST_CONSULT_CATALOG') sendConsultCatalog();
+    if (event.data.kind === 'REQUEST_CONSULT_DETAIL') {
+      window.parent.postMessage({kind:'CONSULT_DETAIL',consult:consultSnapshot(consults.find(row=>row.id===event.data.consultId))},'*');
+    }
+    if (event.data.kind === 'SYNC_EDUCATOR_ORDER' && event.data.order?.id) {
+      const incoming = event.data.order;
+      const existing = allOrders.find(order => String(order.id) === String(incoming.id));
+      if (existing) Object.assign(existing,{...incoming,consultId:incoming.consultId||existing.consultId});
+      else allOrders.unshift(incoming);
+      renderConsults();
+    }
+    if (event.data.kind === 'LINK_CONSULT_TO_ORDER') {
+      const success = associateConsult(event.data.consultId,event.data.order?.id,event.data.order);
+      window.parent.postMessage({kind:'CONSULT_ASSOCIATION_RESULT',success},'*');
+    }
+    if (event.data.kind === 'OPEN_CONSULT_DETAIL') {
+      showSection('consult');
+      openDrawer(event.data.consultId,'view');
+    }
+  });
+  byId('consultDrawerBody').addEventListener('click',event => {
+    const teacherButton=event.target.closest('[data-consult-plan-teacher]');
+    if(teacherButton && drawerMode==='view' && current()){
+      openPreplanTeacher(current(),Number(teacherButton.dataset.consultPlanTeacher),teacherButton);
+      return;
+    }
+    const planButton=event.target.closest('[data-consult-preplan]');
+    if (planButton && drawerMode==='view' && current()) {
+      selectedPreplanId=planButton.dataset.consultPreplan;
+      const body=byId('consultDrawerBody');
+      body.innerHTML=detailMarkup(current());
+      body.querySelector('[data-consult-preplan][aria-pressed="true"]')?.focus({preventScroll:true});
+      return;
+    }
+    if (event.target.closest('[data-consult-add-order]')) return;
+    if (event.target.closest('[data-consult-export]')) {
+      openConsultExportModal();
+      return;
+    }
+    const formalOrderLink = event.target.closest('[data-consult-order-detail]');
+    if (formalOrderLink) {
+      const orderId = Number(formalOrderLink.dataset.consultOrderDetail);
+      closeDrawer();
+      showSection('schedule');
+      showDetail(orderId);
+      return;
+    }
+    if (event.target.closest('#consultCustomerSearchToggle')) {
+      customerSearchMode = !customerSearchMode;
+      const name = byId('consultCustomerName');
+      name.value = '';
+      name.placeholder = customerSearchMode ? '输入姓名或客户编号搜索已入库客户' : '请填写未入库客户姓名';
+      byId('consultCustomerSearchToggle').textContent = customerSearchMode ? '填写未入库客户' : '搜索已入库客户';
+      byId('consultCustomerNo').value = '';
+      byId('consultCustomerPureName').value = '';
+      byId('consultCustomerSuggestions').hidden = true;
+      name.focus();
+      return;
+    }
+    const removeAttachment = event.target.closest('[data-remove-attachment]');
+    if (removeAttachment) {
+      const issueList = removeAttachment.closest('#consultIssueAttachments');
+      const attachments = issueList ? consultIssueAttachments : formAttachments;
+      attachments.splice(Number(removeAttachment.dataset.removeAttachment),1);
+      (issueList || byId('consultAttachmentList')).innerHTML = formAttachmentsMarkup(attachments);
+      return;
+    }
+    if (event.target.closest('#consultIssueAttachmentDrop')) {
+      byId('consultIssueAttachmentInput').click();
+      return;
+    }
+    const endModeButton = event.target.closest('[data-consult-end-mode]');
+    if (endModeButton) {
+      const form = byId('consultForm');
+      form.elements.endMode.value = endModeButton.dataset.consultEndMode;
+      syncConsultEndMode(form);
+      return;
+    }
+    const orderButton = event.target.closest('[data-linked-order]');
+    if (orderButton) {
+      linkedOrderId = orderButton.dataset.linkedOrder;
+      byId('consultDrawerBody').innerHTML = linkedMarkup(current());
+      return;
+    }
+    const customerButton = event.target.closest('[data-customer-index]');
+    if (customerButton) {
+      const match = byId('consultCustomerSuggestions')._matches[Number(customerButton.dataset.customerIndex)];
+      byId('consultCustomerName').value = match.name + '（' + match.no + '）';
+      byId('consultCustomerNo').value = match.no;
+      byId('consultCustomerPureName').value = match.name;
+      byId('consultCustomerSuggestions').hidden = true;
+      return;
+    }
+    const initiatorButton = event.target.closest('[data-initiator-index]');
+    if (initiatorButton) {
+      const staff = byId('consultInitiatorSuggestions')._matches[Number(initiatorButton.dataset.initiatorIndex)];
+      if (!staff) return;
+      byId('consultInitiatorName').value = staff.name + '（' + staff.no + '）';
+      byId('consultInitiatorNo').value = staff.no;
+      byId('consultInitiatorSuggestions').hidden = true;
+      return;
+    }
+    const addCourse = event.target.closest('[data-add-course-group]');
+    if (addCourse) {
+      openCourseModal(addCourse.dataset.addCourseGroup);
+      return;
+    }
+    if (event.target.closest('#consultAddGroup')) {
+      syncFormState();
+      formGroups.push(newConsultCourseGroup());
+      renderFormCourses();
+      return;
+    }
+    const removeGroup = event.target.closest('[data-remove-group]');
+    if (removeGroup) {
+      syncFormState();
+      if (formGroups.length < 2) return;
+      const groupId = removeGroup.dataset.removeGroup;
+      formGroups = formGroups.filter(group => group.id !== groupId);
+      formCourses = formCourses.filter(course => course.groupId !== groupId);
+      renderFormCourses();
+      return;
+    }
+    const adjust = event.target.closest('[data-hour-adjust]');
+    if (adjust) {
+      const input = adjust.parentElement.querySelector('[data-course-field="hours"]');
+      input.value = Math.max(0,Number(input.value || 0) + Number(adjust.dataset.hourAdjust)).toFixed(2);
+      updateTotal();
+      return;
+    }
+    const remove = event.target.closest('[data-remove-course]');
+    if (remove) {
+      syncFormState();
+      formCourses.splice(Number(remove.dataset.removeCourse),1);
+      renderFormCourses();
+    }
+  });
+  byId('consultDrawerBody').addEventListener('input',event => {
+    if (event.target.id === 'consultCustomerName') {
+      byId('consultCustomerNo').value = '';
+      byId('consultCustomerPureName').value = '';
+      showCustomerSuggestions(event.target.value.trim());
+    }
+    if (event.target.id === 'consultInitiatorName') {
+      byId('consultInitiatorNo').value = '';
+      showInitiatorSuggestions(event.target.value);
+    }
+    if (event.target.matches('[data-course-field="hours"]')) updateTotal();
+  });
+  byId('consultDrawerBody').addEventListener('change',async event => {
+    if (event.target.id === 'consultInitiatorRole') {
+      byId('consultInitiatorName').value = '';
+      byId('consultInitiatorNo').value = '';
+      byId('consultInitiatorSuggestions').hidden = true;
+      byId('consultInitiatorName').focus();
+      return;
+    }
+    if (['consultAttachmentInput','consultIssueAttachmentInput'].includes(event.target.id)) {
+      addFormAttachments(event.target.files,event.target.id === 'consultIssueAttachmentInput');
+      event.target.value='';
+      return;
+    }
+    if (event.target.matches('input[name="start"]')) {
+      if (event.target.hasAttribute('data-confirmed-start')) checkConsultStartDate(event.target);
+      const end = event.target.form.elements.end;
+      if (end) end.min = event.target.value;
+      return;
+    }
+    const field = event.target.closest('[data-group-system],[data-group-item]');
+    if (!field) return;
+    const groupId = field.closest('[data-group-id]').dataset.groupId;
+    syncFormState();
+    const group = formGroups.find(entry => entry.id === groupId);
+    if (!group) return;
+    if (field.matches('[data-group-system]')) { group.division = divisionForSystem(group.system); group.item = ''; }
+    formCourses = formCourses.filter(course => course.groupId !== groupId);
+    const existing=group.item&&formGroups.find(entry=>entry!==group&&consultCourseGroupKey(entry)===consultCourseGroupKey(group));
+    if(existing){formGroups=formGroups.filter(entry=>entry!==group);toast('该课程体系和课程项已添加，请在原分组添加科目');}
+    renderFormCourses();
+  });
+  byId('consultDrawerBody').addEventListener('dragover',event => {
+    const drop = event.target.closest('#consultAttachmentDrop, #consultIssueAttachmentDrop');
+    if (!drop) return;
+    event.preventDefault();
+    drop.classList.add('is-dragging');
+  });
+  byId('consultDrawerBody').addEventListener('dragleave',event => {
+    const drop = event.target.closest('#consultAttachmentDrop, #consultIssueAttachmentDrop');
+    if (drop && !drop.contains(event.relatedTarget)) drop.classList.remove('is-dragging');
+  });
+  byId('consultDrawerBody').addEventListener('drop',event => {
+    const drop = event.target.closest('#consultAttachmentDrop, #consultIssueAttachmentDrop');
+    if (!drop) return;
+    event.preventDefault();
+    drop.classList.remove('is-dragging');
+    addFormAttachments(event.dataTransfer?.files || [],drop.id === 'consultIssueAttachmentDrop');
+  });
+  for (const id of ['consultCourseClose','consultCourseCancel','consultCourseBackdrop']) {
+    byId(id).addEventListener('click',closeCourseModal);
+  }
+  byId('consultCourseSearch').addEventListener('click',() => {
+    modalFilters = {subject:byId('consultCourseSubjectFilter').value,board:byId('consultCourseBoardFilter').value,
+      grade:byId('consultCourseGradeFilter').value,mode:byId('consultCourseModeFilter').value};
+    modalPage = 1;
+    renderCourseCatalog();
+  });
+  byId('consultCourseReset').addEventListener('click',() => {
+    for (const id of ['consultCourseSubjectFilter','consultCourseBoardFilter','consultCourseGradeFilter','consultCourseModeFilter']) byId(id).value = '';
+    modalFilters = {subject:'',board:'',grade:'',mode:''};
+    modalPage = 1;
+    renderCourseCatalog();
+  });
+  byId('consultCourseResults').addEventListener('change',event => {
+    const checkbox = event.target.closest('[data-catalog-key]');
+    if (!checkbox) return;
+    const key = checkbox.dataset.catalogKey;
+    const course = modalCatalog.find(row => catalogKey(row) === key);
+    if (checkbox.checked && course) modalSelected.set(key,course);
+    else modalSelected.delete(key);
+    renderCourseCatalog();
+  });
+  byId('consultCourseSelectPage').addEventListener('change',event => {
+    const alreadyAdded = new Set(formCourses.filter(course => course.groupId === activeGroupId).map(catalogKey));
+    filteredCatalog().slice((modalPage - 1) * 10,modalPage * 10).forEach(course => {
+      const key = catalogKey(course);
+      if (alreadyAdded.has(key)) return;
+      if (event.target.checked) modalSelected.set(key,course);
+      else modalSelected.delete(key);
+    });
+    renderCourseCatalog();
+  });
+  byId('consultCourseSelected').addEventListener('click',event => {
+    const button = event.target.closest('[data-selected-remove]');
+    if (!button) return;
+    modalSelected.delete(button.dataset.selectedRemove);
+    renderCourseCatalog();
+  });
+  byId('consultCoursePages').addEventListener('click',event => {
+    const button = event.target.closest('[data-course-page]');
+    if (!button) return;
+    modalPage = Number(button.dataset.coursePage);
+    renderCourseCatalog();
+  });
+  byId('consultCoursePrev').addEventListener('click',() => { modalPage--; renderCourseCatalog(); });
+  byId('consultCourseNext').addEventListener('click',() => { modalPage++; renderCourseCatalog(); });
+  byId('consultCourseConfirm').addEventListener('click',confirmCourses);
+  byId('consultDrawerBody').addEventListener('submit',event => {
+    if (event.target.id !== 'consultForm') return;
+    event.preventDefault();
+    if (urgentDialog.open) return;
+    if(educatorMode&&drawerMode==='match'&&!['教务处理中','教务已完结','教务已关闭'].includes(current()?.status)){toast('当前状态仅支持查看');return;}
+    const form = event.target;
+    if (!form.reportValidity()) return;
+    if (drawerMode === 'create' && !form.elements.requirement.value.trim()) {
+      toast('请填写时间要求');
+      form.elements.requirement.focus();
+      return;
+    }
+    if (customerSearchMode && !form.elements.customerNo.value) {
+      toast('请从搜索结果中选择一位已入库客户');
+      byId('consultCustomerName').focus();
+      return;
+    }
+    const selectingInitiator = educatorMode && drawerMode === 'create';
+    const selectedInitiator = selectingInitiator ? initiatorStaff.find(staff => staff.active && staff.role === form.elements.initiatorRole.value && staff.no === form.elements.initiatorNo.value) : null;
+    if (selectingInitiator && !selectedInitiator) {
+      toast('请从搜索结果中选择一位在职员工');
+      form.elements.initiatorName.focus();
+      return;
+    }
+    const courses = readCourses();
+    if (!courses.length || courses.some(course => !course.subject || !Number.isFinite(course.hours) || course.hours <= 0 || Math.round(course.hours * 4) !== course.hours * 4)) {
+      toast('请添加科目，课时须为 0.25 的正倍数'); return;
+    }
+    const groups=readGroups();
+    if (groups.some(group => !group.teacherLevels.length)) {
+      toast('请为每组课程体系和课程项至少选择一个教师级别'); return;
+    }
+    if (groups.some(group => !courses.some(course => course.groupId === group.id))) {
+      toast('请为每组课程体系和课程项添加科目'); return;
+    }
+    const endMode = form.elements.endMode?.value || 'FINISH_ALL';
+    const specified = endMode === 'SPECIFIED_DATE';
+    if (specified && (!form.elements.end.value || form.elements.end.value < form.elements.start.value)) {
+      toast('请选择不早于开课日期的结课日期'); form.elements.end.focus(); return;
+    }
+    const data = {consultType:form.querySelector('input[name="consultType"]:checked')?.value || '1V1',
+      customerNo:form.elements.customerNo.value.trim(),customerName:customerSearchMode ? form.elements.customerPureName.value.trim() : form.elements.customerName.value.trim(),
+      advisorName:selectedInitiator?.role === '销售顾问' ? selectedInitiator.name : current()?.advisorName || '李春玲',
+      ...(selectedInitiator ? {initiator:selectedInitiator.name,initiatorNo:selectedInitiator.no,initiatorRole:selectedInitiator.role,
+        managerName:selectedInitiator.role === '学管师' ? selectedInitiator.name : '',managerNo:selectedInitiator.role === '学管师' ? selectedInitiator.no : '',
+        advisorNo:selectedInitiator.role === '销售顾问' ? selectedInitiator.no : ''} : {}),
+      start:form.elements.start.value,
+      endMode,end:specified ? form.elements.end.value : '',
+      scheduleType:form.elements.scheduleType.value,timeRequirement:form.elements.timeRequirement.value,
+      preciseTime:null,
+      requirement:form.elements.requirement.value.trim(),transferRequirement:current()?.transferRequirement || '',
+      supplements:current()?.supplements||[],
+      attachments:formAttachments.map(file=>({name:file.name,size:file.size||0,type:file.type||''})),
+      teacherStyles:[...form.querySelectorAll('input[name="teacherStyles"]:checked')].map(input => input.value),
+      teacherGender:form.querySelector('input[name="teacherGender"]:checked')?.value || '',
+      progress:form.elements.progress.value.trim(),otherRequirement:form.elements.otherRequirement.value.trim(),courses};
+    consultAnalysisDraft=data;
+    consultIssueAttachments=[];
+    consultAnalysisSourceMode=drawerMode==='reconsult'?'create':drawerMode;
+    runConsultAnalysis();
+  });
+  window.addEventListener('message',event=>{
+    const frame=byId('consultTeacherFrame');
+    if(!frame||event.source!==frame.contentWindow||!event.data||event.data.consultId!==currentId)return;
+    if(event.data.type==='consult-preview-close'){
+      const item=current();
+      if(awaitingPlanConfirmation(item))openConsultPreplan(item,selectedPreplanId);
+      else if(frame.consultTeacherResume&&educatorMode&&item?.status==='教务处理中')openDrawer(item.id,'view');
+      else closeEntryDrawer();
+      return;
+    }
+    if(event.data.type==='consult-preview-transfer'){openTransferModal(current(),'无合适方案',event.data.recommendation);return;}
+    const item=current();
+    if(!item)return;
+    if(event.data.type==='consult-draft-approvals'){
+      if(!canProcessConsult(item)||hasPreplan(item)||!Array.isArray(event.data.approvalIds))return;
+      if(JSON.stringify(item.draftApprovalIds||[])===JSON.stringify(event.data.approvalIds))return;
+      item.draftApprovalIds=event.data.approvalIds;
+      save();
+      renderConsults();
+      return;
+    }
+    if(event.data.type==='consult-preview-updated'){
+      item.matchingReview=event.data.matchingReview;
+      save();
+      return;
+    }
+    if(event.data.type==='consult-educator-rematched'){
+      if(educatorMode&&item.status==='教务处理中'&&event.data.recommendation?.pickerSnapshot){
+        item.educatorRecommendation=event.data.recommendation;
+        save();
+      }
+      return;
+    }
+    if(event.data.type!=='consult-preview-ready')return;
+    const {teachers,lessons,approvalIds,matchingReview,pickerSnapshot}=event.data;
+    if(!Array.isArray(teachers)||teachers.length!==item.courses.length||!Array.isArray(lessons)||!lessons.length)return;
+    if(!canProcessConsult(item))return;
+    const before={...item,preplanVersions:[...(item.preplanVersions||[])]};
+    preserveCurrentPreplan(item);
+    item.preview={teachers,lessons,generatedBy:educatorMode?'educator':'advisor',generatedAt:new Date().toISOString(),
+      ...(educatorMode ? {generatedByName:item.handlerName||educatorLoginName()} : {}),
+      ...(matchingReview ? {matchingReview} : {}),
+      ...(pickerSnapshot ? {pickerSnapshot} : {}),
+      ...(Array.isArray(approvalIds) ? {approvalIds} : {})};
+    item.planConfirmed=false;
+    item.status='待确认';
+    if (item.transferredToEducator) item.handlerName ||= educatorLoginName();
+    delete item.draftApprovalIds;
+    delete item.priorStatus;
+    delete item.confirmedPreplanId;
+    item.completedAt='';
+    if(!save()){
+      consults[consults.indexOf(item)]=before;
+      toast('预排方案未保存，请重试');
+      return;
+    }
+    renderConsults();
+    openConsultPreplan(item,'current');
+  });
+  document.addEventListener('formal-order-created',event => {
+    const consultId = event.detail.order.submission?.consultId || pendingConsultId;
+    if (!consultId) return;
+    const item = consults.find(row => row.id === consultId);
+    if (item) {
+      item.linkedOrderIds = [...new Set([...(item.linkedOrderIds || []),event.detail.order.id])];
+      event.detail.order.consultId = item.id;
+      event.detail.order.submission.customerNo = item.customerNo || event.detail.order.submission.customerNo || '';
+      saveDemoOrders(); save(); renderConsults();
+    }
+    pendingConsultId = null;
+  });
+  for (const id of ['closeCreateOrder','cancelCreateOrder']) byId(id).addEventListener('click',() => {
+    pendingConsultId = null;
+  });
+  window.addEventListener('keydown',event => {
+    if (event.key !== 'Escape' || urgentDialog.open || planConfirmDialog.open || byId('consultPreplanTeacherDialog')?.open) return;
+    if (!byId('consultAssignModal').hidden) closeAssignModal();
+    else if (!byId('consultTransferModal').hidden) closeTransferModal();
+    else if (!byId('consultAssociateModal').hidden) closeAssociateModal();
+    else if (!byId('consultExportModal').hidden) closeConsultExportModal();
+    else if (!byId('consultCourseModal').hidden) closeCourseModal();
+    else if (!byId('consultDrawer').hidden) closeEntryDrawer();
+  });
+  window.addEventListener('storage',event=>{
+    if(event.key===approvalStorageKey){renderConsults();return;}
+    if(event.key!==storageKey)return;
+    try{const next=JSON.parse(event.newValue||'[]');if(!Array.isArray(next))return;consults=next;consults.forEach(restorePendingStatus);if(normalizeSchemeNumbers(consults))save();renderConsults();if(drawerMode==='view'&&!byId('consultDrawer').hidden&&current())openDrawer(currentId,'view',selectedPreplanId);}catch{}
+  });
+  window.setInterval(()=>{const previous=consults.map(item=>item.status).join('|');applyConsultTimeouts();if(consults.map(item=>item.status).join('|')!==previous){renderConsults();if(drawerMode==='view'&&!byId('consultDrawer').hidden&&current())openDrawer(currentId,'view');}},60000);
+  renderConsults();
+  if (location.hash === '#smart-consult') {
+    showSection('consult');
+    if(wecomMode){
+      const entry=consults.find(item=>item.id===pageParams.get('consult-id'));
+      if(entry&&pageParams.get('consult-action')==='choose-teachers'&&canProcessConsult(entry))openConsultTeachers(entry);
+      else if(entry)openDrawer(entry.id,'view');
+      else if(pageParams.get('consult-action')==='analyze'&&window.frameElement?.wecomConsultDraft){
+        consultAnalysisDraft=structuredClone(window.frameElement.wecomConsultDraft);
+        consultAnalysisSourceMode='create';
+        openDrawer(null,'create');
+        runConsultAnalysis();
+      }
+      else if(pageParams.get('consult-action')==='create')openDrawer(null,'create');
+    }
+  }
+})();

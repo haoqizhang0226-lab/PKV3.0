@@ -1,0 +1,83 @@
+@media(max-width:800px){.wecom-consult-step .wecom-course-grid{grid-template-columns:1fr}}
+.wecom-drawer-body{overflow:auto}
+.wecom-consult-step{padding:0 14px 20px;color:#2c3b4f}
+.wecom-form-steps{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:3px;margin:0 -14px 18px;padding:15px 10px 12px;border-bottom:1px solid #e8edf4;background:#fff}
+.wecom-form-steps span{padding:3px 2px;color:#8d9bad;font-size:10px;white-space:nowrap}
+.wecom-form-steps .active{color:#2785f5;font-weight:700}.wecom-form-steps .done{color:#4a8dcb}
+.wecom-form-error{margin:0 0 12px;padding:9px 10px;border-radius:4px;background:#fff2f0;color:#d43d36;font-size:12px}
+.wecom-step-content{min-height:260px}
+.wecom-form-field{margin-bottom:21px}.wecom-form-field>strong{display:block;margin-bottom:9px;font-size:13px;font-weight:600}
+.wecom-form-field input:not([type=radio]):not([type=file]),.wecom-form-field select,.wecom-form-field textarea,.wecom-course-grid input,.wecom-course-grid select{width:100%;min-width:0;min-height:34px;padding:7px 9px;border:1px solid #d6e0eb;border-radius:4px;background:#fff;color:#2d3e53;font:12px/1.5 "Microsoft YaHei",Arial,sans-serif;outline:none}
+.wecom-form-field textarea{min-height:85px;resize:vertical}
+.wecom-form-field input:focus,.wecom-form-field select:focus,.wecom-form-field textarea:focus,.wecom-course-grid input:focus,.wecom-course-grid select:focus{border-color:#398eff}
+.wecom-type-options,.wecom-form-choice{display:flex;flex-wrap:wrap;gap:10px 14px}.wecom-type-options label,.wecom-form-choice label{display:inline-flex;align-items:center;gap:5px;min-height:27px;color:#46556a;font-size:12px;white-space:nowrap;cursor:pointer}.wecom-type-options input,.wecom-form-choice input{margin:0;accent-color:#368bfa}
+.wecom-customer-search{display:flex;gap:7px}.wecom-customer-search input{flex:1}.wecom-customer-search button{flex:none;padding:0 10px;border:0;border-radius:4px;background:#348cf6;color:#fff;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}
+.wecom-selected-customer{display:block;margin-top:6px;color:#4083d1}.wecom-customer-results:not(:empty){margin-top:8px;padding:5px;border:1px solid #dce7f3;border-radius:5px;color:#8391a3;font-size:12px}.wecom-customer-results button{display:block;width:100%;padding:9px 7px;border:0;border-radius:4px;background:#fff;color:#2d70b8;text-align:left;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}.wecom-customer-results button:hover{background:#edf5ff}
+.wecom-course-group{margin-bottom:14px;padding:12px;border:1px solid #dce7f5;border-radius:6px;background:#f9fbff}.wecom-course-group>header,.wecom-course-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.wecom-course-group>header strong{font-size:13px}.wecom-course-group button{cursor:pointer}.wecom-course-group>header button,.wecom-course-head button{border:0;background:none;color:#4089e8;font:12px "Microsoft YaHei",Arial,sans-serif}
+.wecom-course-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wecom-course-grid label{display:block;min-width:0}.wecom-course-grid label span{display:block;margin-bottom:5px;color:#61718a;font-size:11px}.wecom-course-card{margin:13px 0;padding:10px;border:1px solid #e4eaf2;border-radius:5px;background:#fff}.wecom-course-head{margin-bottom:8px}.wecom-course-head strong{font-size:12px}
+.wecom-add-course,.wecom-add-group{width:100%;min-height:31px;border:1px dashed #7fb4f5;border-radius:4px;background:#fff;color:#2e82e7;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}.wecom-add-group{margin-bottom:15px}
+.wecom-form-grid{display:block}.wecom-form-choice{margin-bottom:7px}.wecom-upload{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 10px;border:1px dashed #77aef2;border-radius:4px;color:#2c81ea;cursor:pointer}.wecom-form-field small{display:block;margin-top:6px;color:#93a0af;font-size:11px}.wecom-attachment-list{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.wecom-attachment-list span{padding:4px 6px;border-radius:3px;background:#eef4fc;color:#587ba4;overflow-wrap:anywhere}.wecom-attachment-list button{margin-left:5px;border:0;background:none;color:#9eabb9;cursor:pointer}
+.wecom-review section{margin-bottom:14px;padding:12px;border:1px solid #e3ebf5;border-radius:5px;background:#fff}.wecom-review h3{margin:0 0 9px;font-size:13px}.wecom-review p{margin:6px 0;color:#536177;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.wecom-review-course{padding:7px 0;border-top:1px solid #edf1f6}.wecom-review-course strong,.wecom-review-course small{display:block}.wecom-review-course small{margin-top:4px;color:#718198;font-size:11px}.wecom-ai-issue{border-color:#ffd8c9!important;background:#fff8f4!important}.wecom-ai-issue p{color:#ba5a2b}.wecom-ai-issue label{display:block;margin-top:11px;font-size:12px}.wecom-ai-issue textarea{width:100%;min-height:75px;margin-top:5px;padding:8px;border:1px solid #d6e0eb;border-radius:4px;font:12px "Microsoft YaHei",Arial,sans-serif}
+.wecom-ai-loading,.wecom-submit-success{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:330px;padding:20px;text-align:center}.wecom-ai-loading strong,.wecom-submit-success strong{font-size:14px}.wecom-ai-loading span,.wecom-submit-success p{margin:0;color:#8393a7;font-size:12px}.wecom-submit-success>span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e6f8ef;color:#23a763;font-size:26px}
+:is(.wecom-bottom-drawer,.wecom-mobile-form-sheet) footer{display:flex;gap:8px}
+:is(.wecom-bottom-drawer,.wecom-mobile-form-sheet) footer button{width:auto;flex:1;min-width:0}
+:is(.wecom-bottom-drawer,.wecom-mobile-form-sheet) footer button[hidden]{display:none}
+:is(.wecom-bottom-drawer,.wecom-mobile-form-sheet) footer :is(#wecomDrawerNext,#wecomDrawerSubmit){border-color:#348cf6;background:#348cf6;color:#fff}
+:is(.wecom-bottom-drawer,.wecom-mobile-form-sheet) footer :is(#wecomDrawerNext,#wecomDrawerSubmit):hover{background:#257be5}
+.wecom-mobile-form-sheet[open]{grid-template-rows:auto minmax(0,1fr) auto}
+.wecom-mobile-form-sheet footer{padding:10px 12px max(10px,env(safe-area-inset-bottom));border-top:1px solid #e1e9f2;background:#fff}
+.wecom-mobile-form-sheet footer button{min-height:42px;border:1px solid #b7cce5;border-radius:6px;background:#fff;color:#286ac1;font:inherit;cursor:pointer}
+.wecom-current-customer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid #dbe6f1;border-radius:6px;background:#f8fbff}
+.wecom-current-customer>div{min-width:0;overflow-wrap:anywhere}
+.wecom-current-customer strong,.wecom-current-customer small{display:block}
+.wecom-current-customer button,.wecom-remove-group{border:0;background:none;color:#286ac1;font:inherit;cursor:pointer}
+.wecom-current-customer button{padding:4px 0;white-space:nowrap}
+.wecom-current-customer+.wecom-customer-search{margin-top:8px}
+.wecom-add-course{margin-top:10px}
+.wecom-add-course:disabled{border-color:#d6e0eb;color:#8292a6;cursor:default}
+.wecom-course-group .wecom-remove-group{display:block;margin:8px 0 0 auto;padding:2px 0;color:#526e90}
+.wecom-course-picker h3{margin:0 0 14px;font-size:15px}
+.wecom-course-group-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+.wecom-course-group-summary dt{color:#61718a;font-size:11px}
+.wecom-course-group-summary dd{margin:4px 0 0;font-weight:600}
+.wecom-course-head>div{display:flex;gap:7px;flex:none}
+.wecom-course-head strong{overflow-wrap:anywhere}
+.wecom-catalog-options{display:grid;gap:7px;margin-top:14px}
+.wecom-catalog-options button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:8px 10px;border:1px solid #dbe5f0;border-radius:6px;background:#fff;color:#25496d;font:inherit;text-align:left;cursor:pointer}
+.wecom-catalog-options button:hover:not(:disabled){border-color:#83b2ee;background:#f6faff}
+.wecom-catalog-options button span{color:#317bd4;white-space:nowrap}
+.wecom-catalog-options button:disabled,.wecom-catalog-options button:disabled span{color:#75869b;cursor:default}
+.wecom-group-levels{display:grid;grid-template-columns:auto minmax(0,220px);align-items:center;gap:10px;margin-top:10px;font-size:12px}
+.wecom-group-levels em{color:#df4a4a;font-style:normal}
+.wecom-course-meta>span,.wecom-hours-field>span{display:block;margin-bottom:5px;color:#61718a;font-size:11px}
+.wecom-course-meta>strong{display:flex;align-items:center;min-height:34px;font-weight:400}
+.wecom-hour-step{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:4px}
+.wecom-hour-step button{border:1px solid #d6e0eb;border-radius:4px;background:#f6faff;color:#286dbd;font:inherit;cursor:pointer}
+.wecom-hour-step input{text-align:center;appearance:textfield}
+.wecom-hour-step input::-webkit-inner-spin-button,.wecom-hour-step input::-webkit-outer-spin-button{appearance:none;margin:0}
+.wecom-required{color:#db454b}
+.wecom-mobile-form-sheet .wecom-drawer-body{background:#edf3fc}
+.wecom-mobile-form-sheet .wecom-consult-step{padding:12px}
+.wecom-mobile-form-card,.wecom-mobile-form-sheet .wecom-course-picker{padding:14px;margin-bottom:12px;border:1px solid #e4ebf7;border-radius:12px;background:#fff;box-shadow:0 3px 12px #1e4f9620}
+.wecom-mobile-form-card h3,.wecom-mobile-selected-group h3{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 12px;color:#142943;font-size:15px}
+.wecom-mobile-form-card h3 small{color:#546c89;font-size:11px;font-weight:500}
+.wecom-mobile-form-card .wecom-course-group{background:#f6f9fd}
+.wecom-mobile-edit-courses{border:0;background:none;color:#1763c7;cursor:pointer}
+.wecom-mobile-course-summary,.wecom-mobile-course-option{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:7px 0;padding:10px;border:1px solid #e5ebf5;border-radius:8px;background:#f5f8fd;color:#1b3555;text-align:left;font:inherit}
+.wecom-mobile-course-summary small,.wecom-mobile-course-option small{flex:none;color:#546c89}
+.wecom-mobile-course-option strong{flex:1;overflow-wrap:anywhere}
+.wecom-mobile-course-option input{flex:none;accent-color:#1874ef}
+.wecom-mobile-course-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;padding:12px 8px;border-radius:10px;background:#fff;text-align:center;color:#58718e;font-size:11px}
+.wecom-mobile-course-stats b{display:block;margin-top:4px;color:#133764;font-size:13px}
+.wecom-mobile-selected-group{margin-bottom:14px}
+.wecom-mobile-form-sheet .wecom-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.wecom-mobile-catalog-filters{margin-top:12px;padding-top:12px;border-top:1px solid #e4ebf7}
+.wecom-mobile-form-sheet .wecom-form-choice{flex-wrap:wrap}
+.wecom-mobile-form-sheet footer button{padding-inline:9px}
+.wecom-urgent-dialog{width:min(340px,calc(100% - 36px));padding:18px;border:0;border-radius:14px;color:#1b3555}
+.wecom-urgent-dialog::backdrop{background:#17294266}
+.wecom-urgent-dialog h3{margin:0}
+.wecom-urgent-dialog p{line-height:1.6}
+.wecom-urgent-dialog form>div{display:flex;justify-content:flex-end;gap:8px}
+.wecom-urgent-dialog button{min-height:34px;padding:5px 12px;border:1px solid #d8e3ef;border-radius:7px;background:#fff;color:#214a7c}
+.wecom-urgent-dialog button[value=confirm]{background:#1874ef;color:#fff}

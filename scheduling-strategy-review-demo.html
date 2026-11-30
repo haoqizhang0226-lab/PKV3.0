@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>排课策略 · 查看与编辑 Demo</title>
+<style>
+:root{font:14px/1.55 "Microsoft YaHei","PingFang SC",sans-serif;color:#1b3049;background:#eef3fa;--blue:#256dde;--line:#dee7f3;--muted:#536983}
+*{box-sizing:border-box}body{margin:0}button,select,input{font:inherit}button{cursor:pointer}button:focus-visible,summary:focus-visible{outline:2px solid #4f8eeb;outline-offset:3px}
+.top{background:#152c52;color:white;padding:18px max(24px,calc((100vw - 1260px)/2));font-size:15px;font-weight:600;display:flex;justify-content:space-between;align-items:center}.top small{font-weight:400;color:#d2e2fb}
+main{max-width:1300px;margin:auto;padding:24px 20px 95px}.header{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px}.header h1{margin:0 0 5px;font-size:25px}.header p{margin:0;color:var(--muted)}.btn{border:1px solid #cbd9ec;border-radius:6px;padding:7px 14px;color:#284e7e;background:#fff;white-space:nowrap}.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.quiet{border:0;color:var(--blue);background:transparent;padding:4px;font-weight:600}.danger{color:#a45047}.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:16px}.tabs button{border:0;border-bottom:2px solid transparent;color:var(--muted);background:transparent;padding:10px 18px}.tabs .active{color:var(--blue);border-color:var(--blue);font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start;gap:16px}.panel{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;min-width:0}.panel h2{margin:0;font-size:16px}.panel-header{padding:14px 16px;border-bottom:1px solid #edf1f7}.body{padding:14px 16px}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:grid;gap:5px;min-width:0}.field span,.muted{color:var(--muted)}.field strong{min-height:32px;display:flex;align-items:center;font-weight:600}input:not([type=checkbox]),select{min-width:0;width:100%;padding:6px 8px;color:#244263;border:1px solid #ccdbee;border-radius:5px;background:white}input[type=checkbox]{accent-color:var(--blue)}
+.rule-group+.rule-group{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.rule-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}.rule-title{display:flex;align-items:center;gap:8px}.rule-title strong{font-size:14px}.badge{display:inline-block;padding:2px 7px;border-radius:5px;font-size:12px;background:#edf4ff;color:#275f9e}.badge.fixed{background:#e9efff;color:#405fb0}.badge.preferred{background:#e6f6f0;color:#28715d}.badge.blocked{background:#fff0e9;color:#944631}.rule-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;align-items:center;gap:8px;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:#fbfdff}.rule-row+.rule-row{margin-top:7px}.rule-row input{min-width:0}.range-time,.frequency-inputs{display:flex;align-items:center;gap:6px}.frequency-inputs input{width:65px}.frequency-inputs select{max-width:130px}.rule-row .date-inputs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}.rule-row.blocked-row{grid-template-columns:minmax(0,1.27fr) minmax(0,1fr) minmax(0,.85fr) auto}
+.weekdays{position:relative;min-width:0}.weekdays summary{list-style:none;cursor:pointer;background:#fff;border:1px solid #ccdbee;border-radius:5px;padding:6px 8px}.weekdays summary::-webkit-details-marker{display:none}.weekdays div{position:absolute;top:calc(100% + 3px);z-index:3;width:max-content;max-width:90vw;display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#fff;border:1px solid #ccdbee;border-radius:5px;box-shadow:0 6px 16px #182c521a}.weekdays label{white-space:nowrap}.interval{font-variant-numeric:tabular-nums}.note{padding:9px 10px;background:#f3f7fe;color:#486180;border-radius:6px;margin:8px 0 0;font-size:13px}.note.warn{background:#fff4e8;color:#854f21}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 15px}.metric{padding:8px 9px;border:1px solid var(--line);border-radius:6px;background:#f8fbff}.metric span{display:block;color:var(--muted);font-size:12px}.metric strong{display:block;font-size:19px;color:#275ca5}.table-wrap{overflow:auto;padding:0 14px 13px}table{width:100%;border-collapse:collapse;font-size:12px;text-align:left;white-space:nowrap}th,td{padding:8px;border-bottom:1px solid #e6eef6}th{background:#f1f6fd;color:#435e7b}.preview-help{padding:0 14px 14px;margin:0;color:var(--muted);font-size:12px}.slot-list{display:flex;flex-wrap:wrap;gap:6px}.foot{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:13px max(20px,calc((100vw - 1260px)/2));display:flex;justify-content:flex-end;align-items:center;gap:8px}.foot .status{margin-right:auto;color:#914b28}.error{color:#962e22}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.top{padding-inline:20px}}
+@media(max-width:570px){main{padding-inline:12px}.form-grid,.rule-row,.rule-row.blocked-row{grid-template-columns:1fr}.header h1{font-size:21px}.rule-head{flex-wrap:wrap}.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{padding:6px}.foot{flex-wrap:wrap}.weekday-options{left:0}}
+.foot[hidden]{display:none}
+</style>
+<header class="top"><span>智慧排课</span><small>中国 · 北京（Asia/Shanghai）</small></header>
+<main>
+  <div class="header"><div><h1 id="title">查看排课策略</h1><p id="subtitle">每门课程按自身周期计算排课目标</p></div><button class="btn primary" type="button" data-action="edit" id="edit">修改排课策略</button></div>
+  <nav class="tabs" aria-label="课程" id="courses"></nav>
+  <div class="layout"><div id="strategy"></div><aside class="panel" id="preview" aria-label="学生排课目标"></aside></div>
+</main>
+<footer class="foot" id="footer" hidden><span class="status" id="status" role="alert"></span><button class="btn" data-action="cancel" type="button">取消</button><button class="btn primary" data-action="save" type="button">确认修改并重新生成方案</button></footer>
+<script>
+const DAY=86400000;
+const days=['周一','周二','周三','周四','周五','周六','周日'];
+const standard=['08:20-10:20','10:30-12:30','13:30-15:30','16:00-18:00','18:30-20:30'];
+const defaults={start:'2026-09-01',end:'2026-09-30',period:'week',min:2,max:3,dayCap:1,weekCap:3,globalDayLeft:2,globalWeekLeft:5,total:12,rangeMode:'all',range:[],fixed:[],preferred:[],blocked:[]};
+const timeRule=(days=[0],start='08:20',end='10:20',allDay=false)=>({days,start,end,allDay});
+let saved={
+  math:{...structuredClone(defaults),name:'ALEVEL-数学-CAIE-线上',preferred:[timeRule([0,1,2,3,4])],blocked:[
+    {...timeRule([],'','',true),from:'2026-09-08',to:'2026-09-11'},
+    {...timeRule([],'','',true),from:'2026-09-17',to:'2026-09-23'}
+  ]},
+  physics:{...structuredClone(defaults),name:'ALEVEL-物理-CAIE-线上',period:'biweek',rangeMode:'specified',range:[timeRule([1,2],'','',true)],fixed:[timeRule([1],'10:30','12:30')],preferred:[timeRule([2],'08:20','10:20')]}
+};
+let active='math';
+let draft=null;
+const $=selector=>document.querySelector(selector);
+const strategy=()=> (draft||saved)[active];
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ms=date=>Date.parse(date+'T00:00:00Z');
+const iso=date=>new Date(date).toISOString().slice(0,10);
+const weekday=date=>(new Date(date).getUTCDay()+6)%7;
+const monday=date=>date-weekday(date)*DAY;
+const selected=(value,expected)=>value===expected?' selected':'';
+const input=(key,value,type='number',attributes='')=>`<input type="${type}" data-field="${key}" value="${esc(value)}" ${attributes}>`;
+const field=(label,value,control)=>`<label class="field"><span>${label}</span>${draft?control:'<strong>'+esc(value)+'</strong>'}</label>`;
+const readableDays=entry=>entry.days.length?entry.days.map(day=>days[day]).join('、'):'每天';
+const readableTime=entry=>entry.allDay?'全天':`${entry.start}–${entry.end}`;
+const minutes=time=>Number(time.slice(0,2))*60+Number(time.slice(3));
+const clock=value=>String(Math.floor(value/60)).padStart(2,'0')+':'+String(value%60).padStart(2,'0');
+function dateField(s){
+  return `<div class="form-grid">
+    ${field('策略开始日期',s.start,input('start',s.start,'date'))}
+    ${field('策略结束日期',s.end,input('end',s.end,'date'))}
+    ${field('上课频次',`${s.period==='week'?'每周':'每两周'} ${s.min}–${s.max} 节`,
+      `<div class="frequency-inputs"><select data-field="period" aria-label="上课周期"><option value="week"${selected(s.period,'week')}>每周</option><option value="biweek"${selected(s.period,'biweek')}>每两周</option></select>${input('min',s.min,'number','min="0" aria-label="频次下限"')}<span>–</span>${input('max',s.max,'number','min="1" aria-label="频次上限"')}<span>节</span></div>`)}
+    ${field('课程待排总节数',s.total+' 节',input('total',s.total,'number','min="1"'))}
+    ${field('每周排课上限',s.weekCap+' 节',input('weekCap',s.weekCap,'number','min="0"'))}
+    ${field('每日排课上限',s.dayCap+' 节',input('dayCap',s.dayCap,'number','min="0"'))}
+  </div>`;
+}
+function weekdays(entry){
+  return `<details class="weekdays"><summary>${readableDays(entry)}</summary><div class="weekday-options">${days.map((label,index)=>`<label><input type="checkbox" data-rule-day value="${index}" ${entry.days.includes(index)?'checked':''}>${label}</label>`).join('')}</div></details>`;
+}
+function ruleTime(entry,kind){
+  return `<div class="range-time">${kind!=='fixed'?`<select data-key="mode" aria-label="时段方式"><option value="all"${entry.allDay?' selected':''}>全天</option><option value="time"${!entry.allDay?' selected':''}>指定时间</option></select>`:''}${entry.allDay?'':`<input type="time" data-key="start" aria-label="开始时间" value="${esc(entry.start)}"><span>–</span><input type="time" data-key="end" aria-label="结束时间" value="${esc(entry.end)}">`}</div>`;
+}
+function ruleRow(entry,kind,index){
+  const blocked=kind==='blocked';
+  if(!draft)return `<div class="rule-row"><span>${blocked?`${entry.from} 至 ${entry.to}`:readableDays(entry)}</span><span class="interval">${blocked&&entry.days.length?readableDays(entry)+' · ':''}${readableTime(entry)}</span></div>`;
+  return `<div class="rule-row ${blocked?'blocked-row':''}" data-rule="${kind}" data-index="${index}">
+    ${blocked?`<div class="date-inputs"><input type="date" data-key="from" aria-label="禁排起始日期" value="${esc(entry.from)}"><input type="date" data-key="to" aria-label="禁排结束日期" value="${esc(entry.to)}"></div>`:''}
+    ${weekdays(entry)}${ruleTime(entry,kind)}<button class="quiet danger" type="button" data-action="remove" aria-label="删除此规则">删除</button></div>`;
+}
+function ruleGroup(s,kind,label,badge,help=''){
+  const items=s[kind];
+  return `<section class="rule-group"><div class="rule-head"><div class="rule-title"><strong>${label}</strong>${badge?`<span class="badge ${kind}">${badge}</span>`:''}</div>
+    ${draft?`<button class="quiet" type="button" data-action="add" data-kind="${kind}">＋ 添加${label}</button>`:''}</div>
+    ${items.length?items.map((item,index)=>ruleRow(item,kind,index)).join(''):'<span class="muted">未设置</span>'}${help?`<p class="note">${help}</p>`:''}</section>`;
+}
+function render(){
+  const s=strategy();
+  $('#title').textContent=draft?'修改排课策略':'查看排课策略';
+  $('#edit').hidden=Boolean(draft);
+  $('#footer').hidden=!draft;
+  $('#courses').innerHTML=Object.entries(draft||saved).map(([id,course])=>`<button type="button" data-action="course" data-id="${id}" class="${id===active?'active':''}" aria-current="${id===active}">${esc(course.name)}</button>`).join('');
+  $('#strategy').innerHTML=`<section class="panel"><header class="panel-header"><h2>周期与上限</h2></header><div class="body">${dateField(s)}</div></section>
+    <section class="panel"><header class="panel-header"><h2>上课时段</h2></header><div class="body">
+      ${field('可排课时段范围',s.rangeMode==='all'?'全部空闲时段可排':'指定范围内空闲时段可排',`<select data-field="rangeMode"><option value="all"${selected(s.rangeMode,'all')}>全部空闲时段可排</option><option value="specified"${selected(s.rangeMode,'specified')}>指定范围内空闲时段可排</option></select>`)}
+      ${s.rangeMode==='specified'?ruleGroup(s,'range','指定范围',''):'<p class="note">默认使用五个标准时段，也可通过指定范围添加明确的自定义时段。</p>'}
+      ${ruleGroup(s,'fixed','固定时段','优先满足固定任务','本科确实无法安排时，该时段可让给同样符合条件的其他科目。')}
+      ${ruleGroup(s,'preferred','优先时段','尽量安排','未命中固定或优先要求的合法时段自动作为常规候选。')}
+    </div></section>
+    <section class="panel"><header class="panel-header"><h2>不可排时段</h2></header><div class="body">${ruleGroup(s,'blocked','禁排规则','','全天禁排会减少有效天数。局部禁排只移除与之重叠的时段。')}</div></section>`;
+  renderPreview();
+}
+function errorFor(s){
+  if(!s.start||!s.end||s.end<s.start)return '请填写有效的策略日期范围。';
+  if(![s.min,s.max,s.weekCap,s.dayCap,s.total].every(Number.isInteger)||s.min<0||s.max<Math.max(1,s.min)||s.weekCap<0||s.dayCap<0||s.total<1)return '请核对频次、日周上限和课程待排节数。';
+  if(s.rangeMode==='specified'&&!s.range.length)return '请至少添加一个可排范围。';
+  for(const [name,rules] of [['指定范围',s.rangeMode==='specified'?s.range:[]],['固定时段',s.fixed],['优先时段',s.preferred],['禁排规则',s.blocked]]){
+    for(const rule of rules){
+      if(name==='禁排规则'&&(!rule.from||!rule.to||rule.from>rule.to||rule.from<s.start||rule.to>s.end))return '请在策略日期内填写有效的禁排起止日期。';
+      if(name!=='禁排规则'&&!rule.days.length)return `请为${name}选择星期。`;
+      if(!rule.allDay&&(!rule.start||!rule.end||rule.end<=rule.start))return `请核对${name}的起止时间。`;
+      if(s.rangeMode==='specified'&&['固定时段','优先时段'].includes(name)&&
+        !rule.days.every(d=>s.range.some(range=>range.days.includes(d)&&(range.allDay||!rule.allDay&&range.start<=rule.start&&range.end>=rule.end))))return `${name}超出指定的可排范围。`;
+    }
+  }
+  return '';
+}
+function previewRows(s){
+  const from=ms(s.start),to=ms(s.end),length=s.period==='biweek'?14:7;
+  const rows=[];
+  const activeRules=date=>s.blocked.filter(rule=>date>=ms(rule.from)&&date<=ms(rule.to)&&(!rule.days.length||rule.days.includes(weekday(date))));
+  function slots(date,blocks){
+    const day=weekday(date);
+    const ranges=s.rangeMode==='specified'?s.range.filter(rule=>rule.days.includes(day)):null;
+    const custom=[...(ranges||[]),...s.fixed,...s.preferred].filter(rule=>
+      rule.days.includes(day)&&!rule.allDay&&minutes(rule.end)-minutes(rule.start)>=120);
+    const options=[...standard,...custom.map(rule=>rule.start+'-'+clock(minutes(rule.start)+120))];
+    const candidates=[...new Set(options)].map(time=>time.split('-')).filter(([start,end])=>
+      (!ranges||ranges.some(rule=>rule.allDay||rule.start<=start&&rule.end>=end))&&
+      !blocks.some(rule=>start<rule.end&&end>rule.start)).sort((a,b)=>a[1].localeCompare(b[1]));
+    let count=0,last='';
+    for(const [start,end] of candidates)if(start>=last){count++;last=end;}
+    return Math.min(count,s.dayCap,s.globalDayLeft);
+  }
+  for(let cursor=monday(from);cursor<=to;cursor+=length*DAY){
+    const first=Math.max(from,cursor),last=Math.min(to,cursor+(length-1)*DAY);
+    let effective=0;
+    const weeks=new Map();
+    for(let date=first;date<=last;date+=DAY){
+      const blocks=activeRules(date);
+      if(blocks.some(rule=>rule.allDay))continue;
+      effective++;
+      const week=monday(date);
+      weeks.set(week,(weeks.get(week)||0)+slots(date,blocks));
+    }
+    const quota=Math.min(s.weekCap,s.globalWeekLeft);
+    const capacity=[...weeks.values()].reduce((sum,count)=>sum+Math.min(count,quota),0);
+    const hasQuota=quota>0&&s.dayCap>0&&s.globalDayLeft>0;
+    const lower=hasQuota?Math.round(s.min*effective/length):0;
+    const upper=hasQuota?Math.ceil(s.max*effective/length):0;
+    rows.push({first:iso(first),last:iso(last),effective,lower,upper,capacity:Math.min(upper,capacity,s.total)});
+  }
+  return rows;
+}
+function renderPreview(){
+  const s=strategy();
+  const error=errorFor(s);
+  const rows=error?[]:previewRows(s);
+  const count=Math.min(s.total,rows.reduce((sum,row)=>sum+row.capacity,0));
+  $('#preview').innerHTML=`<header class="panel-header"><h2>学生排课目标预览</h2></header>
+    <div class="metrics"><div class="metric"><span>策略有效天数</span><strong>${error?'--':rows.reduce((sum,row)=>sum+row.effective,0)+' 天'}</strong></div><div class="metric"><span>待排目标</span><strong>${s.total} 节</strong></div><div class="metric"><span>学生侧示例上限</span><strong>${error?'--':count+' 节'}</strong></div></div>
+    ${error?`<p class="preview-help error">${esc(error)}</p>`:`<div class="table-wrap"><table><thead><tr><th>周期（策略内日期）</th><th>有效天数</th><th>折算目标</th><th>可排上限</th></tr></thead><tbody>${rows.map(row=>`<tr><td>${row.first.slice(5)} 至 ${row.last.slice(5)}</td><td>${row.effective} 天</td><td>${row.lower}–${row.upper} 节</td><td>${row.capacity} 节</td></tr>`).join('')}</tbody></table></div>`}
+    <p class="preview-help">示例按每节 2 小时计算，未接入实际师生日程。周／双周独立取整，局部禁排不扣有效天数。</p>`;
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('[data-action]');
+  if(!button)return;
+  const {action,id,kind}=button.dataset;
+  $('#status').textContent='';
+  if(action==='course')active=id;
+  if(action==='edit')draft=structuredClone(saved);
+  if(action==='cancel')draft=null;
+  if(action==='save'){
+    const error=Object.values(draft).map(errorFor).find(Boolean);
+    if(error){$('#status').textContent=error;return;}
+    saved=draft;draft=null;
+  }
+  if(action==='add'){
+    const s=strategy();
+    s[kind].push(kind==='blocked'?{...timeRule([],'08:20','10:20',true),from:s.start,to:s.start}:timeRule());
+  }
+  if(action==='remove'){
+    const row=button.closest('[data-rule]');
+    strategy()[row.dataset.rule].splice(Number(row.dataset.index),1);
+  }
+  render();
+});
+document.addEventListener('change',event=>{
+  if(!draft)return;
+  const target=event.target;
+  if(target.dataset.field){
+    strategy()[target.dataset.field]=target.type==='number'?Number(target.value):target.value;
+    if(target.dataset.field==='rangeMode'){
+      const s=strategy();
+      if(s.rangeMode==='specified'&&!s.range.length)s.range.push(timeRule([1,2],'08:20','10:20',true));
+      render();return;
+    }
+  }
+  const row=target.closest('[data-rule]');
+  if(row){
+    const entry=strategy()[row.dataset.rule][Number(row.dataset.index)];
+    if(target.hasAttribute('data-rule-day')){
+      entry.days=[...row.querySelectorAll('[data-rule-day]:checked')].map(box=>Number(box.value));
+      row.querySelector('summary').textContent=readableDays(entry);
+    }else if(target.dataset.key==='mode'){
+      entry.allDay=target.value==='all';
+      if(!entry.allDay){
+        entry.start||='08:20';
+        entry.end||='10:20';
+      }
+      render();return;
+    }else if(target.dataset.key)entry[target.dataset.key]=target.value;
+  }
+  renderPreview();
+});
+render();
+</script>
+</html>
+

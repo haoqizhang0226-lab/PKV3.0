@@ -1,0 +1,193 @@
+/* Scheduling drawers fill the workspace beside the active navigation. */
+.order-requirements-heading { display:inline-flex; align-items:center; gap:8px; }
+.order-requirements-status { padding:2px 8px; border-radius:5px; background:#eaf3ff; color:#285e9e; font-size:12px; font-weight:500; line-height:1.5; white-space:nowrap; }
+.requirement-history {
+  grid-column:1/-1;
+  display:grid;
+  grid-template-columns:minmax(105px,16%) minmax(0,1fr);
+  align-items:start;
+  gap:12px;
+  padding:8px 0;
+}
+.requirement-history-title { font-weight:600; color:#435974; }
+.requirement-history-entries { min-width:0; display:grid; gap:8px; margin:0; }
+.requirement-history-entry { overflow-wrap:anywhere; color:#222; }
+.requirement-history-entry.is-original { background:#fff; }
+.requirement-history-entry.is-supplement { margin-top:4px; }
+.requirement-history-badge { display:inline-block; padding:1px 7px; border-radius:4px; background:#ffedd0; color:#98540d; font-size:12px; }
+.requirement-history .requirement-history-entry p { margin:0; white-space:pre-wrap; }
+.requirement-history .requirement-history-entry p:not(:first-child) { margin-top:4px; }
+.requirement-history .requirement-history-files { color:#2d78cb; font-size:12px; }
+.teacher-level-menu { position:relative; min-width:0; width:100%; }
+.teacher-level-menu > summary {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:35px;
+  padding:0 9px; border:1px solid #d2def0; border-radius:4px; background:#fff;
+  color:#253d59; font-size:12px; cursor:pointer; list-style:none;
+}
+.teacher-level-menu > summary::-webkit-details-marker { display:none; }
+.teacher-level-menu > summary:focus-visible { outline:2px solid #6aa4e8; outline-offset:1px; }
+.teacher-level-menu > summary span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.teacher-level-menu[open] > summary b { transform:rotate(180deg); }
+.teacher-level-menu-options {
+  position:absolute; z-index:5; inset:calc(100% + 4px) 0 auto;
+  display:grid; padding:4px; border:1px solid #d2def0;
+  border-radius:5px; background:#fff; box-shadow:0 4px 16px #263d6722;
+}
+.teacher-level-menu-options label { display:flex; align-items:center; gap:7px; padding:6px; cursor:pointer; }
+.teacher-level-menu-options label:hover { background:#f1f7ff; }
+.teacher-level-menu-options input { margin:0; accent-color:#3285ed; }
+@media(max-width:600px) {
+  .requirement-history { grid-template-columns:1fr; gap:5px; }
+}
+body {
+  --scheduling-drawer-top: 0px;
+  --scheduling-drawer-left: 0px;
+  --scheduling-drawer-gutter: clamp(14px, 1.6vw, 28px);
+}
+body.prototype-nav-active { --scheduling-drawer-top: 44px; }
+body.sales-workspace, body.educator-workspace { --scheduling-drawer-left: 164px; }
+body.educator-workspace.formal-page-active { --scheduling-drawer-left: 54px; }
+body.homeroom-page { --scheduling-drawer-left: 163px; --scheduling-drawer-top: 49px; }
+@media (max-width: 1160px) {
+  body.sales-workspace { --scheduling-drawer-left: 150px; }
+}
+@media (max-width: 850px) {
+  body.educator-workspace { --scheduling-drawer-left: 54px; }
+}
+@media (max-width: 810px) {
+  body.homeroom-page { --scheduling-drawer-left: 54px; }
+}
+@media (max-width: 700px) {
+  body.educator-workspace.formal-page-active { --scheduling-drawer-left: 0px; }
+}
+@media (max-width: 600px) {
+  body.educator-workspace { --scheduling-drawer-left: 0px; }
+}
+html:is(.embedded-consult, .embedded-homeroom-order, .embedded-homeroom-supplement) body,
+body.educator-workspace.consult-preview-mode {
+  --scheduling-drawer-top: 0px;
+  --scheduling-drawer-left: 0px;
+}
+html:is(.embedded-homeroom-order, .embedded-homeroom-supplement) .prototype-global-nav { display: none; }
+html.embedded-homeroom-order body.prototype-nav-active .create-order-page { top: var(--scheduling-drawer-top); }
+
+html body.sales-workspace :is(#orderDrawer, #aiPrecheckDrawer, #selfClassAiDrawer, #consultDrawer) {
+  inset: var(--scheduling-drawer-top) var(--prototype-notes-width, 0px) 0 var(--scheduling-drawer-left);
+  width: auto;
+  max-width: none;
+  box-shadow: none;
+}
+html body.sales-workspace :is(#detailBackdrop, #aiPrecheckBackdrop, #selfClassAiBackdrop, #consultBackdrop) {
+  inset: var(--scheduling-drawer-top) var(--prototype-notes-width, 0px) 0 var(--scheduling-drawer-left);
+}
+body.sales-workspace:has(#aiPrecheckDrawer:not([hidden])) #createOrderPage,
+body.sales-workspace:has(#selfClassAiDrawer:not([hidden])) #selfClassWizard {
+  clip-path: inset(0 0 0 var(--scheduling-drawer-left));
+}
+body.sales-workspace :is(#orderDrawer, #consultDrawer) > :is(.order-drawer-body, .smart-consult-drawer-body) {
+  min-width: 0;
+  min-height: 0;
+  padding-inline: var(--scheduling-drawer-gutter);
+  overscroll-behavior: contain;
+}
+body.sales-workspace #consultDrawer:is(.issue-mode, .teacher-mode) > .smart-consult-drawer-body { padding: 0; }
+body.sales-workspace #consultDrawer > .smart-consult-drawer-foot { flex: none; flex-wrap: wrap; }
+.sales-workspace #selfClassAiContent { min-height: 0; overscroll-behavior: contain; }
+.self-class-ai-progress { width: min(390px, 85%); }
+.self-class-ai-columns { padding-inline: var(--scheduling-drawer-gutter); }
+.self-class-ai-columns > section { min-width: 0; }
+
+body.educator-workspace #modalBackdrop.flow-drawer-backdrop:not(.strategy-edit-modal) {
+  inset: var(--scheduling-drawer-top) var(--prototype-notes-width, 0px) 0 var(--scheduling-drawer-left);
+}
+body.educator-workspace #modalBackdrop.flow-drawer-backdrop:not(.strategy-edit-modal) > .wizard[data-step],
+body.prototype-nav-active.educator-workspace #modalBackdrop.flow-drawer-backdrop:not(.strategy-edit-modal) > .wizard[data-step] {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  box-shadow: none;
+}
+body.educator-workspace #modalBackdrop.flow-drawer-backdrop > .wizard > .wizard-body {
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+body.educator-workspace #modalBackdrop.flow-drawer-backdrop > .wizard > .wizard-footer { flex: none; flex-wrap: wrap; }
+body.prototype-nav-active.educator-workspace:not(.consult-preview-mode) #flowRequirementsOverlay {
+  left: var(--scheduling-drawer-left);
+}
+.wizard[data-step="1.5"] .requirement-chat-page { max-width: 1040px; margin-inline: auto; }
+
+body.educator-workspace :is(#teacherScheduleDrawer, #scheduleLogBackdrop, #scheduleLogDrawer) {
+  inset: var(--scheduling-drawer-top) var(--prototype-notes-width, 0px) 0 var(--scheduling-drawer-left);
+}
+body.educator-workspace #teacherScheduleDrawer > .teacher-schedule-drawer {
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+}
+body.educator-workspace #scheduleLogDrawer { box-shadow: none; }
+.schedule-log-body { flex: 1; overscroll-behavior: contain; }
+
+body.educator-workspace .educator-drawer-frame:not([hidden]) {
+  position: fixed;
+  inset: var(--scheduling-drawer-top) var(--prototype-notes-width, 0px) 0 var(--scheduling-drawer-left);
+  z-index: 9200;
+  width: auto;
+  height: auto;
+  min-height: 0;
+}
+
+dialog.hr-batch-dialog.hr-lesson-dialog,
+dialog.hr-order-form-dialog:is(.hr-change-frame-dialog, .hr-scheduling-active),
+dialog.hr-service-dialog:has(> .hr-renewal-schedule-frame) {
+  inset: var(--scheduling-drawer-top) 0 0 var(--scheduling-drawer-left);
+  width: calc(100% - var(--scheduling-drawer-left));
+  height: calc(100% - var(--scheduling-drawer-top));
+  max-width: none;
+  max-height: none;
+}
+:is(.hr-batch-dialog.hr-lesson-dialog, .hr-order-form-dialog.hr-change-frame-dialog, .hr-order-form-dialog.hr-scheduling-active, .hr-service-dialog:has(> .hr-renewal-schedule-frame))::backdrop {
+  background: transparent;
+}
+.hr-batch-dialog .hr-batch-list { overscroll-behavior: contain; }
+.hr-batch-dialog .hr-batch-table th { position: sticky; top: 0; z-index: 1; }
+
+.drawer-backdrop > .rule-drawer { width: 100%; }
+.rule-drawer > .drawer-body { min-height: 0; overscroll-behavior: contain; }
+
+@media (min-width: 1051px) {
+  .sales-workspace #orderDrawer .order-info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sales-workspace #orderDrawer .order-info-field:not(.wide) { grid-column: auto; }
+  .smart-consult-drawer .smart-consult-view-layout:not(.compact) {
+    grid-template-columns: clamp(205px, 17vw, 285px) minmax(0, 1fr);
+  }
+  .smart-consult-issue-layout,
+  .sales-workspace #aiPrecheckDrawer[data-mode="issues"] .ai-precheck-body,
+  .educator-analysis-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(330px, 34vw, 620px);
+  }
+}
+@media (max-width: 1050px) {
+  .sales-workspace #orderDrawer .order-drawer-body { display: grid; gap: 12px; }
+  .sales-workspace #orderDrawer .order-drawer-side { width: 100%; min-width: 0; margin-bottom: 0; }
+  .sales-workspace #orderDrawer .student-card { max-height: none; }
+  .sales-workspace #orderDrawer .student-card-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 0 12px; }
+  .sales-workspace #orderDrawer .order-info-field .order-info-label { flex: 0 0 115px; white-space: normal; }
+  .sales-workspace #aiPrecheckDrawer[data-mode="issues"] .ai-precheck-body,
+  .educator-analysis-layout { display: block; height: auto; overflow: auto; }
+  .sales-workspace #aiPrecheckDrawer .ai-precheck-left,
+  .sales-workspace #aiPrecheckDrawer .ai-precheck-right-scroll,
+  .educator-analysis-layout :is(.ai-precheck-left, .ai-precheck-right-scroll) { overflow: visible; }
+  .self-class-ai-columns { height: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.educator-workspace #modalBackdrop.flow-drawer-backdrop:not(.strategy-edit-modal) > .wizard[data-step],
+  body.educator-workspace #teacherScheduleDrawer > .teacher-schedule-drawer { animation: none; }
+}
+@media (max-width: 600px) {
+  .smart-consult-readonly-requirements > div { grid-template-columns: 1fr; gap: 2px; }
+  .hr-batch-dialog > footer { padding-inline: var(--scheduling-drawer-gutter); }
+  .hr-batch-footer-actions { justify-content: flex-start; }
+}

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排课要求智能分析 · 动效 Demo</title>
+<style>
+  :root{color-scheme:light;--ink:#1f2138;--muted:#606681;--accent:#5c47d9;--line:#e4e6f2;--paper:#fff;--violet:#ece8ff;font-family:"Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 80% 0,#ece8ff 0,transparent 43%),#f5f6fb;color:var(--ink)}
+  button,textarea,input{font:inherit}
+  button{cursor:pointer}
+  button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .app-bar{min-height:62px;padding:0 clamp(18px,5vw,74px);display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff9;border-bottom:1px solid #e9e8f5}
+  .brand{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+  .brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:linear-gradient(140deg,#8b70f6,#5941d5);color:#fff;font-size:20px}
+  .demo-mark{font-size:12px;color:#5546a6;background:#edeafe;border:1px solid #dfd8fa;padding:5px 9px;border-radius:6px;white-space:nowrap}
+  main{width:min(1120px,calc(100% - 36px));margin:clamp(24px,5vw,60px) auto 48px}
+  .page-heading{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:22px}
+  h1,h2,h3,p{margin:0}
+  h1{font-size:clamp(24px,3vw,34px);letter-spacing:-.04em;line-height:1.3}
+  .page-heading p{font-size:13px;color:var(--muted);margin-top:8px}
+  .demo-switch{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+  .segments{display:inline-flex;background:#eae8f6;padding:3px;border-radius:9px}
+  .segments button{padding:6px 11px;border:0;border-radius:6px;color:#525571;background:none;white-space:nowrap}
+  .segments button[aria-pressed="true"]{background:white;color:#5039bf;font-weight:700;box-shadow:0 1px 4px #30245718}
+  .order-list{overflow:hidden;background:#fff;border:1px solid #dedff0;border-radius:14px;box-shadow:0 12px 36px #31295a0b}
+  .order-grid{display:grid;grid-template-columns:1.1fr 1.1fr .65fr auto;align-items:center;gap:14px;padding:15px 20px;font-size:13px}
+  .order-grid+.order-grid{border-top:1px solid var(--line)}
+  .order-columns{color:var(--muted);background:#fafaff;font-size:12px;font-weight:700}
+  .order-title{font-weight:700}
+  .order-date{color:var(--muted)}
+  .order-buttons{display:flex;gap:8px;flex-wrap:wrap}
+  .order-buttons button{padding:7px 11px;border-radius:7px;white-space:nowrap;font-size:12px;font-weight:700}
+  .drawer{width:min(1050px,calc(100% - 72px));max-width:none;height:100dvh;max-height:none;inset:0 0 0 auto;padding:0;margin:0;border:0;border-left:1px solid #ddd9ee;background:white;color:var(--ink);box-shadow:-14px 0 65px #24204632}
+  .drawer[open]{display:flex;flex-direction:column;animation:drawer-in .32s cubic-bezier(.22,.8,.28,1) both}
+  .drawer::backdrop{background:#20203b59}
+  @keyframes drawer-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+  .drawer-heading{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px clamp(18px,3.5vw,32px);border-bottom:1px solid var(--line)}
+  .drawer-heading h2{margin:0;font-size:17px}
+  .drawer-close{flex:none;width:34px;height:34px;border:1px solid #dfdbf2;border-radius:8px;background:#f5f2fe;color:#47339c;font-size:23px;line-height:1}
+  .analysis-shell{flex:1;min-height:0;position:relative;isolation:isolate;overflow:hidden;background:white}
+  #surface{display:flex;flex-direction:column;height:100%}
+  .workspace{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr)}
+  .form-area,.result-area{padding:clamp(18px,3.5vw,32px)}
+  .result-area{border-left:1px solid var(--line);background:linear-gradient(150deg,#fcfbff,#f8f7ff)}
+  h2{font-size:15px;display:flex;align-items:center;gap:8px;margin-bottom:18px}
+  h2 span{width:4px;height:15px;border-radius:3px;background:#7560ed}
+  .block{padding:14px 15px;border:1px solid var(--line);border-radius:10px;margin-bottom:11px;background:#fbfcff}
+  .block h3,.requirement label{font-size:13px;font-weight:700}
+  dl{display:grid;grid-template-columns:1fr 1fr;margin:10px 0 0;gap:12px}
+  dt,.fact-label{font-size:11px;color:var(--muted)}
+  dd,.fact-value{font-size:13px;margin:3px 0 0;font-weight:600}
+  .subjects{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+  .subjects span{font-size:12px;color:#5444a7;background:#eeebfc;border-radius:5px;padding:4px 9px}
+  .requirement{display:grid;gap:8px;padding-top:2px}
+  textarea{width:100%;resize:vertical;min-height:108px;padding:11px 13px;border:1px solid #daddef;border-radius:9px;background:#fff;color:var(--ink);font-size:13px;line-height:1.7}
+  .empty-result{min-height:330px;display:grid;place-content:center;justify-items:center;text-align:center}
+  .orbit{display:grid;place-items:center;width:86px;height:86px;margin-bottom:18px;border-radius:50%;background:radial-gradient(circle,#fff 36%,#ece6ff 37%,#f7f3ff 63%,#e6deff 64%,#faf8ff 65%);color:#745be2;font-size:33px}
+  .empty-result h3{font-size:14px;margin-bottom:6px}
+  .empty-result p,.result-card p{font-size:13px;color:var(--muted);line-height:1.65}
+  .result-state{color:#513bc1;font-size:14px;font-weight:700;margin:4px 0 14px}
+  .result-state.needs-info{color:#9b5016}
+  .result-card{position:relative;overflow:hidden;margin-bottom:10px;padding:14px;border-radius:9px;background:#fff;border:1px solid #e6e1f8;animation:draw-in .54s cubic-bezier(.2,.75,.3,1) backwards;animation-delay:calc(var(--i,0) * 130ms)}
+  .result-card h3{font-size:13px;margin:0 0 5px}
+  .result-card::before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,#a087ff,transparent);transform-origin:left;animation:draw-line .55s both;animation-delay:inherit}
+  @keyframes draw-in{from{opacity:0;clip-path:inset(0 85% 20% 0 round 9px);transform:translateY(5px)}to{opacity:1;clip-path:inset(0 0 0 0 round 9px);transform:translateY(0)}}
+  @keyframes draw-line{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:15px clamp(18px,3.5vw,32px);border-top:1px solid var(--line);background:white}
+  .actions button{border-radius:8px;padding:9px 16px;font-size:13px;font-weight:700}
+  .secondary{background:#fff;color:#555873;border:1px solid #dadeee}
+  .primary{background:linear-gradient(110deg,#7458e9,#5140d2);color:white;border:1px solid #644bdc;box-shadow:0 4px 12px #7961f035}
+  .primary:hover:not(:disabled){filter:brightness(1.1)}
+  .primary:disabled{cursor:default;opacity:.62}
+  .analysis-mask{pointer-events:none;position:absolute;inset:0;z-index:2;overflow:hidden;display:grid;place-items:center;opacity:0;visibility:hidden;background:linear-gradient(135deg,#f5f1ff9e,#fafaff85);transition:opacity .24s,visibility .24s}
+  .analysis-shell.is-busy .analysis-mask{opacity:1;visibility:visible}
+  .analysis-shell.is-busy .scan-block{animation:scan-mark 3.2s ease-in-out infinite;animation-delay:var(--delay)}
+  @keyframes scan-mark{0%,29%,43%,100%{box-shadow:0 0 0 0 transparent}33%{box-shadow:0 0 0 2px #8c6af889,0 0 24px #a78aff6b}}
+  .wave{position:absolute;inset:0 -12%;transform:translateY(-85%);background:radial-gradient(ellipse 52% 10% at 50% 48%,#b3a0ff67,transparent 95%),radial-gradient(ellipse 46% 14% at 78% 53%,#9edcf75c,transparent 92%);filter:blur(5px)}
+  .wave::after{content:"";position:absolute;left:11%;right:11%;top:49%;height:2px;background:linear-gradient(90deg,transparent,#9d87ff80,#f9f9ff,#8bd3fb85,transparent);box-shadow:0 0 16px #9179ffbc;border-radius:50%;transform:rotate(-4deg)}
+  .analysis-shell.is-busy .wave{animation:sweep 3.2s linear infinite}
+  @keyframes sweep{0%{transform:translateY(-70%);opacity:0}12%,80%{opacity:1}100%{transform:translateY(70%);opacity:0}}
+  .loading-card{z-index:1;display:grid;justify-items:center;gap:10px;padding:12px;color:#39296e;text-shadow:0 1px 12px #fff,0 0 6px #fff}
+  .loading-card strong{font-size:14px}
+  .loading-card small{font-size:12px;color:#666188}
+  .spinner{width:43px;height:43px;padding:3px;border-radius:50%;background:conic-gradient(from 20deg,#ece5ff 15%,#bba4ff 48%,#6248d9 86%,#ece5ff);mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));animation:spin .95s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media(max-width:720px){.page-heading{align-items:start;flex-direction:column}.order-grid{grid-template-columns:1fr auto;padding:13px}.order-date,.order-course{display:none}.order-buttons{justify-content:flex-end}.drawer{width:100%}.workspace{grid-template-columns:1fr}.result-area{border-left:0;border-top:1px solid var(--line)}.empty-result{min-height:155px}.orbit{width:57px;height:57px;font-size:23px}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wave{display:none}.spinner{background:#755ee6}}
+</style>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span> 智慧排课</div>
+    <span class="demo-mark">交互动效 Demo</span>
+  </header>
+  <main>
+    <div class="page-heading">
+      <div><h1>我的排课</h1><p>提交分析后，在右侧抽屉查看排课策略或待确认问题。</p></div>
+      <div class="demo-switch"><span>演示结果</span><div class="segments" role="group" aria-label="选择演示结果"><button type="button" data-result="pass" aria-pressed="true">分析通过</button><button type="button" data-result="review" aria-pressed="false">待补充</button></div></div>
+    </div>
+    <section class="order-list" aria-label="排课单列表">
+      <div class="order-grid order-columns"><span>排课单</span><span class="order-course">课程</span><span class="order-date">开课日期</span><span>操作</span></div>
+      <div class="order-grid"><span class="order-title">张同学 · 1V1 排课单</span><span class="order-course">物理、化学</span><span class="order-date">2026-12-01</span><div class="order-buttons"><button type="button" id="openDrawer" class="secondary">查看排课单</button><button type="button" id="openAnalysis" class="primary">提交分析</button></div></div>
+    </section>
+  </main>
+  <dialog class="drawer" id="drawer" aria-labelledby="drawerTitle">
+    <header class="drawer-heading"><button type="button" id="closeDrawer" class="drawer-close" aria-label="关闭抽屉" autofocus>×</button><h2 id="drawerTitle">排课要求智能分析</h2></header>
+    <section class="analysis-shell" id="shell" aria-label="排课分析">
+      <div id="surface">
+        <div class="workspace">
+          <section class="form-area" aria-labelledby="formHeading">
+            <h2 id="formHeading"><span aria-hidden="true"></span>排课单信息</h2>
+            <div class="block scan-block" style="--delay:-460ms">
+              <h3>学生信息</h3>
+              <dl><div><dt>学生姓名</dt><dd>张同学</dd></div><div><dt>在读年级</dt><dd>AS</dd></div></dl>
+            </div>
+            <div class="block scan-block" style="--delay:-130ms">
+              <h3>课程信息</h3>
+              <div class="subjects"><span>物理 · 10 课时</span><span>化学 · 8 课时</span></div>
+            </div>
+            <div class="block scan-block" style="--delay:180ms">
+              <div class="fact-label">排课日期</div><div class="fact-value">2026-12-01 至 2026-12-31</div>
+            </div>
+            <div class="requirement">
+              <label for="requirement">排课时间要求</label>
+              <textarea class="scan-block" style="--delay:460ms" id="requirement">物理优先周三 18:30–20:30，每周 1–2 节。化学周六上午可排，每周 1 节。每节 2 小时，每天最多排 1 节。</textarea>
+            </div>
+          </section>
+          <section class="result-area" aria-labelledby="resultHeading">
+            <h2 id="resultHeading" tabindex="-1"><span aria-hidden="true"></span>智能分析结果</h2>
+            <div id="result">
+              <div class="empty-result"><div class="orbit" aria-hidden="true">✧</div><h3>等待提交分析</h3><p>排课策略或待确认问题将显示在这里。</p></div>
+            </div>
+          </section>
+        </div>
+        <footer class="actions"><button type="button" id="reset" class="secondary">重置演示</button><button type="button" id="submit" class="primary">提交分析</button></footer>
+      </div>
+      <div class="analysis-mask" id="mask" aria-hidden="true">
+        <div class="wave"></div>
+        <div class="loading-card"><span class="spinner"></span><strong>正在分析排课要求</strong><small>正在读取课程和时段信息</small></div>
+      </div>
+    </section>
+    <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
+  </dialog>
+<script>
+  const byId = id => document.getElementById(id);
+  const drawer = byId('drawer'), shell = byId('shell'), surface = byId('surface'), requirement = byId('requirement');
+  const result = byId('result'), submit = byId('submit'), announcement = byId('announcement');
+  const switches = [...document.querySelectorAll('[data-result]')];
+  const initialResult = result.innerHTML;
+  const sampleRequirements = {
+    pass: requirement.defaultValue,
+    review: '物理优先周三 18:30–20:30，每周 1–2 节。化学每月 4 节，周六上午可排。每节 2 小时，每天最多排 1 节。'
+  };
+  let scenario = 'pass';
+  let busy = false;
+  let analysisTimer;
+  const card = (title, detail, order) =>
+    `<article class="result-card" style="--i:${order}"><h3>${title}</h3><p>${detail}</p></article>`;
+  function chooseScenario(value) {
+    if (requirement.value === sampleRequirements[scenario]) requirement.value = sampleRequirements[value];
+    scenario = value;
+    switches.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.result === value)));
+  }
+  switches.forEach(button => button.addEventListener('click', () => chooseScenario(button.dataset.result)));
+  function setBusy(value) {
+    busy = value;
+    shell.classList.toggle('is-busy', value);
+    surface.inert = value;
+    result.setAttribute('aria-busy', String(value));
+    submit.disabled = value;
+  }
+  function showResult() {
+    const passed = scenario === 'pass';
+    result.innerHTML = passed
+      ? '<p class="result-state">✓ 策略分析通过</p>' +
+        card('物理', '共 5 节，每节 2 小时。每周 1–2 节，优先周三 18:30–20:30。', 0) +
+        card('化学', '共 4 节，每节 2 小时。每周 1 节，周六上午可排。', 1) +
+        card('全局规则', '每天最多排 1 节。在 12 月 31 日前完成。', 2)
+      : '<p class="result-state needs-info">需要补充排课要求</p>' +
+        card('请确认化学上课频次', '“每月 4 节”暂时无法明确分到各周。请改为每周或每两周，并注明首尾周是否可排。', 0) +
+        card('请确认周六的具体时段', '请补充开始和结束时间，例如周六 10:30–12:30。', 1);
+    setBusy(false);
+    submit.textContent = passed ? '重新分析' : '补充后重新分析';
+    announcement.textContent = passed ? '策略分析通过，已显示排课策略。' : '分析未通过，请查看待确认问题并补充排课要求。';
+    byId('resultHeading').focus({preventScroll:true});
+    if (window.matchMedia('(max-width: 720px)').matches) byId('resultHeading').scrollIntoView({block:'nearest'});
+  }
+  function startAnalysis() {
+    if (busy) return;
+    if (!requirement.value.trim()) {
+      announcement.textContent = '请填写排课时间要求。';
+      requirement.focus();
+      return;
+    }
+    setBusy(true);
+    announcement.textContent = '正在分析排课要求。';
+    analysisTimer = setTimeout(showResult, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 3400);
+  }
+  byId('openDrawer').addEventListener('click', () => drawer.showModal());
+  byId('openAnalysis').addEventListener('click', () => {
+    drawer.showModal();
+    startAnalysis();
+  });
+  byId('closeDrawer').addEventListener('click', () => drawer.close());
+  drawer.addEventListener('close', () => {
+    clearTimeout(analysisTimer);
+    setBusy(false);
+    announcement.textContent = '';
+  });
+  submit.addEventListener('click', startAnalysis);
+  byId('reset').addEventListener('click', () => {
+    chooseScenario('pass');
+    requirement.value = requirement.defaultValue;
+    result.innerHTML = initialResult;
+    submit.textContent = '提交分析';
+    announcement.textContent = '已重置演示。';
+    submit.focus();
+  });
+</script>
+</body>
+</html>

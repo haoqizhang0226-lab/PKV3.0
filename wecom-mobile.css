@@ -1,0 +1,56 @@
+body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Microsoft YaHei","PingFang SC",sans-serif}
+.wecom-mobile-chat{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+.wecom-mobile-chat-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 14px;background:#fff;border-bottom:1px solid #dce5ee}
+.wecom-mobile-chat-head strong{font-size:17px;color:#182e48}
+.wecom-mobile-chat-head span{font-size:12px;color:#5d718a}
+.wecom-mobile-messages{display:flex;flex-direction:column;gap:16px;min-height:0;overflow:auto;padding:20px 12px}
+.wecom-mobile-messages>time{color:#6d7c90;font-size:11px;text-align:center}
+.wecom-mobile-messages article{display:flex;align-items:flex-start;gap:8px}
+.wecom-mobile-messages article.sent{flex-direction:row-reverse}
+.wecom-mobile-avatar{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:9px;background:#dbe7f7;color:#2d5a90;font-weight:600}
+.wecom-mobile-messages .sent .wecom-mobile-avatar{background:#c7e4e2;color:#1f6766}
+.wecom-mobile-messages p{max-width:79%;margin:0;padding:9px 12px;border-radius:11px;background:#fff;overflow-wrap:anywhere}
+.wecom-mobile-messages .sent p{background:#dcecff}
+.wecom-mobile-chat-tools{padding:9px 12px 3px;border-top:1px solid #dce5ee;background:#f8fafc}
+.wecom-mobile-chat-tools button{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 12px;border:1px solid #c9dbef;border-radius:8px;background:#fff;color:#234d79;font:inherit;cursor:pointer}
+.wecom-mobile-chat-tools button span{color:#2d78c8}
+.wecom-mobile-compose{display:flex;gap:8px;padding:9px 12px max(10px,env(safe-area-inset-bottom));background:#f8fafc}
+.wecom-mobile-compose input,.wecom-mobile-bind input{flex:1;min-width:0;min-height:40px;padding:0 10px;border:1px solid #d6e2ef;border-radius:7px;background:#fff;color:#20354c;font:inherit}
+.wecom-mobile-compose button,.wecom-mobile-bind button{padding:0 11px;border:0;border-radius:7px;background:#287bdb;color:#fff;font:inherit;cursor:pointer}
+.wecom-mobile-sheet{position:fixed;inset:0;margin:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;border:0;background:#edf1f6;color:inherit;overflow:hidden}
+.wecom-mobile-sheet[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.wecom-mobile-sheet::backdrop{background:#21324860}
+.wecom-mobile-sheet>header{position:relative;display:grid;place-items:center;min-height:54px;padding:0 48px;border-bottom:1px solid #dce5ee;background:#fff}
+.wecom-mobile-sheet>header :is(h1,h2){margin:0;font-size:16px}
+.wecom-mobile-sheet>header button{position:absolute;left:8px;width:40px;height:40px;border:0;border-radius:8px;background:transparent;color:#20354c;font-size:26px;cursor:pointer}
+.wecom-mobile-profile-scroll{min-height:0;overflow:auto;padding:10px}
+.wecom-mobile-profile-card{margin:0 0 10px;padding:13px 14px;border:1px solid #e0e7f0;border-radius:8px;background:#fff}
+.wecom-mobile-profile-card h2{margin:0 0 8px;font-size:14px}
+.wecom-mobile-profile-person{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.wecom-mobile-profile-card dl{display:grid;gap:6px;margin:0;font-size:13px}
+.wecom-mobile-profile-card dl>div{display:grid;grid-template-columns:94px minmax(0,1fr);gap:8px}
+.wecom-mobile-profile-card dt{color:#62758d}
+.wecom-mobile-profile-card dd{margin:0;overflow-wrap:anywhere}
+.wecom-mobile-bind,.wecom-mobile-card-heading{display:flex;align-items:center;gap:9px}
+.wecom-mobile-bind{margin:0 0 9px}
+.wecom-mobile-card-heading{justify-content:space-between}
+.wecom-mobile-card-heading h2{margin:0}
+.wecom-mobile-card-heading .side-primary{min-height:34px}
+.wecom-mobile-profile-card .card-empty{min-height:55px;color:#75859a}
+.wecom-mobile-sheet iframe{display:block;width:100%;height:100%;border:0;background:#f6f9fd}
+
+.wecom-consult-embed .educator-only{display:none!important}
+.wecom-consult-mobile .main-area{padding:8px!important}
+.wecom-consult-mobile .smart-consult-drawer-head-actions{gap:5px}
+.wecom-consult-mobile .smart-consult-drawer-head-actions #consultViewTransfer{max-width:164px;padding-inline:6px;font-size:10px}
+.wecom-consult-mobile .smart-consult-drawer-body{padding:10px}
+.wecom-consult-mobile .smart-consult-detail{padding:12px}
+.wecom-consult-mobile .smart-consult-readonly-requirements>div{grid-template-columns:minmax(90px,36%) minmax(0,1fr);gap:7px}
+.wecom-consult-mobile :is(.smart-consult-form-table-scroll,.smart-consult-preplan-table-wrap){max-width:100%;overflow:auto}
+.wecom-consult-mobile .smart-consult-drawer-foot>button{min-width:0;max-width:100%;white-space:normal}
+.wecom-consult-mobile .smart-consult-filters label{flex-wrap:wrap}
+
+.embedded-wecom-renewal :is(.prototype-doc-topbar,.hr-sidebar,.hr-topbar){display:none!important}
+.embedded-wecom-renewal .hr-shell{display:block;min-height:100dvh}
+.embedded-wecom-renewal .hr-content{padding:10px}
+.embedded-wecom-renewal .hr-service-dialog{max-width:calc(100vw - 16px)}
