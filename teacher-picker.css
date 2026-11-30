@@ -1,0 +1,159 @@
+/* Shared teacher-picker layout from the approved demo. */
+body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
+  --blue:#3285ed; --panel:#f3f8fd; --green:#339600; --purple:#5444a8;
+  padding:0; overflow:hidden; background:#fff; color:#333; font-size:14px;
+}
+.teacher-picker :is(h2,h3,p) { margin:0; }
+.teacher-picker button { cursor:pointer; font:inherit; }
+.teacher-picker button:disabled { cursor:default; }
+.teacher-picker .work { height:100%; }
+.teacher-picker .work{min-height:0;display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:16px;padding:20px 16px 24px}
+.teacher-picker .pane{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#dbe4ed transparent}
+.teacher-picker .course{background:var(--panel);border-radius:11px;padding:15px 16px 25px;margin-bottom:22px;scroll-margin-top:0}
+.teacher-picker .course:last-child{margin-bottom:0}
+.teacher-picker .course-head, .teacher-picker .chosen-head{display:flex;align-items:center;gap:10px;min-width:0}
+.teacher-picker .course-head{min-height:49px;flex-wrap:wrap;cursor:pointer}
+.teacher-picker .marked{display:flex;align-items:center;gap:10px;min-width:0;font-size:17px;font-weight:700}
+.teacher-picker .marked:before{content:"";flex:none;width:5px;height:17px;border-radius:8px;background:linear-gradient(#6d35ff,#008bff)}
+.teacher-picker .marked span, .teacher-picker .teacher-name, .teacher-picker .org{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.teacher-picker .course-title-toggle{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left}
+.teacher-picker .course-head .marked{max-width:32%}
+.teacher-picker .marked .course-level-tag{flex:none;border-radius:4px;padding:3px 7px;font-size:11px;font-weight:600;line-height:1.35}
+.teacher-picker .course-level-tag.gold{color:#8a5300;background:#fff1cf}
+.teacher-picker .course-level-tag.star{color:#6631a2;background:#f0e5fc}
+:is(.teacher-picker,.teacher-direct-strategy-review,.educator-analysis-course) .chips, .teacher-picker .course-actions, .teacher-picker .statuses{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+:is(.teacher-picker,.teacher-direct-strategy-review,.educator-analysis-course) .chip{padding:4px 12px;border-radius:5px;font-size:12px;background:#efecfd;color:#5444a8;white-space:nowrap}
+:is(.teacher-picker,.teacher-direct-strategy-review,.educator-analysis-course) .chip.mode{background:#e1effd;color:#4775ad}
+.teacher-picker .course-actions{margin-left:auto;gap:16px}
+.teacher-picker .link{padding:0;border:0;background:none;color:var(--blue);font-weight:600;text-align:left}
+.teacher-picker .chevron{display:inline-block;margin-left:6px;font-size:16px}
+.teacher-picker .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:8px}
+.teacher-picker .card{position:relative;min-width:0;min-height:180px;display:flex;flex-direction:column;background:white;border-radius:11px;box-shadow:0 1px 16px #263d6710}
+.teacher-picker .card:is([data-teacher-card],.empty){height:186px;min-height:186px}
+.teacher-picker-flight{--blue:#3285ed;--green:#339600;position:fixed;z-index:2;pointer-events:none;transform-origin:top left;color:#333;font-size:14px}
+.teacher-picker-flight .card[data-teacher-card]{height:100%;min-height:0;box-shadow:0 12px 25px #263d6730}
+.teacher-picker .card-content{padding:18px 15px 17px;display:flex;flex-direction:column;flex:1;min-width:0;min-height:0}
+.teacher-picker .card-title, .teacher-picker .card-meta, .teacher-picker .card-bottom{display:flex;align-items:center;gap:7px;min-width:0}
+.teacher-picker .card-title{padding-right:25px;margin-bottom:8px}
+.teacher-picker .teacher-name{color:var(--blue);font-weight:bold;text-decoration:underline;font-size:17px}
+.teacher-picker .card-meta{color:#777;justify-content:space-between;gap:12px}
+.teacher-picker .card-meta .link{flex:none;white-space:nowrap}
+.teacher-picker .card-bottom{justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:7px}
+.teacher-picker .corner{position:absolute;right:0;top:0;width:35px;height:35px;border:0;border-radius:0 11px 0 13px;background:#dbe8fa;color:white;font-size:24px;line-height:1}
+.teacher-picker .corner[aria-pressed="true"]{background:linear-gradient(115deg,#6b34fc,#078bfa)}
+.teacher-picker .badge{border:0;background:none;padding:0;font-size:21px;line-height:1}
+.teacher-picker .badge.star{display:grid;place-items:center;border-radius:50%;height:24px;width:24px;background:#4e06ab;color:#fff;font-size:16px}
+.teacher-picker .tag{border:1px solid;border-radius:4px;background:white;padding:5px 8px;font-size:12px}
+.teacher-picker .tag.status-green{color:var(--green);border-color:#a5e378}
+.teacher-picker .tag.status-orange{color:#cd7304;border-color:#f6ca62}
+.teacher-picker .status-dot{display:inline-block;width:7px;height:7px;margin-right:6px;background:#329600}
+.teacher-picker .status-dot.status-orange{background:#e88804}
+.teacher-picker .approval{border:0;border-radius:22px;padding:7px 12px;white-space:nowrap;background:#3285e8;color:#fff}
+.teacher-picker .approval.rejected{background:#fcebec;color:#f64f54}
+.teacher-picker .approval-text{white-space:nowrap;font-weight:600;color:var(--green);font-size:13px}
+.teacher-picker .approval-text.pending{color:#eb7400}
+.teacher-picker .recommend{display:flex;align-items:center;flex:none;height:37px;padding:0 15px;background:linear-gradient(100deg,#fff4e7,#fffdef,white);border-radius:11px 11px 0 0;font-size:14px}
+.teacher-picker .recommend em{font-style:normal;color:#ff9400;margin-right:5px}
+.teacher-picker .recommend b{font-size:18px}
+.teacher-picker .aside-title{margin:0 0 17px}
+.teacher-picker .aside-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 17px}
+.teacher-picker .aside-heading .aside-title{margin:0}
+.teacher-picker .selected-count{padding:4px 10px;border-radius:999px;background:#eee8fc;color:#5a489c;font-size:11px;font-weight:600;white-space:nowrap}
+.teacher-picker .chosen{margin-bottom:22px}
+.teacher-picker .chosen-head{justify-content:space-between;margin-bottom:12px;gap:6px}
+.teacher-picker .right .chosen:first-of-type{padding-top:15px}
+.teacher-picker .right .chosen:first-of-type .chosen-head{min-height:49px;margin-bottom:8px}
+.teacher-picker .left > .course:first-of-type .course-head > .marked,
+.teacher-picker .right .chosen:first-of-type .chosen-head > .marked{align-self:flex-start;margin-top:13px}
+.teacher-picker .chosen-head .link{white-space:nowrap}
+.teacher-picker .add{display:block;width:100%;height:63px;border:0;border-radius:11px;background:linear-gradient(100deg,#edf9fc,#f5f3fe);color:var(--blue);font-size:37px;font-weight:600}
+.teacher-picker .target{margin-top:11px;background:white;border-radius:11px;padding-bottom:14px;box-shadow:0 1px 12px #263d6710}
+.teacher-picker .target header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:linear-gradient(100deg,#efedfd,#fff 22%);border-radius:11px 11px 0 0}
+.teacher-picker .target h3{font-size:16px;margin-right:14px}
+.teacher-picker .target header span{border:1px solid #cee4ff;border-radius:5px;color:#4775ad;padding:3px 9px;font-size:12px}
+.teacher-picker .table-box{margin:13px 14px 0;overflow:auto;border:1px solid #e8e8e8;border-radius:7px}
+.teacher-picker table{border-collapse:collapse;width:100%;min-width:480px;color:#484848}
+.teacher-picker th, .teacher-picker td{text-align:center;padding:14px 10px;border-bottom:1px solid #ebebeb;font-size:13px;white-space:nowrap}
+.teacher-picker th{background:#f8f8f8;color:#151515}
+.teacher-picker tr:last-child td{border-bottom:none}
+.teacher-picker .capacity{color:var(--green)}
+.teacher-picker .short{color:#ef4848}
+.teacher-picker .card.empty{display:grid;grid-template-columns:minmax(54px,31%) minmax(0,1fr);align-items:center;gap:clamp(10px,1.7vw,24px);padding:14px 18px}
+.teacher-picker .empty .illustration{position:relative;width:min(100%,130px);height:94px;justify-self:center;background:radial-gradient(ellipse 50% 24% at 50% 94%,#e6f0fb,transparent);display:grid;justify-items:center;align-items:end;padding-bottom:13px}
+.teacher-picker .empty .illustration:before{content:"";position:absolute;top:17px;width:58%;height:27px;background:linear-gradient(105deg,#eaf3ff,#bdcfe6);clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)}
+.teacher-picker .empty .illustration:after{content:"";position:absolute;top:4px;left:37%;width:6px;height:17px;border-radius:6px;background:linear-gradient(#dbeafa,#b6cbe3);transform:rotate(15deg)}
+.teacher-picker .illustration i{width:19px;height:42px;border-radius:3px;background:linear-gradient(#deebf9,#bdcee4);z-index:1}
+.teacher-picker .illustration i:after{content:"";position:absolute;left:32%;right:32%;bottom:12px;height:6px;border-radius:5px;background:#bdcee4}
+.teacher-picker .empty h3{font-size:16px}
+.teacher-picker .empty p{margin:10px 0;color:#777;line-height:1.6}
+.teacher-picker .aside-heading .aside-title { font-size:19px; font-weight:700; }
+.wizard:has(.teacher-picker) .wizard-header {
+  background:#fff; min-height:68px; padding:12px 20px; gap:10px;
+}
+.wizard:has(.teacher-picker) .wizard-title { gap:0; }
+.wizard:has(.teacher-picker) .wizard-title .wizard-icon { display:none; }
+.wizard:has(.teacher-picker) #wizardTitle { font-size:19px; color:#333; }
+.wizard:has(.teacher-picker) #closeWizard { order:-1; margin:0 8px 0 0; width:34px; height:34px; }
+.wizard:has(.teacher-picker) #viewTeacherRequirements { order:-1; }
+.wizard:has(.teacher-picker) #wizardFooter { min-height:60px; background:#fff; box-shadow:0 -3px 14px #23354e13; }
+.wizard:has(.teacher-picker) #wizardFooter .btn-primary { background:linear-gradient(105deg,#6d37fa,#0789fa); color:#fff; }
+.picker-dialog {
+  width:min(660px,calc(100vw - 24px)); max-height:88dvh; border:0; border-radius:10px;
+  box-shadow:0 14px 55px #182d4b38; padding:0; color:#263344;
+}
+.picker-dialog::backdrop { background:#182d4b55; }
+.picker-dialog.availability-dialog { width:min(900px,calc(100vw - 24px)); }
+.picker-dialog :is(header,footer) { padding:14px 18px; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.picker-dialog header { border-bottom:1px solid #e7edf3; font-size:17px; }
+.picker-dialog header button { background:transparent; border:0; color:#4d6481; font-size:20px; cursor:pointer; }
+.picker-dialog footer { border-top:1px solid #e7edf3; justify-content:flex-end; }
+.picker-dialog footer [data-picker-dialog-close] { order:-1; }
+.picker-dialog-body { padding:16px 18px; line-height:1.65; }
+.picker-dialog-body label { display:grid; gap:6px; }
+.picker-dialog-body textarea { padding:8px; border:1px solid #cbd9eb; border-radius:4px; font:inherit; }
+#teacherPickerTip {
+  position:fixed; inset:auto; margin:0; width:max-content; max-width:min(360px,calc(100vw - 24px));
+  padding:12px 15px; border:0; border-radius:7px; background:#fff; color:#666;
+  box-shadow:0 3px 20px #26385126; line-height:1.65;
+}
+#teacherPickerTip p { margin:0; }
+#teacherPickerTip p+p { margin-top:8px; }
+#teacherPickerTip strong { color:#f45155; }
+#teacherPickerTip .status-dot { display:inline-block; width:7px; height:7px; margin-right:6px; background:#329600; }
+#teacherPickerTip .status-dot.status-orange { background:#e88804; }
+.picker-package-tip { display:inline-block; padding:3px 8px; border-radius:4px; background:#fff3da; color:#9f6802; }
+.picker-tip-link { display:block; margin:8px 0 0 auto; padding:0; border:0; background:none; color:#3285ed; cursor:pointer; }
+.picker-dialog .availability-export-status{margin:8px 0 0;color:#c04b4b;text-align:right}
+.picker-dialog.order-approval-dialog{width:min(820px,calc(100vw - 24px))}
+.order-approval-group+.order-approval-group{margin-top:16px}
+.order-approval-group h3{margin:0 0 7px;color:#263d59;font-size:14px}
+.order-approval-table{overflow-x:auto;border:1px solid #dbe4ef;border-radius:5px}
+.order-approval-table table{width:100%;min-width:485px;border-collapse:collapse;text-align:left;font-size:13px}
+.order-approval-table :is(th,td){padding:8px 12px;border-bottom:1px solid #e8edf4;vertical-align:top}
+.order-approval-table th{white-space:nowrap;background:#f5f8fc;color:#526b88}
+.order-approval-table td:nth-child(3){white-space:pre-wrap;overflow-wrap:anywhere}
+.order-approval-table td:last-child{width:104px;white-space:nowrap}
+.order-approval-table tr:last-child td{border-bottom:0}
+.order-approval-table small{display:block;color:#677c95}
+.order-approval-retry textarea{width:100%;box-sizing:border-box;resize:vertical}
+.picker-dialog footer [data-return-order-approvals]{order:-1}
+@media(max-width:1140px){.teacher-picker .course-head .marked{max-width:52%}}
+@media(max-width:840px){
+  .teacher-picker .work{grid-template-columns:minmax(0,1fr) minmax(225px,.7fr);padding:12px;gap:10px}
+  .teacher-picker .grid{grid-template-columns:1fr}
+  .teacher-picker .course-head .marked{max-width:100%}
+  .teacher-picker .card-content{padding:12px}
+  .teacher-picker .card-title{margin-bottom:6px}
+}
+@media(max-width:570px){
+  body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker{overflow:auto}
+  .teacher-picker .work{display:block;height:auto}
+  .teacher-picker .pane{overflow:visible}
+  .teacher-picker .right{margin-top:18px}
+  body.wecom-mobile-picker .wizard:has(.teacher-picker) .wizard-header{flex-wrap:wrap;row-gap:6px;padding:8px 10px}
+  body.wecom-mobile-picker .wizard .strategy-timezone-pill{max-width:100%;margin-inline:0;font-size:10px}
+  body.wecom-mobile-picker .wizard:has(.teacher-picker) .wizard-header-actions{width:100%;flex-wrap:wrap;justify-content:flex-start;gap:5px}
+  body.wecom-mobile-picker .wizard:has(.teacher-picker) .wizard-header-actions button{padding-inline:6px;font-size:11px}
+  body.wecom-mobile-picker .wizard:has(.teacher-picker) #wizardFooter{padding:8px;gap:5px}
+  body.wecom-mobile-picker .wizard:has(.teacher-picker) #wizardFooter button{padding-inline:7px;font-size:11px}
+}

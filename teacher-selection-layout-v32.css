@@ -1,0 +1,104 @@
+/* V3.2 教务选师布局及全屏居中的辅助弹窗。 */
+body.educator-workspace:not(.consult-preview-mode) #modalBackdrop.flow-drawer-backdrop .wizard[data-step="3"] {
+  width: min(1520px, calc(100vw - 24px));
+}
+
+body.educator-workspace #modalBackdrop.flow-drawer-backdrop .wizard[data-step="3"] .candidate-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.wizard[data-step="3"] .teacher-strategy-review-button {
+  margin-left: auto;
+  flex: none;
+  white-space: nowrap;
+}
+
+.wizard[data-step="3"] .teacher-planning-status {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+}
+
+.wizard[data-step="3"] .teacher-planning-status .loading-card {
+  width: min(420px, 100%);
+  border: 1px solid #dce7f5;
+  box-shadow: 0 8px 24px #26466a15;
+}
+
+.wizard[data-step="3"] .teacher-candidate-group + .teacher-candidate-group {
+  margin-top: 16px;
+  border-top: 1px solid #e5edf6;
+  padding-top: 12px;
+}
+
+.wizard[data-step="3"] .teacher-candidate-group h3 {
+  margin: 0 0 8px;
+  color: #344d6b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.wizard[data-step="3"] .teacher-group-empty {
+  margin: 0;
+  color: #748297;
+  font-size: 12px;
+}
+
+/* 查看要求、查看策略、补充要求和指定老师均相对于整个页面居中。 */
+body.educator-workspace #flowRequirementsOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  padding: 24px;
+}
+
+body.educator-workspace #flowRequirementsOverlay .flow-requirements-dialog:has(.teacher-direct-strategy-review) {
+  width: min(1160px, 100%);
+  max-height: calc(100dvh - 48px);
+}
+
+/* 从查看策略进入编辑时，编辑表单也显示为居中弹窗。 */
+body.educator-workspace:not(.consult-preview-mode) #modalBackdrop.flow-drawer-backdrop.strategy-edit-modal {
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+body.educator-workspace:not(.consult-preview-mode) #modalBackdrop.flow-drawer-backdrop.strategy-edit-modal > .wizard[data-step="2"] {
+  width: min(1300px, 100%);
+  height: min(920px, calc(100dvh - 48px));
+  max-height: calc(100dvh - 48px);
+  border: 1px solid #e5edf6;
+  border-radius: 12px;
+  box-shadow: 0 26px 70px rgba(18, 32, 57, .25);
+  animation: none;
+}
+
+@media (max-width: 1100px) {
+  body.educator-workspace #modalBackdrop.flow-drawer-backdrop .wizard[data-step="3"] .candidate-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  body.educator-workspace:not(.consult-preview-mode) #modalBackdrop.flow-drawer-backdrop .wizard[data-step="3"] {
+    width: 100vw;
+  }
+
+  body.educator-workspace #modalBackdrop.flow-drawer-backdrop .wizard[data-step="3"] .candidate-grid {
+    grid-template-columns: 1fr;
+  }
+
+  body.educator-workspace #flowRequirementsOverlay {
+    padding: 10px;
+  }
+
+  body.educator-workspace:not(.consult-preview-mode) #modalBackdrop.flow-drawer-backdrop.strategy-edit-modal {
+    padding: 10px;
+  }
+
+  body.educator-workspace:not(.consult-preview-mode) #modalBackdrop.flow-drawer-backdrop.strategy-edit-modal > .wizard[data-step="2"] {
+    height: calc(100dvh - 20px);
+    max-height: calc(100dvh - 20px);
+  }
+}
