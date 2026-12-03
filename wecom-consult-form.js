@@ -1,17 +1,18 @@
 (() => {
   const storageKey = 'smart-scheduling-v32-consults';
-  const {courseSystems,divisionForSystem,catalogFor,itemsFor,consultCourseItem,consultProgressField,consultStudentLevels,consultCampuses} = window.prototypeCourseCatalog;
+  const {divisionForSystem,catalogFor,consultCourseItem,consultProgressField,consultStudentLevels,consultCampuses,planPackageHeading} = window.prototypeCourseCatalog;
   const levelPicker = window.teacherLevelPicker;
   const styles = ['风趣幽默','可全英文','热情活泼','严格严肃','循序善诱','疑难专家','生动形象','温柔耐心','雷厉风行','其他'];
-  const customerCatalog = [{name:'张同学',no:'VA100073946'},{name:'陈同学',no:'VA100086215'},{name:'王同学',no:'VA100094332'},{name:'刘同学',no:'VA100092578'}];
+  const customerCatalog = [{name:'张同学',no:'VA100073946'},{name:'陈同学',no:'VA100086215'},{name:'王同学',no:'VA100094332'},
+    {name:'刘同学',no:'VA100092578'},{name:'刘大礼',no:'VA100012345'},{name:'授课反馈产品验收',no:'VA100078710'}];
   const steps = ['基本信息','课程信息','匹配要求','核对提交'];
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const options = (values,value,blank=true) => (blank ? '<option value="">请选择</option>' : '') + values.map(item => `<option value="${safe(item)}"${item===value?' selected':''}>${safe(item)}</option>`).join('');
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
   const write = (key,value) => { try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch { return false; } };
   const blankCourse = () => ({subject:'',board:'',grade:'',module:'/',studentLevel:consultStudentLevels[0],studentResult:'',mode:'线下',campus:'',hours:'0.00'});
-  const blankDraft = (customerName,customerNo='') => ({consultType:'1V1',customerName,customerNo,start:'',requirement:'',attachments:[],teacherStyle:'',teacherGender:'',progress:'',otherRequirement:'',groups:[],step:0});
-  let body,footer,onSubmitted,onSaved,customerName,draft,draftKey,phase='editing',searchResults=null,searchOpen=false,searchQuery='',validation='',mounted=false;
+  const blankDraft = (customerName,customerNo='') => ({consultType:'1V1',customerMode:'registered',customerName,customerNo,start:'',requirement:'',attachments:[],teacherStyle:'',teacherGender:'',progress:'',otherRequirement:'',groups:[],step:0});
+  let body,footer,onSubmitted,onSaved,customerName,draft,draftKey,phase='editing',searchResults=null,searchQuery='',validation='',mounted=false;
   let coursePicker=null;
   let mobile=false,editingCourses=false;
   const persist = () => phase==='editing'&&draft&&draftKey&&write(draftKey,draft);
@@ -21,9 +22,12 @@
   function stepper() { return `<div class="wecom-form-steps" aria-label="填写进度">${steps.map((name,index) => `<span class="${index===draft.step?'active':index<draft.step?'done':''}">${index+1}. ${name}</span>`).join('')}</div>`; }
   function basicMarkup() {
     const types=['1V1','试听','诊断','自组班'];
-    return field('售前咨单类型',`<div class="wecom-type-options" role="radiogroup" aria-label="售前咨单类型">${types.map(type=>`<label><input type="radio" name="wecomConsultType" data-field="consultType" value="${type}"${draft.consultType===type?' checked':''}>${type}</label>`).join('')}</div>`)+
-      field('客户信息',`<div class="wecom-current-customer"><div><strong>${safe(draft.customerName)}</strong>${draft.customerNo?`<small>${safe(draft.customerNo)}</small>`:''}</div><button type="button" data-action="toggle-customer-search" aria-expanded="${searchOpen}">搜索已入库客户</button></div>
-      ${searchOpen?`<div class="wecom-customer-search"><input id="wecomFormCustomer" type="search" aria-label="搜索已入库客户" placeholder="输入姓名或客户编号" value="${safe(searchQuery)}"><button type="button" data-action="search-customer">搜索</button></div><div class="wecom-customer-results">${searchResults===null?'':searchResults.length?searchResults.map(person=>`<button type="button" data-action="choose-customer" data-customer-no="${safe(person.no)}">${safe(person.name)}（${safe(person.no)}）</button>`).join(''):'未找到已入库客户'}</div>`:''}`);
+    return field('方案类型',`<div class="wecom-type-options" role="radiogroup" aria-label="方案类型">${types.map(type=>`<label><input type="radio" name="wecomConsultType" data-field="consultType" value="${type}"${draft.consultType===type?' checked':''}>${type}</label>`).join('')}</div>`)+
+      field('客户姓名',`<div class="consult-customer-controls">
+        <div class="consult-customer-mode" role="group" aria-label="客户入库状态">
+          <button type="button" data-action="customer-mode" data-mode="registered" aria-pressed="${draft.customerMode==='registered'}">已入库</button><button type="button" data-action="customer-mode" data-mode="unregistered" aria-pressed="${draft.customerMode==='unregistered'}">未入库</button>
+        </div>
+        ${draft.customerMode==='registered'?`<div class="wecom-customer-search"><input id="wecomFormCustomer" type="search" aria-label="搜索已入库客户" placeholder="输入姓名或客户编号" value="${safe(searchQuery)}"><button type="button" data-action="search-customer">搜索</button></div><div class="wecom-customer-results">${searchResults===null?'':searchResults.length?searchResults.map(person=>`<button type="button" data-action="choose-customer" data-customer-no="${safe(person.no)}">${safe(person.name)}（${safe(person.no)}）</button>`).join(''):'未找到已入库客户'}</div></div>`:`<input id="wecomFormCustomer" type="text" aria-label="客户姓名" placeholder="请填写未入库客户姓名" value="${safe(draft.customerName)}" maxlength="80" required></div>`}`);
   }
   function courseMarkup(course,group,index) {
     const context = `data-group-id="${safe(group.id)}" data-course-index="${index}"`;
@@ -42,24 +46,26 @@
       `<div class="wecom-hours-field"><span>课时</span>${hours}</div></div></section>`;
   }
   const courseLabel = course => [course.subject,course.board,course.grade,course.mode].filter(value=>value&&value!=='--').join('-');
+  const groupHeading=group=>planPackageHeading(group,draft.consultType);
+  const groupSummary = group => `<dl class="wecom-course-group-summary"><div><dt>课程包</dt><dd data-wecom-package-heading>${safe(groupHeading(group))}</dd></div></dl>`;
   function coursesMarkup() {
-    return draft.groups.map(group => `<section class="wecom-course-group"><dl class="wecom-course-group-summary"><div><dt>课程体系</dt><dd>${safe(group.system)}</dd></div><div><dt>课程项</dt><dd>${safe(group.item)}</dd></div></dl>
+    return draft.groups.map(group => `<section class="wecom-course-group">${groupSummary(group)}
       <div class="wecom-group-levels"><span>教师级别 <em aria-hidden="true">*</em></span>${levelPicker.render(group.teacherLevels,`data-wecom-group-levels="${safe(group.id)}"`,{required:true})}</div>
-      ${group.courses.map((course,index)=>courseMarkup(course,group,index)).join('')}<button type="button" class="wecom-add-course" data-action="add-course" data-group-id="${safe(group.id)}">＋ 添加科目</button><button type="button" class="wecom-remove-group" data-action="remove-group" data-group-id="${safe(group.id)}">删除课程体系/课程项</button></section>`).join('')+'<button type="button" class="wecom-add-group" data-action="add-group">＋ 添加课程体系/课程项</button>';
+      ${group.courses.map((course,index)=>courseMarkup(course,group,index)).join('')}<button type="button" class="wecom-add-course" data-action="add-course" data-group-id="${safe(group.id)}">＋ 添加科目</button><button type="button" class="wecom-remove-group" data-action="remove-group" data-group-id="${safe(group.id)}">移除课程包</button></section>`).join('')+'<button type="button" class="wecom-add-group" data-action="add-group">＋ 添加课程包</button>';
   }
   const allCourses=()=>draft.groups.flatMap(group=>group.courses);
   const totalHours=()=>Number(allCourses().reduce((total,course)=>total+(Number(course.hours)||0),0).toFixed(2));
   function mobileCoursesMarkup(){
-    return draft.groups.map(group=>`<section class="wecom-course-group"><dl class="wecom-course-group-summary"><div><dt>课程体系</dt><dd>${safe(group.system)}</dd></div><div><dt>课程项</dt><dd>${safe(group.item)}</dd></div></dl>
+    return draft.groups.map(group=>`<section class="wecom-course-group">${groupSummary(group)}
       <div class="wecom-group-levels"><span>教师级别 <em aria-hidden="true">*</em></span>${levelPicker.render(group.teacherLevels,`data-wecom-group-levels="${safe(group.id)}"`,{required:true})}</div>
-      <button type="button" class="wecom-add-course" data-action="add-course" data-group-id="${safe(group.id)}">＋ 添加科目</button><button type="button" class="wecom-remove-group" data-action="remove-group" data-group-id="${safe(group.id)}">删除课程体系/课程项</button></section>`).join('')+
-      '<button type="button" class="wecom-add-group" data-action="add-group">＋ 添加课程体系/课程项</button>';
+      <button type="button" class="wecom-add-course" data-action="add-course" data-group-id="${safe(group.id)}">＋ 添加科目</button><button type="button" class="wecom-remove-group" data-action="remove-group" data-group-id="${safe(group.id)}">移除课程包</button></section>`).join('')+
+      '<button type="button" class="wecom-add-group" data-action="add-group">＋ 添加课程包</button>';
   }
   function mobileSelectedMarkup(){
     const courses=allCourses();
     const modes=[...new Set(courses.map(course=>course.mode))].map(mode=>`${mode} ${courses.filter(course=>course.mode===mode).length}`).join(' · ');
     return `<div class="wecom-mobile-course-stats"><span>已选课程 <b>${courses.length} 门</b></span><span>总课时 <b><output data-wecom-total-hours>${totalHours()}</output> 课时</b></span><span>授课模式 <b>${safe(modes||'—')}</b></span></div>`+
-      draft.groups.map(group=>`<section class="wecom-mobile-selected-group"><h3>${safe(group.system)} / ${safe(group.item)} / ${safe(group.teacherLevels.join('&'))}</h3>${group.courses.map((course,index)=>courseMarkup(course,group,index)).join('')}</section>`).join('');
+      draft.groups.map(group=>`<section class="wecom-mobile-selected-group"><h3>${safe(groupHeading(group))}</h3>${group.courses.map((course,index)=>courseMarkup(course,group,index)).join('')}</section>`).join('');
   }
   function mobileMainMarkup(){
     const courses=allCourses();
@@ -69,16 +75,19 @@
       <section class="wecom-mobile-form-card"><h3>售前咨单要求</h3>${matchMarkup()}</section>`;
   }
   function coursePickerMarkup() {
-    const {groupId,system,item,replaceIndex}=coursePicker;
+    const {groupId,system,item,replaceIndex,teacherLevels}=coursePicker;
     const group=draft.groups.find(entry=>entry.system===system&&entry.item===item);
     const existing=new Set((group?.courses||[]).filter((_,index)=>index!==replaceIndex).map(courseLabel));
     const catalog=item?catalogFor(item):[];
     const filters=coursePicker.filters;
     const filterFields=[['subject','科目'],['board','考试局'],['grade','年级'],['mode','授课模式']];
     const courseFilters=mobile&&item?`<div class="wecom-course-grid wecom-mobile-catalog-filters">${filterFields.map(([key,label])=>`<label><span>${label}</span>${select([...new Set(catalog.map(course=>course[key]))].filter(value=>value&&value!=='--'),filters[key],`data-catalog-filter="${key}"`)}</label>`).join('')}</div>`:'';
+    const levels=`<div class="wecom-group-levels"><span>教师级别 <em aria-hidden="true">*</em></span>${levelPicker.render(teacherLevels,'data-wecom-picker-levels',{required:true})}</div>`;
     const selectors=groupId
-      ? `<dl class="wecom-course-group-summary"><div><dt>课程体系</dt><dd>${safe(system)}</dd></div><div><dt>课程项</dt><dd>${safe(item)}</dd></div></dl>`
-      : `<div class="wecom-course-grid"><label><span>课程体系</span>${select(courseSystems,system,'data-catalog-field="system"')}</label><label><span>课程项</span>${select(itemsFor(divisionForSystem(system),system).map(value=>consultCourseItem(system,value)),item,`data-catalog-field="item"${system?'':' disabled'}`)}</label></div>`;
+      ? groupSummary(coursePicker)+levels
+      : `<div class="wecom-course-grid">
+        <div class="wecom-group-levels"><span>课程包</span><button type="button" class="consult-package-field" data-action="choose-package" aria-haspopup="dialog" aria-expanded="false">${safe(window.consultPackagePicker.label(coursePicker)||'请选择课程包')} <span aria-hidden="true">⌄</span></button></div>
+        ${levels}</div>`;
     return `<section class="wecom-course-picker">${mobile?'':`<h3>${replaceIndex===undefined?'添加课程':'更换科目'}</h3>`}${selectors}${courseFilters}
       ${item?`<div class="wecom-catalog-options" aria-label="可选科目">${catalog.map((course,index)=>{
         if(Object.entries(filters).some(([key,value])=>value&&course[key]!==value))return '';
@@ -91,7 +100,7 @@
     const input = (key,type='text',extra='') => `<input type="${type}" data-field="${key}" value="${safe(draft[key])}" ${extra}>`;
     const area = (key,max,placeholder) => `<textarea data-field="${key}" maxlength="${max}" placeholder="${placeholder}">${safe(draft[key])}</textarea>`;
     const required=label=>'<span class="wecom-required" aria-hidden="true">*</span> '+label;
-    return '<div class="wecom-form-grid">'+field('首课日期',input('start','date','aria-label="首课日期"'))+
+    return '<div class="wecom-form-grid">'+field('开课日期',input('start','date','aria-label="开课日期"'))+
       field(required('时间要求'),area('requirement',1000,'请输入学生可上课的日期、时段及频次要求'),'full')+
       field('附件',`<label class="wecom-upload">＋ 上传图片<input type="file" id="wecomConsultAttachments" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden></label><div class="wecom-attachment-list">${draft.attachments.map((item,index)=>`<span>${safe(item.name)}<button type="button" data-action="remove-attachment" data-file-index="${index}" aria-label="移除${safe(item.name)}">×</button></span>`).join('')}</div><small>支持 JPG、PNG、BMP，最多 20 个，每个不超过 20MB</small>`,'full')+
       field(required('老师风格'),`<div class="wecom-form-choice" role="radiogroup" aria-label="老师风格">${styles.map(style=>`<label><input type="radio" name="wecomTeacherStyle" data-field="teacherStyle" value="${safe(style)}"${draft.teacherStyle===style?' checked':''}>${safe(style)}</label>`).join('')}</div>`,'full')+
@@ -100,10 +109,11 @@
       field('其他要求',area('otherRequirement',500,'可补充其他匹配要求'),'full')+'</div>';
   }
   function reviewMarkup() {
-    const courses = draft.groups.flatMap(group => group.courses.map(course => ({
-      ...course,system:group.system,item:group.item,teacherLevels:group.teacherLevels,progress:consultProgressField(group)
-    })));
-    return `<div class="wecom-review"><section><h3>基本信息</h3><p>咨单类型：${readText(draft.consultType)}</p><p>客户信息：${readText(draft.customerName)}${draft.customerNo?`（${safe(draft.customerNo)}）`:''}</p></section><section><h3>课程信息</h3>${courses.map(course=>`<div class="wecom-review-course"><strong>${readText(course.system)} · ${readText(course.item)} · ${readText(course.subject)}</strong><small>${readText(course.board)} / ${readText(course.grade)} / ${readText(course.module)}　${readText(course.mode)}　${readText(course.campus)}　${safe(course.hours)}课时</small><small>${course.progress.label}：${readText(course[course.progress.key])}　教师级别：${safe(course.teacherLevels.join("、"))}</small></div>`).join('')}</section><section><h3>匹配要求</h3><p>首课日期：${readText(draft.start)}</p><p>时间要求：${readText(draft.requirement)}</p><p>附件：${draft.attachments.length?draft.attachments.map(item=>safe(item.name)).join('、'):'—'}</p><p>老师风格：${readText(draft.teacherStyle)}</p><p>老师性别：${readText(draft.teacherGender)}</p><p>目前校内进度/需要听的知识点：${readText(draft.progress)}</p><p>其他要求：${readText(draft.otherRequirement)}</p></section></div>`;
+    const courseGroups=draft.groups.map(group=>{
+      const progress=consultProgressField(group);
+      return `<h4>${safe(groupHeading(group))}</h4>${group.courses.map(course=>`<div class="wecom-review-course"><strong>${readText(course.subject)}</strong><small>${readText(course.board)} / ${readText(course.grade)} / ${readText(course.module)}　${readText(course.mode)}　${readText(course.campus)}　${safe(course.hours)}课时</small><small>${progress.label}：${readText(course[progress.key])}</small></div>`).join('')}`;
+    }).join('');
+    return `<div class="wecom-review"><section><h3>基本信息</h3><p>方案类型：${readText(draft.consultType)}</p><p>客户姓名：${readText(draft.customerName)}${draft.customerNo?`（${safe(draft.customerNo)}）`:''}</p></section><section><h3>课程信息</h3>${courseGroups}</section><section><h3>匹配要求</h3><p>开课日期：${readText(draft.start)}</p><p>时间要求：${readText(draft.requirement)}</p><p>附件：${draft.attachments.length?draft.attachments.map(item=>safe(item.name)).join('、'):'—'}</p><p>老师风格：${readText(draft.teacherStyle)}</p><p>老师性别：${readText(draft.teacherGender)}</p><p>目前校内进度/需要听的知识点：${readText(draft.progress)}</p><p>其他要求：${readText(draft.otherRequirement)}</p></section></div>`;
   }
   function render(resetScroll=false) {
     const previousScroll=body.scrollTop;
@@ -116,7 +126,7 @@
       footer.querySelector('#wecomDrawerCancel').hidden=Boolean(subpage);
       footer.querySelector('#wecomDrawerSave').hidden=Boolean(subpage);
       footer.querySelector('#wecomDrawerSubmit').hidden=Boolean(subpage);
-      footer.querySelector('#wecomDrawerSubmit').textContent='发起智能匹配';
+      footer.querySelector('#wecomDrawerSubmit').textContent='发起售前咨单';
       back.hidden=!subpage;
       back.textContent='返回';
       next.hidden=!subpage||coursePicker?.replaceIndex!==undefined;
@@ -131,20 +141,22 @@
     footer.querySelector('#wecomDrawerNext').hidden = !showControls || draft.step===3 || Boolean(coursePicker);
     footer.querySelector('#wecomDrawerNext').textContent = ['选择课程','填写匹配要求','下一步'][draft.step]||'下一步';
     footer.querySelector('#wecomDrawerSubmit').hidden = !showControls || draft.step!==3;
-    footer.querySelector('#wecomDrawerSubmit').textContent = '发起智能匹配';
+    footer.querySelector('#wecomDrawerSubmit').textContent = '发起售前咨单';
     footer.querySelector('#wecomDrawerCancel').textContent = '取消';
     footer.querySelector('#wecomDrawerCancel').hidden = showControls&&draft.step>0;
     body.scrollTop=resetScroll?0:previousScroll;
   }
   function validateStep(step) {
-    if (step===0) return draft.customerName.trim() ? '' : '请填写客户信息';
+    if (step===0) return draft.customerMode==='registered'
+      ? (draft.customerNo?'':'请从搜索结果选择已入库客户')
+      : (draft.customerName.trim()?'':'请填写客户姓名');
     if (step===1) {
-      if (!draft.groups.length || draft.groups.some(group=>!group.system||!group.item||!group.courses.length)) return '请选择课程体系、课程项，并为每组添加科目';
+      if (!draft.groups.length || draft.groups.some(group=>!group.division||!group.system||!group.item||!group.courses.length)) return '请选择课程包，并为每个课程包添加科目';
       if (draft.groups.some(group=>group.courses.some(course=>!course.subject||!course.board||!course.grade))) return '请补全科目、考试局和年级';
       if (draft.groups.some(group=>group.courses.some(course=>!Number.isFinite(Number(course.hours))||Number(course.hours)<=0||Math.round(Number(course.hours)*4)!==Number(course.hours)*4))) return '课时须为 0.25 的正倍数';
     }
     if (step===2) {
-      if (!draft.start) return '请选择首课日期';
+      if (!draft.start) return '请选择开课日期';
       if (!draft.requirement.trim()) return '请填写时间要求';
       if (!draft.teacherStyle) return '请选择老师风格';
       if (!draft.teacherGender) return '请选择老师性别';
@@ -169,28 +181,40 @@
       body.querySelector(`[data-catalog-filter="${key}"]`)?.focus();
       return;
     }
+    const pickerLevels=target.closest('[data-wecom-picker-levels]');
+    if(pickerLevels&&coursePicker){
+      if(event.type==='change'){
+        coursePicker.teacherLevels=levelPicker.read(pickerLevels);
+        const heading=body.querySelector('[data-wecom-package-heading]');
+        if(heading)heading.textContent=groupHeading(coursePicker);
+      }
+      return;
+    }
     const levelMenu=target.closest('[data-wecom-group-levels]');
     if(levelMenu){
       if(event.type==='change'){
         const group=draft.groups.find(item=>item.id===levelMenu.dataset.wecomGroupLevels);
-        if(group){group.teacherLevels=levelPicker.read(levelMenu);persist();}
+        if(group){
+          group.teacherLevels=levelPicker.read(levelMenu);
+          levelMenu.closest('.wecom-course-group').querySelector('[data-wecom-package-heading]').textContent=groupHeading(group);
+          persist();
+        }
       }
       return;
     }
-    if(coursePicker&&target.dataset.catalogField){
-      coursePicker[target.dataset.catalogField]=target.value;
-      if(target.dataset.catalogField==='system')coursePicker.item='';
-      coursePicker.picked.clear();
-      coursePicker.filters={};
-      render();
-      body.querySelector(`[data-catalog-field="${target.dataset.catalogField}"]`)?.focus();
-      return;
-    }
     if(target.id==='wecomFormCustomer'){
+      if(draft.customerMode==='unregistered'){
+        draft.customerName=target.value;
+        persist();
+        return;
+      }
       searchQuery=target.value;
+      draft.customerName='';
+      draft.customerNo='';
       searchResults=null;
       const results=body.querySelector('.wecom-customer-results');
       if(results)results.innerHTML='';
+      persist();
       return;
     }
     if (target.type==='file'&&target.id==='wecomConsultAttachments') {
@@ -228,6 +252,9 @@
       }
     }
     draft[target.dataset.field]=target.value;
+    if(target.dataset.field==='consultType'){
+      body.querySelectorAll('[data-wecom-package-heading]').forEach((heading,index)=>{heading.textContent=groupHeading(draft.groups[index]);});
+    }
     persist();
   }
   function updateTotalHours(){
@@ -249,22 +276,40 @@
     if(button.disabled)return;
     const action=button.dataset.action;
     const group=draft.groups.find(item=>item.id===button.dataset.groupId);
-    if(action==='toggle-customer-search'){
-      searchOpen=!searchOpen;searchQuery='';searchResults=null;render();
-      (searchOpen?body.querySelector('#wecomFormCustomer'):body.querySelector('[data-action="toggle-customer-search"]'))?.focus();
+    if(action==='customer-mode'){
+      if(draft.customerMode===button.dataset.mode)return;
+      draft.customerMode=button.dataset.mode;
+      draft.customerName='';
+      draft.customerNo='';
+      searchQuery='';searchResults=null;validation='';persist();render();
+      body.querySelector('#wecomFormCustomer')?.focus();
       return;
     }
     if(action==='search-customer'){searchCustomers();return;}
     if(action==='choose-customer'){
       const person=searchResults?.find(item=>item.no===button.dataset.customerNo);
-      if(person){draft.customerName=person.name;draft.customerNo=person.no;searchOpen=false;searchResults=null;persist();render();body.querySelector('[data-action="toggle-customer-search"]')?.focus();}
+      if(person){draft.customerName=person.name;draft.customerNo=person.no;searchQuery=`${person.name}（${person.no}）`;searchResults=null;validation='';persist();render();body.querySelector('#wecomFormCustomer')?.focus();}
       return;
     }
     if(action==='edit-selected'){editingCourses=true;validation='';render(true);return;}
     if(action==='add-group'||group&&(action==='add-course'||action==='change-course')){
-      coursePicker={groupId:group?.id,system:group?.system||'',item:group?.item||'',
+      coursePicker={groupId:group?.id,division:group?.division||'',system:group?.system||'',item:group?.item||'',
+        teacherLevels:[...(group?.teacherLevels||['普通'])],
         replaceIndex:action==='change-course'?Number(button.dataset.courseIndex):undefined,picked:new Set(),filters:{}};
-      validation='';render(true);body.querySelector('[data-catalog-field], [data-action="pick-catalog-course"]:not(:disabled)')?.focus();return;
+      validation='';render(true);body.querySelector('[data-action="choose-package"], [data-action="pick-catalog-course"]:not(:disabled)')?.focus();return;
+    }
+    if(action==='choose-package'){
+      window.consultPackagePicker.open(button,coursePicker,selection=>{
+        if(window.consultPackagePicker.label(selection)===window.consultPackagePicker.label(coursePicker))return;
+        Object.assign(coursePicker,selection);
+        coursePicker.picked.clear();
+        coursePicker.filters={};
+        const existing=draft.groups.find(group=>group.system===selection.system&&group.item===selection.item);
+        if(existing)coursePicker.teacherLevels=[...existing.teacherLevels];
+        render();
+        body.querySelector('[data-action="choose-package"]')?.focus();
+      });
+      return;
     }
     if(action==='pick-catalog-course'&&coursePicker?.item){
       addPickedCourses([Number(button.dataset.catalogIndex)]);
@@ -283,15 +328,16 @@
     if(action==='remove-attachment'){draft.attachments.splice(Number(button.dataset.fileIndex),1);persist();render();}
   }
   function addPickedCourses(indices){
-    const {system,item,replaceIndex}=coursePicker;
+    const {division,system,item,replaceIndex,teacherLevels}=coursePicker;
     const catalog=catalogFor(item);
     const choices=indices.map(index=>catalog[index]).filter(Boolean);
     if(!choices.length)return;
     let group=draft.groups.find(entry=>entry.system===system&&entry.item===item);
     if(!group){
-      group={id:'g'+Date.now(),system,item,teacherLevels:['普通'],courses:[]};
+      group={id:'g'+Date.now(),division,system,item,courses:[]};
       draft.groups.push(group);
     }
+    group.teacherLevels=[...teacherLevels];
     const firstIndex=replaceIndex??group.courses.length;
     for(const picked of choices){
       if(group.courses.some((course,index)=>index!==replaceIndex&&courseLabel(course)===courseLabel(picked)))continue;
@@ -327,7 +373,7 @@
     const courses=draft.groups.flatMap(group=>group.courses.map(course=>{
       const progress=consultProgressField(group);
       return {
-        groupId:group.id,division:divisionForSystem(group.system),system:group.system,item:group.item,
+        groupId:group.id,division:group.division,system:group.system,item:group.item,
         teacherLevels:[...group.teacherLevels],classType:'1v1',subject:course.subject,board:course.board,
         grade:course.grade,module:course.module||'/',mode:course.mode,historicalTeacher:'无',
         currentTeacher:'',teacherDiscussed:'',studentLevel:'',studentResult:'',
@@ -358,23 +404,26 @@
     draftKey='wecom-consult-draft:'+customerName;
     const saved=read(draftKey);
     const customerNo=registeredCustomers().find(person=>person.name===customerName)?.no||'';
-    draft={...blankDraft(customerName,customerNo),...(saved&&typeof saved==='object'?saved:{})};
-    if(draft.customerName===customerName&&!draft.customerNo)draft.customerNo=customerNo;
+    draft={...blankDraft(customerNo?customerName:'',customerNo),...(saved&&typeof saved==='object'?saved:{})};
+    if(saved&&!saved.customerMode&&saved.customerName&&!draft.customerNo&&saved.customerName!==customerName)draft.customerMode='unregistered';
+    if(draft.customerMode==='registered'&&draft.customerName===customerName&&!draft.customerNo)draft.customerNo=customerNo;
+    if(draft.customerMode==='unregistered')draft.customerNo='';
     draft.groups=Array.isArray(draft.groups)?draft.groups.filter(group=>group.system&&group.item&&group.courses?.length):[];
     for(const group of draft.groups){
+      group.division ||= divisionForSystem(group.system);
       group.item=consultCourseItem(group.system,group.item);
       group.teacherLevels=levelPicker.requiredLevels(group.teacherLevels);
     }
     if(!Array.isArray(draft.attachments))draft.attachments=[];
     draft.step=0;
     coursePicker=null;
-    phase='editing';searchResults=null;searchOpen=false;searchQuery='';validation='';
+    phase='editing';searchResults=null;searchQuery=draft.customerNo?`${draft.customerName}（${draft.customerNo}）`:'';validation='';
     if(!mounted){
       body.addEventListener('input',event=>{if(event.target.type!=='file')updateField(event);});
       body.addEventListener('change',event=>updateField(event));
       body.addEventListener('click',onBodyClick);
       body.addEventListener('keydown',event=>{
-        if(event.target.id==='wecomFormCustomer'&&event.key==='Enter'){event.preventDefault();searchCustomers();}
+        if(event.target.id==='wecomFormCustomer'&&event.key==='Enter'&&draft.customerMode==='registered'){event.preventDefault();searchCustomers();}
       });
       footer.querySelector('#wecomDrawerPrevious').addEventListener('click',previous);
       footer.querySelector('#wecomDrawerNext').addEventListener('click',next);

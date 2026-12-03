@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>选择授课老师 · Demo</title>
-<link rel="stylesheet" href="教务端/end-mode-demo.css">
+<link rel="stylesheet" href="edu-end-mode-demo.css?rev=a11693595d6a">
 <style>
 :root{font-family:"Microsoft YaHei",Arial,sans-serif;color:#333;background:#fff;font-size:14px;--blue:#3285ed;--panel:#f3f8fd;--green:#339600;--purple:#5444a8}
 *{box-sizing:border-box}
@@ -18,8 +18,6 @@ button:focus-visible{outline:2px solid #176cde;outline-offset:3px}
 .x{width:34px;height:34px;border:0;border-radius:3px;background:var(--blue);color:white;font-size:29px;font-weight:300;line-height:1}
 h1,h2,h3,p{margin:0}
 h1,.aside-title{font-size:19px;font-weight:700;letter-spacing:.04em}
-.zone{margin-inline-start:20px;padding:7px 15px;border-radius:24px;background:linear-gradient(100deg,#efe5ff,#e2f8fc);white-space:nowrap}
-.zone b{color:#3159fa;margin-right:5px}
 .top-actions{display:flex;gap:9px;margin-left:auto;flex-wrap:wrap}
 .outline,.primary{min-height:32px;border-radius:4px;padding:5px 12px;border:1px solid #d2d7df;background:white;color:#666}
 .top-actions .outline{border-color:#c6d9f7;background:#f4f8fd;color:#386cba}
@@ -29,11 +27,11 @@ h1,.aside-title{font-size:19px;font-weight:700;letter-spacing:.04em}
 .course{background:var(--panel);border-radius:11px;padding:15px 16px 25px;margin-bottom:22px;scroll-margin-top:0}
 .course:last-child{margin-bottom:0}
 .course-head,.chosen-head{display:flex;align-items:center;gap:10px;min-width:0}
-.course-head{min-height:49px;flex-wrap:wrap;cursor:pointer}
+.course-head{min-height:49px;flex-wrap:wrap}
 .marked{display:flex;align-items:center;gap:10px;min-width:0;font-size:17px;font-weight:700}
 .marked:before{content:"";flex:none;width:5px;height:17px;border-radius:8px;background:linear-gradient(#6d35ff,#008bff)}
 .marked span,.teacher-name,.org{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.course-title-toggle{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left}
+.course-title{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left}
 .course-head .marked{max-width:32%}
 .marked .course-level-tag{flex:none;padding:3px 7px;border-radius:4px;font-size:11px;font-weight:600;line-height:1.35}
 .course-level-tag.gold{color:#8a5300;background:#fff1cf}
@@ -82,11 +80,6 @@ h1,.aside-title{font-size:19px;font-weight:700;letter-spacing:.04em}
 .right .chosen:first-of-type .chosen-head > .marked{align-self:flex-start;margin-top:13px}
 .chosen-head .link{white-space:nowrap}
 .add{display:block;width:100%;height:63px;border:0;border-radius:11px;background:linear-gradient(100deg,#edf9fc,#f5f3fe);color:var(--blue);font-size:37px;font-weight:600}
-.target{margin-top:11px;background:white;border-radius:11px;padding-bottom:14px;box-shadow:0 1px 12px #263d6710}
-.target header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;background:linear-gradient(100deg,#efedfd,#fff 22%);border-radius:11px 11px 0 0}
-.target h3{font-size:16px;margin-right:14px}
-.target header span{border:1px solid #cee4ff;border-radius:5px;color:#4775ad;padding:3px 9px;font-size:12px}
-.table-box{margin:13px 14px 0;overflow:auto;border:1px solid #e8e8e8;border-radius:7px}
 table{border-collapse:collapse;width:100%;min-width:480px;color:#484848}
 th,td{text-align:center;padding:14px 10px;border-bottom:1px solid #ebebeb;font-size:13px;white-space:nowrap}
 th{background:#f8f8f8;color:#151515}
@@ -135,15 +128,15 @@ dialog footer{justify-content:flex-end;border-bottom:0;border-top:1px solid #e7e
 .float .link{display:block;margin:8px 0 0 auto}
 .launcher{margin:24px}
 @media(max-width:1140px){.course-head .marked{max-width:52%}.card-meta{align-items:flex-start}}
-@media(max-width:840px){.top{flex-wrap:wrap}.zone{margin:0}.work{grid-template-columns:minmax(0,1fr) minmax(225px,.7fr);padding:12px;gap:10px}.grid{grid-template-columns:1fr}.course-head .marked{max-width:100%}.card-content{padding:12px}.card-title{margin-bottom:6px}}
+@media(max-width:840px){.top{flex-wrap:wrap}.work{grid-template-columns:minmax(0,1fr) minmax(225px,.7fr);padding:12px;gap:10px}.grid{grid-template-columns:1fr}.course-head .marked{max-width:100%}.card-content{padding:12px}.card-title{margin-bottom:6px}}
 @media(max-width:620px){.shell{height:auto;min-height:100dvh}.top,.foot{position:sticky}.top{top:0}.foot{bottom:0}.work{display:flex;flex-direction:column}.right{order:-1}.pane{overflow:visible}.top-actions{margin-left:0}.card{min-height:145px}}
+.empty-actions{display:flex;flex-wrap:wrap;gap:6px 13px}
 </style>
 <body>
 <button class="primary launcher" data-action="open" hidden>打开选师 Demo</button>
 <main class="shell">
   <header class="top">
     <button class="x" data-action="close" aria-label="关闭">×</button><h1>选择授课老师</h1>
-    <span class="zone"><b>◉</b>上课时区： 中国 北京（Asia/Shanghai）</span>
     <div class="top-actions"><button class="outline" data-action="requirements">查看老师要求</button><button class="outline" data-action="strategy">查看排课策略</button><button class="outline" data-action="request">查看排课要求</button></div>
   </header>
   <div class="work"><div class="pane left" aria-label="候选老师"></div><aside class="pane right" aria-labelledby="selected-heading"><header class="aside-heading"><h2 class="aside-title" id="selected-heading">已选授课老师</h2><span class="selected-count" role="status"></span></header><div class="chosen-list"></div></aside></div>
@@ -185,6 +178,8 @@ const $=selector=>document.querySelector(selector);
 const scenario=new URLSearchParams(location.search).get('scenario')||'consult';
 const requiresApprovalBeforePlan=!['educator','homeroom'].includes(scenario);
 const escape=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const defaultScheduleRequest='按各课程周期排课，工作日晚间优先，排完全部课时结束。';
+let scheduleRequest=defaultScheduleRequest;
 const org='唯寻上海–英联邦浦西中心–班课教学部–教学组';
 const activeComb=()=>Object.keys(state.selected).length?snapshot.find(combo=>Object.entries(state.selected).every(([course,teacher])=>combo[course][0]===teacher)):null;
 const name=id=>profiles[id][0]+'('+profiles[id][1]+')';
@@ -194,7 +189,7 @@ function courseLevelTag(course){
 }
 function newState(){
   const selected={listening:'l1'};
-  return {selected,expanded:new Set(courses.filter(course=>!selected[course.id]).map(course=>course.id)),targets:new Set(),
+  return {selected,expanded:new Set(courses.filter(course=>!selected[course.id]).map(course=>course.id)),
     filters:{style:'循序善诱',gender:'女老师',level:'金牌'},approvals:Object.fromEntries(Object.entries(profiles).map(([id,p])=>[id,p[5]||''])),approvalReasons:{}};
 }
 let state=newState();
@@ -221,37 +216,17 @@ function card(course,id,{right=false,coverage}={}){
     <div class="card-meta"><span class="org" title="${org}">${org}</span><button class="link" data-action="availability" data-course="${course.id}" data-teacher="${id}">可排时段 <span class="chevron">›</span></button></div>
     <div class="card-bottom"><div class="statuses">${info}</div>${approvalMarkup}</div></div></article>`;
 }
-const targetExamples=[
-  {frequency:'每周 1–2 节',time:'优先 周一 18:30—20:30',weekCap:2,dayCap:1,rows:[
-    ['2026.09.01—2026.09.06',0,0,0,0],['2026.09.07—2026.09.13',3,1,2,2],['2026.09.14—2026.09.20',7,1,2,3],
-    ['2026.09.21—2026.09.27',7,1,2,1],['2026.09.28—2026.09.30',3,1,2,0]
-  ]},
-  {total:5,time:'常规 空闲时段可排',weekCap:3,dayCap:1,rows:[
-    ['2026.10.05—2026.10.11',4,3,3,3],['2026.10.12—2026.10.18',3,2,2,2]
-  ]}
-];
-const lessonRange=(min,max)=>min===max?`${min} 节`:`${min} — ${max} 节`;
-function targets({frequency,total,time,weekCap,dayCap,rows},index){
-  const tags=[frequency?`排课频次 ${frequency}`:`总课节数 ${total}节`,time,`课程周上限 ${weekCap}节`,`课程日上限 ${dayCap}节`];
-  return `<section class="target"><header><h3>学生排课目标 ${index+1}</h3>${tags.map(tag=>`<span>${escape(tag)}</span>`).join('')}</header>
-  <div class="table-box"><table><thead><tr>${['排课日期','有效排课天数','学生排课要求','学生可排课节数','学生排课目标'].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
-  <tbody>${rows.map(([date,days,min,max,capacity])=>`<tr><td>${date}</td><td>${days}天</td><td>${lessonRange(min,max)}</td><td class="${capacity<min?'short':'capacity'}">${capacity} 节</td><td>${lessonRange(Math.min(min,capacity),Math.min(max,capacity))}</td></tr>`).join('')}</tbody></table></div></section>`;
-}
 function candidateNotice(course,count){
   if(count>=4)return '';
-  const title=count===0?'当前要求下，暂无可用老师':'当前要求下，可用老师较少';
-  const extra=state.filters.style?(course.relaxedTeachers?.length||0):0;
-  const detail=`放宽授课风格要求后，新增${extra}位可用老师`;
-  const action=`<button class="link" data-action="${extra?'relax':'edit-req'}" data-course="${course.id}">放宽要求并推荐老师 <span class="chevron" aria-hidden="true">›</span></button>`;
-  return `<article class="card empty"><div class="illustration" aria-hidden="true"><i></i></div><div><h3>${title}</h3><p>${detail}</p>${action}</div></article>`;
+  return `<article class="card empty"><div class="illustration" aria-hidden="true"><i></i></div><div><h3>${count?'当前可用老师较少':'当前暂无可用老师'}</h3>
+    <p>可修改老师要求、排课要求后，重新匹配</p><div class="empty-actions"><button class="link" data-action="edit-req">修改老师要求</button><button class="link" data-action="edit-request">修改排课要求</button></div></div></article>`;
 }
 function leftCourse(course){
-  const open=state.expanded.has(course.id), target=state.targets.has(course.id), candidates=pool(course);
+  const open=state.expanded.has(course.id), candidates=pool(course);
   const modeLabel=['线下','OMO'].includes(course.mode)&&course.campus?`${course.mode} ${course.campus}`:course.mode;
-  return `<section class="course" id="course-${course.id}"><header class="course-head" data-course-heading="${course.id}"><h2 class="marked"><button type="button" class="course-title-toggle" data-action="expand" data-course="${course.id}" aria-expanded="${open}" title="${escape(course.long||course.name)}">${escape(course.long||course.name)}</button>${courseLevelTag(course)}</h2>
+  return `<section class="course" id="course-${course.id}"><header class="course-head"><h2 class="marked"><span class="course-title">${escape(course.long||course.name)}</span>${courseLevelTag(course)}</h2>
     <div class="chips"><span class="chip mode">${escape(modeLabel)}</span><span class="chip">${course.hours}课时/${course.total}节</span><span class="chip">2课时/节</span><span class="chip">1.5课时/节</span></div>
-    <div class="course-actions"><button class="link" data-action="target" data-course="${course.id}" aria-expanded="${target}">查看排课目标 <span class="chevron" aria-hidden="true">${target?'⌃':'⌄'}</span></button></div></header>
-    ${target?targetExamples.map(targets).join(''):''}
+    <div class="course-actions"><button class="link" data-action="expand" data-course="${course.id}" aria-expanded="${open}">${open?'收起教师':'展开教师'} <span class="chevron" aria-hidden="true">${open?'⌃':'⌄'}</span></button></div></header>
     ${open?`<div class="grid">${candidates.map(id=>card(course,id)).join('')}${candidateNotice(course,candidates.length)}</div>`:''}</section>`;
 }
 function render(){
@@ -274,7 +249,6 @@ function canGeneratePlan(){
     courses.every(course=>state.selected[course.id]||pool(course).length===0);
 }
 function jump(course){
-  state.expanded.add(course);
   render();
   $('#course-'+course).scrollIntoView({block:'start',behavior:'smooth'});
 }
@@ -403,21 +377,16 @@ function generatePlan({confirmedPartial=false}={}){
 document.addEventListener('click',event=>{
   const button=event.target.closest('button[data-action]');
   if(!event.target.closest('.float')&&button!==floatingAnchor)hideFloat();
-  if(!button){
-    const heading=event.target.closest('[data-course-heading]');
-    if(heading)toggleCoursePanel(state.expanded,heading.dataset.courseHeading);
-    return;
-  }
+  if(!button)return;
   const {action,course,teacher}=button.dataset;
   switch(action){
     case 'close':$('.shell').hidden=true;$('.launcher').hidden=false;break;
     case 'open':state=newState();render();$('.launcher').hidden=true;$('.shell').hidden=false;break;
     case 'dismiss':$('dialog').close();break;
     case 'jump':jump(course);break;
-    case 'target':case 'expand':{
-      const focusClass=button.matches('.course-title-toggle')?'.course-title-toggle':'.course-actions button';
-      toggleCoursePanel(action==='target'?state.targets:state.expanded,course);
-      $(`#course-${course} ${focusClass}[data-action="${action}"]`).focus({preventScroll:true});
+    case 'expand':{
+      toggleCoursePanel(state.expanded,course);
+      $(`#course-${course} .course-actions button`).focus({preventScroll:true});
       break;
     }
     case 'select':{
@@ -428,7 +397,6 @@ document.addEventListener('click',event=>{
       }
       state.selected[course]=teacher;
       state.expanded.delete(course);
-      state.targets.delete(course);
       const next=courses.find(item=>!state.selected[item.id]);
       if(next)jump(next.id);
       else render();
@@ -446,7 +414,7 @@ document.addEventListener('click',event=>{
       }
       $('dialog').close();render();break;
     case 'strategy':dialog('查看排课策略','<section><h3>全局排课策略</h3><p>多科目联合试排，同一时段只安排一节课。</p></section>'+courses.map(course=>`<section><h3>${course.name}</h3><p>按周期匹配学生可排时段，优先保留固定时段。</p></section>`).join(''));break;
-    case 'request':dialog('查看排课要求','<section><h3>排课要求</h3><p>按各课程周期排课，工作日晚间优先，排完全部课时结束。</p></section><section><h3>附件</h3><p>--</p></section>');break;
+    case 'request':dialog('查看排课要求','<section><h3>排课要求</h3><p>'+escape(scheduleRequest)+'</p></section><section><h3>附件</h3><p>--</p></section>');break;
     case 'profile':profileView={teacher,year:2026,showTags:false};showTeacherProfile();break;
     case 'profile-year':profileView.year+=Number(button.dataset.step);showTeacherProfile();break;
     case 'profile-tags':profileView.showTags=!profileView.showTags;showTeacherProfile();break;
@@ -468,7 +436,13 @@ document.addEventListener('click',event=>{
       break;
     }
     case 'approve':hideFloat();submitApproval(teacher);break;
-    case 'relax':state.filters.style='';jump(course);break;
+    case 'edit-request':dialog('修改排课要求','<label>补充排课要求<textarea id="demoScheduleRequest" rows="4">'+escape(scheduleRequest)+'</textarea></label>',
+      '<button class="outline" data-action="dismiss">取消</button><button class="primary" data-action="save-request">确认修改并重新匹配</button>');break;
+    case 'save-request':{
+      const input=$('#demoScheduleRequest');
+      if(!input.value.trim()){input.focus();break;}
+      scheduleRequest=input.value.trim();$('dialog').close();render();break;
+    }
     case 'generate':generatePlan();break;
     case 'confirm-partial-plan':generatePlan({confirmedPartial:true});break;
     case 'transfer':dialog('转教务','<label>补充咨单要求<textarea rows="4" placeholder="请输入补充要求" required></textarea></label>','<button class="outline" data-action="dismiss">取消</button><button class="primary" data-action="confirm-transfer">确认转教务</button>');break;

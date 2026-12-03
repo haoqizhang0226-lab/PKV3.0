@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>企微侧边栏｜智慧排课原型</title>
-  <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs">
-  <link rel="stylesheet" href="wecom-sidebar.css?v=ai-draft-resume">
-  <link rel="stylesheet" href="scheduling-drawers.css?v=order-requirements-status"><link rel="stylesheet" href="wecom-consult-form.css?v=ai-draft-resume">
-  <link rel="stylesheet" href="analysis-motion.css?v=20261126">
+  <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs&amp;rev=99994f06251f">
+  <link rel="stylesheet" href="wecom-sidebar.css?v=ai-draft-resume&amp;rev=196d9189374a">
+  <link rel="stylesheet" href="scheduling-drawers.css?v=order-requirements-status&amp;rev=e925ab1c49db"><link rel="stylesheet" href="wecom-consult-form.css?v=division-selection&amp;rev=84e574f5f391"><link rel="stylesheet" href="consult-package-picker.css?v=package-columns&amp;rev=8a93760c58b1">
+  <link rel="stylesheet" href="analysis-motion.css?v=20261126&amp;rev=907768c50ded">
 </head>
 <body class="prototype-doc-page wecom-page">
-  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="教务端/index.html">教务工作台</a><a href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a class="active" aria-current="page" href="wecom-sidebar.html">企微侧边栏</a><a href="business-flow.html">业务流程</a><a href="scheduling-algorithm.html">排课算法</a></nav></header>
+  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator.html">教务工作台</a><a href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a class="active" aria-current="page" href="wecom-sidebar.html">企微侧边栏</a><a href="business-flow.html">业务流程</a><a href="scheduling-algorithm.html">排课算法</a></nav></header>
   <main class="wecom-previews" aria-label="企微售前咨单双端预览">
     <section class="wecom-preview-pc" aria-labelledby="wecomPcTitle">
       <header class="wecom-preview-heading"><h1 id="wecomPcTitle">PC 端</h1><span>企微侧边栏</span></header>
@@ -23,7 +23,7 @@
       <section class="customer-card tags-card"><header><strong>个人标签</strong><button type="button" id="addPersonalTag" class="side-primary">新增</button></header><div id="personalTagContent" class="card-empty"><span class="empty-icon">▱</span><span>客户未添加个人标签~</span></div></section>
       <section class="customer-card consult-card"><header><strong>售前咨单</strong><button type="button" id="addConsult" class="side-primary">新增</button></header><div id="consultContent" class="card-empty"><span class="empty-icon">▤</span><span>暂无售前咨单</span></div></section>
       <section class="customer-card"><header><strong>续排方案</strong><button type="button" id="wecomRenewalOpen" class="side-primary">查看方案</button></header></section>
-    </div><div id="wecomDrawerLayer" class="wecom-drawer-layer" aria-hidden="true"><div class="wecom-drawer-shade" data-drawer-close></div><section id="wecomBottomDrawer" class="wecom-bottom-drawer" role="dialog" aria-modal="true" aria-label="新增" tabindex="-1"><h2 id="wecomDrawerTitle" hidden></h2><div id="wecomDrawerBody" class="wecom-drawer-body"></div><footer id="wecomDrawerFooter"><button type="button" id="wecomDrawerCancel">取消</button><button type="button" id="wecomDrawerPrevious" hidden>上一步</button><button type="button" id="wecomDrawerNext" hidden>下一步</button><button type="button" id="wecomDrawerSubmit" hidden>提交咨单</button></footer></section></div></aside>
+    </div><div id="wecomDrawerLayer" class="wecom-drawer-layer" aria-hidden="true"><div class="wecom-drawer-shade" data-drawer-close></div><section id="wecomBottomDrawer" class="wecom-bottom-drawer" role="dialog" aria-modal="true" aria-label="新增" tabindex="-1"><h2 id="wecomDrawerTitle" hidden></h2><div id="wecomDrawerBody" class="wecom-drawer-body"></div><footer id="wecomDrawerFooter"><button type="button" id="wecomDrawerCancel">取消</button><button type="button" id="wecomDrawerPrevious" hidden>上一步</button><button type="button" id="wecomDrawerNext" hidden>下一步</button><button type="button" id="wecomDrawerSubmit" hidden>发起售前咨单</button></footer></section></div></aside>
       </div>
       <dialog class="wecom-pc-consult-dialog" id="wecomPcConsultDialog" aria-labelledby="wecomPcConsultTitle">
         <header><h2 id="wecomPcConsultTitle">售前咨单</h2><button type="button" id="wecomPcConsultClose" aria-label="关闭查看售前咨单">×</button></header>
@@ -35,10 +35,11 @@
       <div class="wecom-phone"><iframe src="wecom-mobile.html?v=ai-draft-resume" title="企微手机端会话及客户概况"></iframe></div>
     </section>
   </main>
-  <script src="analysis-motion.js?v=20261126"></script>
-  <script src="course-catalog.js?v=wecom-consult-course-fields"></script>
-  <script src="teacher-level-picker.js?v=2"></script><script src="wecom-consult-form.js?v=ai-draft-resume"></script>
-  <script src="wecom-consult-entry.js?v=ai-draft-resume"></script>
-  <script src="wecom-sidebar.js?v=ai-draft-resume"></script>
+  <script src="analysis-motion.js?v=20261126&amp;rev=bf6e8f6d298c"></script>
+  <script src="course-catalog.js?v=package-columns&amp;rev=a0341065fc2f"></script>
+  <script src="consult-package-picker.js?v=package-columns&amp;rev=36c2470e6461"></script>
+  <script src="teacher-level-picker.js?v=2&amp;rev=dfa0c7389431"></script><script src="wecom-consult-form.js?v=package-heading&amp;rev=3ad97fba0622"></script>
+  <script src="wecom-consult-entry.js?v=plan-fields&amp;rev=dee8bb0065f3"></script>
+  <script src="wecom-sidebar.js?v=ai-draft-resume&amp;rev=16eebf0599ee"></script>
 </body>
 </html>

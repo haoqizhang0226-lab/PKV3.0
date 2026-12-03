@@ -37,7 +37,7 @@
 .wecom-add-course:disabled{border-color:#d6e0eb;color:#8292a6;cursor:default}
 .wecom-course-group .wecom-remove-group{display:block;margin:8px 0 0 auto;padding:2px 0;color:#526e90}
 .wecom-course-picker h3{margin:0 0 14px;font-size:15px}
-.wecom-course-group-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
+.wecom-course-group-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
 .wecom-course-group-summary dt{color:#61718a;font-size:11px}
 .wecom-course-group-summary dd{margin:4px 0 0;font-weight:600}
 .wecom-course-head>div{display:flex;gap:7px;flex:none}

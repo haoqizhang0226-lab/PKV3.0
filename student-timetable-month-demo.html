@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>速览学生课表 Demo</title>
+  <link rel="stylesheet" href="teacher-availability-calendar.css?rev=6a4aa8dc59ce">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#eef3f8;color:#23334b;font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
+    [hidden]{display:none!important}
+    main{min-height:100dvh;display:grid;place-items:center;padding:20px}
+    button{font:inherit;cursor:pointer}
+    .preview-launch,.preview-close{border:1px solid #cfdceb;border-radius:5px;background:#fff;color:#294568;padding:6px 16px}
+    .preview-close{padding-block:2px;line-height:20px}
+    .preview-launch{border-color:#307ee8;background:#307ee8;color:#fff}
+    .preview-dialog{width:min(1080px,calc(100% - 32px));max-width:none;height:min(920px,calc(100dvh - 16px));max-height:calc(100dvh - 16px);padding:0;border:0;border-radius:9px;color:inherit;background:#fff;box-shadow:0 22px 60px #0f24474d;overflow:hidden}
+    .preview-dialog::backdrop{background:#24344bc0}
+    .preview-layout{display:flex;flex-direction:column;height:100%;max-height:calc(100dvh - 16px)}
+    .preview-header,.preview-footer{display:flex;align-items:center;justify-content:space-between;padding:4px 18px}
+    .preview-header{border-bottom:1px solid #e1e9f3}
+    .preview-header h1{margin:0;font-size:16px;line-height:22px}
+    .preview-x{width:26px;height:26px;padding:0;border:0;background:transparent;border-radius:4px;color:#62758e;font-size:20px;line-height:1}
+    .preview-x:hover{background:#edf3fa}
+    .preview-content{flex:1;min-height:0;display:flex;flex-direction:column;padding:4px 16px}
+    .preview-meta{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap;margin-bottom:4px}
+    .preview-month-summary{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+    .preview-month-nav{display:flex;align-items:center;gap:7px}
+    .preview-month-nav button{display:grid;place-items:center;width:23px;height:23px;padding:0;border:1px solid #d6e1ed;border-radius:5px;background:#fff;color:#365a80;font-size:20px;line-height:1}
+    .preview-month-nav button:hover{background:#edf4fe}
+    .preview-month{margin:0;font-size:14px;font-weight:650}
+    .preview-month-total{padding:2px 8px;border-radius:4px;background:#edf4fe;color:#345c8d;font-size:12px;white-space:nowrap}
+    .preview-month-total strong{color:#195a9c;font-variant-numeric:tabular-nums}
+    .preview-legend{display:flex;flex-wrap:wrap;gap:4px 10px;list-style:none;margin:0;padding:0;font-size:11px;color:#4c5e76}
+    .preview-legend li{display:flex;align-items:center;gap:6px}
+    .preview-swatch{width:11px;height:11px;border-radius:3px;background:var(--accent)}
+    .course-math{--accent:#2783eb;--tint:#e4f0fe;--ink:#195a9c}
+    .course-physics{--accent:#42a26a;--tint:#e7f6ea;--ink:#28633f}
+    .course-business{--accent:#cc812c;--tint:#fff0d9;--ink:#87531c}
+    .course-chemistry{--accent:#8962d7;--tint:#f0e9fc;--ink:#614391}
+    .preview-grid{display:flex;flex:1;flex-direction:column;min-height:0}
+    .preview-grid.teacher-availability-calendar .availability-scroll{flex:1;max-height:none;min-height:0;overscroll-behavior:contain}
+    .preview-grid .availability-table{height:calc(100% - 2px)}
+    .preview-grid .availability-table :is(thead,.availability-date-row,.daily-total-row){height:1px}
+    .preview-grid .availability-table thead th{padding-block:1px}
+    .preview-grid .availability-table .availability-time-row td{height:13px;padding:0 5px}
+    .preview-grid .availability-time-row .availability-slot{line-height:1.2}
+    .preview-grid .availability-slot{display:block;padding:0 4px;text-align:center;white-space:nowrap;background:var(--tint);color:var(--ink);font-size:11px;font-variant-numeric:tabular-nums}
+    .preview-grid .availability-slot time::before{background:var(--accent);height:7px;margin-right:4px}
+    .preview-grid .availability-table .outside-month{background:#f5f8fb}
+    .preview-grid .availability-table .availability-date-row td{background:#fff;padding:0 8px;border-bottom:0}
+    .preview-grid .availability-date-row .availability-date{font-size:12px;line-height:15px;font-weight:550;font-variant-numeric:tabular-nums}
+    .preview-grid .availability-table .availability-date-row .outside-month{background:#f5f8fb}
+    .preview-grid .availability-date-row .outside-month time{color:#687c94}
+    .preview-grid .availability-date-row .weekend time{color:#697e98}
+    .preview-grid .weekly-column{width:76px}
+    .preview-grid .availability-table .week-total{vertical-align:middle;text-align:center;background:#f4f8fc;color:#4c6684}
+    .preview-grid .week-total strong{display:block;color:#294b70;font-size:16px;font-variant-numeric:tabular-nums;line-height:1.25}
+    .preview-grid .availability-table .daily-total-row td{padding:0 5px;border-top:0}
+    .preview-grid .availability-table .daily-total-row .outside-month{background:#f5f8fb}
+    .daily-total{text-align:center;color:#596b82;font-size:11px;line-height:12px;font-variant-numeric:tabular-nums}
+    .preview-footer{justify-content:flex-end;border-top:1px solid #e1e9f3}
+    @media(max-width:600px){.preview-dialog{width:calc(100% - 16px);max-height:calc(100dvh - 16px)}.preview-layout{max-height:calc(100dvh - 16px)}.preview-content{padding-inline:10px}.preview-legend{gap:5px 11px}}
+    .embedded-timetable body{background:#fff}
+    .embedded-timetable main{display:none}
+    .embedded-timetable .preview-dialog{position:fixed;inset:0;width:100%;height:100%;max-height:none;margin:0;border-radius:0;box-shadow:none}
+    .embedded-timetable .preview-layout{height:100%;max-height:none}
+  </style>
+</head>
+<body>
+  <main><button type="button" class="preview-launch" id="openPreview">打开速览学生课表</button></main>
+  <dialog class="preview-dialog" id="studentPreview" aria-labelledby="previewTitle">
+    <div class="preview-layout">
+      <header class="preview-header"><h1 id="previewTitle">速览学生课表</h1><button type="button" class="preview-x" data-close aria-label="关闭预览">×</button></header>
+      <div class="preview-content">
+        <div class="preview-meta">
+          <div class="preview-month-summary">
+            <div class="preview-month-nav" role="group" aria-label="切换月份">
+              <button type="button" id="previousMonth" aria-label="上个月">‹</button>
+              <h2 class="preview-month" id="previewMonth" aria-live="polite"></h2>
+              <button type="button" id="nextMonth" aria-label="下个月">›</button>
+            </div>
+            <span class="preview-month-total">本月共 <strong id="monthLessonCount"></strong> 节课</span>
+          </div>
+          <ul class="preview-legend" id="courseLegend" aria-label="课程图例"></ul>
+        </div>
+        <div class="preview-grid teacher-availability-calendar"><div class="availability-scroll" role="region" aria-label="整月课表" tabindex="0"><table class="availability-table" id="studentCalendar" aria-labelledby="previewMonth"></table></div></div>
+      </div>
+      <footer class="preview-footer"><button type="button" class="preview-close" data-close>关闭</button></footer>
+    </div>
+  </dialog>
+  <script src="teacher-availability-calendar.js?rev=8a1490603fec"></script>
+  <script>
+    (() => {
+      const {standardSlots}=window.teacherAvailabilityCalendar;
+      const courses={
+        math:'ALEVEL-数学-CAIE-线上',
+        physics:'ALEVEL-物理-AQA-线下',
+        business:'ALEVEL-商务-OCR-线上',
+        chemistry:'ALEVEL-化学-CAIE-线上'
+      };
+      const december=[
+        [1,1,'math'],[2,4,'physics'],[3,1,'business'],[5,0,'chemistry'],[5,2,'math'],
+        [7,4,'physics'],[8,1,'math'],[10,3,'chemistry'],[11,2,'business'],[13,0,'physics'],
+        [14,4,'math'],[16,3,'physics'],[17,1,'business'],[19,0,'chemistry'],[20,2,'math'],
+        [21,4,'physics'],[22,1,'math'],[24,3,'business'],[26,0,'chemistry'],[27,2,'physics'],
+        [28,4,'math'],[29,1,'business'],[30,3,'physics'],[31,0,'chemistry']
+      ];
+      const lessonsByMonth={
+        '2026-11':[[2,0,'math'],[5,3,'physics'],[10,1,'business'],[12,4,'math'],[19,2,'chemistry'],[24,1,'math'],[28,0,'physics']],
+        '2026-12':december,
+        '2027-01':[[4,1,'math'],[6,4,'physics'],[7,1,'business'],[9,0,'chemistry'],[11,1,'math'],[11,3,'physics'],[14,1,'business'],[18,2,'chemistry'],[23,0,'physics']]
+      };
+      const weekdays=['周日','周一','周二','周三','周四','周五','周六'];
+      const selectedMonth=new Date(Date.UTC(2026,11,1));
+      const calendar=document.getElementById('studentCalendar');
+      document.getElementById('courseLegend').innerHTML=Object.entries(courses).map(([id,name])=>
+        '<li class="course-'+id+'"><span class="preview-swatch" aria-hidden="true"></span>'+name+'</li>').join('');
+      function renderMonth(){
+        const month=selectedMonth.toISOString().slice(0,7);
+        document.getElementById('previewMonth').textContent=selectedMonth.getUTCFullYear()+' 年 '+(selectedMonth.getUTCMonth()+1)+' 月';
+        const dateOf=day=>month+'-'+String(day).padStart(2,'0');
+        const lessons=lessonsByMonth[month]||[];
+        const lessonBySlot=new Map(lessons.map(([day,slot,course])=>[dateOf(day)+'|'+standardSlots[slot],course]));
+        const dailyCounts=new Map();
+        for(const key of lessonBySlot.keys()){
+          const date=key.split('|')[0];
+          dailyCounts.set(date,(dailyCounts.get(date)||0)+1);
+        }
+        document.getElementById('monthLessonCount').textContent=lessonBySlot.size;
+        const firstDay=new Date(month+'-01T00:00:00Z');
+        const nextMonth=new Date(firstDay);
+        nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
+        const daysInMonth=(nextMonth-firstDay)/86400000;
+        const firstWeekday=firstDay.getUTCDay();
+        const weekCount=Math.ceil((firstWeekday+daysInMonth)/7);
+        const weeks=Array.from({length:weekCount},(_,week)=>Array.from({length:7},(_,weekday)=>{
+          const current=new Date(firstDay);
+          current.setUTCDate(1-firstWeekday+week*7+weekday);
+          const date=current.toISOString().slice(0,10);
+          return {date,inMonth:date.startsWith(month+'-')};
+        }));
+        calendar.innerHTML='<thead><tr>'+weekdays.map(day=>'<th scope="col">'+day+'</th>').join('')+'<th scope="col" class="weekly-column">周合计</th></tr></thead>'+
+          weeks.map(week=>{
+            const headers=week.map((day,index)=>{
+              const style=day.inMonth?(index===0||index===6?'weekend':''):'outside-month';
+              const label=day.date.endsWith('-01')?day.date.slice(5):day.date.slice(-2);
+              return '<td class="'+style+'"><time datetime="'+day.date+'" title="'+day.date+'" class="availability-date">'+label+'</time></td>';
+            }).join('');
+            const weekCount=week.reduce((sum,day)=>sum+(dailyCounts.get(day?.date)||0),0);
+            const totals=week.map(day=>{
+              if(!day.inMonth)return '<td class="outside-month"></td>';
+              const count=dailyCounts.get(day.date)||0;
+              return '<td><div class="daily-total" title="'+day.date+' 共 '+count+' 节课">'+count+'节</div></td>';
+            }).join('');
+            const rows=standardSlots.map(time=>{
+              const cells=week.map(day=>{
+                if(!day.inMonth)return '<td class="outside-month"></td>';
+                const course=lessonBySlot.get(day.date+'|'+time);
+                if(!course)return '<td></td>';
+                const label=courses[course]+' '+day.date+' '+time;
+                return '<td><span class="availability-slot course-'+course+'" title="'+label+'" aria-label="'+label+'"><time>'+time+'</time></span></td>';
+              }).join('');
+              return '<tr class="availability-time-row" data-time="'+time+'" aria-label="'+time+'">'+cells+'</tr>';
+            }).join('');
+            return '<tbody><tr class="availability-date-row">'+headers+
+              '<td class="week-total" rowspan="'+(standardSlots.length+2)+'" aria-label="本周 '+weekCount+' 节课"><strong>'+weekCount+'</strong>节课</td></tr>'+
+              rows+'<tr class="daily-total-row">'+totals+'</tr></tbody>';
+          }).join('');
+        calendar.parentElement.scrollTop=0;
+      }
+      function changeMonth(offset){
+        selectedMonth.setUTCMonth(selectedMonth.getUTCMonth()+offset);
+        renderMonth();
+      }
+      document.getElementById('previousMonth').addEventListener('click',()=>changeMonth(-1));
+      document.getElementById('nextMonth').addEventListener('click',()=>changeMonth(1));
+      renderMonth();
+      const dialog=document.getElementById('studentPreview');
+      const launcher=document.getElementById('openPreview');
+      const embedded=window.parent!==window&&new URLSearchParams(location.search).has('embedded');
+      const closePreview=()=>{
+        if(embedded)window.parent.postMessage({kind:'close-student-timetable-preview'},location.origin);
+        else dialog.close();
+      };
+      dialog.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',closePreview));
+      if(embedded){
+        document.documentElement.classList.add('embedded-timetable');
+        document.addEventListener('keydown',event=>{
+          if(event.key!=='Escape')return;
+          event.preventDefault();
+          closePreview();
+        });
+        dialog.show();
+      }else{
+        launcher.addEventListener('click',()=>dialog.showModal());
+        dialog.addEventListener('close',()=>launcher.focus());
+        dialog.showModal();
+      }
+    })();
+  </script>
+</body>
+</html>

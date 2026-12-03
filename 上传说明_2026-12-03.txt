@@ -1,0 +1,10 @@
+智能排课 V3.2 GitHub Pages 部署文件
+
+解压后，将包内所有文件上传到同一个 GitHub Pages 发布目录。包内没有子目录。
+首页必须使用包内的 index.html（销售工作台），教务入口使用 educator.html。保留两个文件原名。
+在仓库 Settings → Pages 中选择 Deploy from a branch、main、/(root)。
+发布入口为仓库 GitHub Pages 地址下的 `index.html`。
+
+顶部标签依次为销售工作台、教务工作台、班主任工作台、教学工作台、钉钉工作台、企微侧边栏、业务流程、排课算法。
+所有标签和教务端内部返回链接均使用相对路径，适用于带仓库名前缀的 GitHub Pages 地址。
+站点为静态原型，使用示例数据。浏览器本地保存的排课单和操作记录由各自浏览器管理。

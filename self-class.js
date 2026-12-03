@@ -142,7 +142,12 @@
   get('selfClassSearch').onclick=()=>{filters={name:get('selfClassNameFilter').value.trim(),teacher:get('selfClassTeacherFilter').value.trim(),type:get('selfClassTypeFilter').value,vacancy:get('selfClassVacancyFilter').value};page=1;renderList();};
   get('selfClassReset').onclick=()=>{['selfClassNameFilter','selfClassTeacherFilter'].forEach(id=>get(id).value='');['selfClassVacancyFilter','selfClassSchoolFilter','selfClassCampusFilter','selfClassTypeFilter'].forEach(id=>get(id).selectedIndex=0);filters={};page=1;renderList();};
   get('selfClassPrev').onclick=()=>{page=Math.max(1,page-1);renderList();};get('selfClassNext').onclick=()=>{page++;renderList();};get('selfClassPageSize').onchange=()=>{page=1;renderList();};
-  get('selfClassRows').addEventListener('click',event=>{const link=event.target.closest('[data-class-view]');if(!link)return;const item=rows.find(row=>String(row.id)===link.dataset.classView);if(item)toast(`班级：${item.name}`);});
+  get('selfClassRows').addEventListener('click',event=>{
+    const link=event.target.closest('[data-class-view]');
+    if(!link)return;
+    const item=rows.find(row=>String(row.id)===link.dataset.classView);
+    if(item)window.salesClassDetail.open(item);
+  });
   get('selfClassAdvanced').onclick=()=>toast('可通过当前筛选条件查询班级');
   get('myClassesPanel').querySelector('.self-class-tabs').addEventListener('click',event=>{const button=event.target.closest('button');if(!button)return;get('myClassesPanel').querySelectorAll('.self-class-tabs button').forEach(tab=>tab.classList.toggle('active',tab===button));});
   renderList();

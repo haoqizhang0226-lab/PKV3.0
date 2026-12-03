@@ -14,7 +14,7 @@
   }
   function recordButtons(records) {
     return records.map(item => {
-      const number = /^\d{12}$/.test(item.schemeNo) ? 'GW' + item.schemeNo : '待生成';
+      const number = /^\d{12}$/.test(item.schemeNo) ? 'ZD' + item.schemeNo : '待生成';
       const status = item.status === '进行中' ? '处理中' : (item.status || '处理中');
       return `<button type="button" class="consult-list-item wecom-consult-link" data-wecom-consult-id="${safe(item.id)}"><strong>${safe(item.consultType || '1V1')} · ${safe(item.customerName)}</strong><small>${safe(number)}　${safe(status)}</small></button>`;
     }).join('');

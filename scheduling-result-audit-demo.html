@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>排课核对 · 智慧排课</title>
+<style>
+:root{font-family:"Segoe UI","Microsoft YaHei",sans-serif;color:#182844;background:#f2f5fa;font-size:14px;--blue:#235df0;--line:#e3e9f3;--muted:#63728a}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer}button:focus-visible,summary:focus-visible{outline:2px solid #2563eb;outline-offset:2px}button[disabled]{opacity:.45;cursor:default}
+.top{background:#142744;color:white;padding:0 30px;height:57px;display:flex;align-items:center;justify-content:space-between}.top strong{letter-spacing:.04em}.top span{color:#c9d8f1;font-size:13px}
+main{max-width:1600px;margin:auto;padding:27px 30px 30px}.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:21px}h1,h2,p{margin:0}h1{font-size:27px;letter-spacing:-.05em;line-height:1.3}h2{font-size:17px}.intro p{margin-top:8px;color:var(--muted)}.intro p span{margin:0 8px;color:#b3bed0}
+.btn{border:1px solid #d8e2f0;background:white;color:#31435e;border-radius:7px;padding:8px 12px;white-space:nowrap}.btn:hover:not(:disabled){border-color:#91abed;color:var(--blue)}.primary{background:var(--blue);border-color:var(--blue);color:white}.primary:hover:not(:disabled){background:#154acb;color:white}.danger{color:#b64331;border-color:#ebc6bf}.muted{color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:18px}.metric,.panel{background:white;border:1px solid var(--line);border-radius:11px;box-shadow:0 4px 14px #1a427307}.metric{padding:15px 17px;display:flex;align-items:center;gap:13px}.metric-icon{width:41px;height:41px;border-radius:9px;display:grid;place-items:center;font-size:19px;background:#eaf0ff;color:#235df0}.metric small{color:var(--muted);display:block;font-size:12px}.metric b{display:block;font-size:21px;margin-top:2px}.metric.issue .metric-icon{background:#fff2df;color:#a65108}
+.columns{display:grid;grid-template-columns:minmax(510px,1.12fr) minmax(480px,1fr);gap:16px;align-items:start}.panel{min-width:0;overflow:hidden}.panel-head{padding:15px 17px;display:flex;gap:10px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.panel-head p{color:var(--muted);font-size:12px;margin-top:5px}
+.audit-list{padding:13px;display:grid;gap:10px}.course{border:1px solid var(--line);border-radius:8px;overflow:hidden}.course-head{background:#f6f8fc;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;gap:8px}.course-head strong{border-left:3px solid var(--blue);padding-left:8px}.course-head span{font-size:12px;color:var(--muted)}
+.audit-table{width:100%;border-collapse:collapse;font-size:12px}.audit-table th{font-weight:500;color:var(--muted);text-align:left;background:white;white-space:nowrap}.audit-table th,.audit-table td{padding:9px 7px;border-top:1px solid #edf1f7}.audit-table th:first-child,.audit-table td:first-child{padding-left:12px}.audit-table th:last-child,.audit-table td:last-child{padding-right:12px}.audit-table td:nth-child(3),.audit-table td:nth-child(4){white-space:nowrap}.audit-row.selected td,.fixed.selected{background:#edf3ff}.audit-row.selected td:first-child{box-shadow:inset 3px 0 var(--blue)}.link{background:none;border:0;padding:0;color:#174fcf;text-align:left;font-weight:600}.link:hover{text-decoration:underline}.pill{padding:4px 7px;display:inline-block;border-radius:5px;font-size:11px;white-space:nowrap}.warn{background:#fff1df;color:#9e4c0b}.good{background:#e7f7ee;color:#157144}.neutral{background:#edf1f7;color:#53637d}.period td{background:#f9faff;color:#455779}.period td:first-child{padding-left:23px}.breakdown{padding:8px 12px;border-top:1px solid #edf1f7;font-size:12px}.fixed{border-top:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:9px;justify-content:space-between;color:#73491f;font-size:12px}.fixed span:first-child{font-weight:600}
+.calendar{position:sticky;top:12px}.week-nav{display:flex;gap:4px;align-items:center}.week-nav strong{font-size:12px;white-space:nowrap}.week-nav button{padding:3px 8px}.calendar-content{padding:13px}.notice{min-height:59px;padding:10px 12px;border:1px solid #dbe6ff;border-radius:7px;background:#f4f7ff;color:#2a4878;font-size:12px;line-height:1.5;margin-bottom:12px}.notice strong{display:block;color:#163d8a;margin-bottom:2px}.notice.warning{background:#fff7eb;border-color:#f5dec0;color:#79491f}.notice.warning strong{color:#924409}
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:9px;font-size:11px;color:#53657f}.legend i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:4px}.grid-shell{overflow:auto;border:1px solid var(--line);border-radius:7px}.grid{display:grid;grid-template-columns:46px repeat(7,minmax(56px,1fr));min-width:448px}.grid>*{min-width:0;border-bottom:1px solid #eaf0f7;border-right:1px solid #eaf0f7}.grid>*:nth-child(8n){border-right:none}.grid>*:nth-last-child(-n+8){border-bottom:none}.day{background:#f0f4fb;text-align:center;padding:8px 2px;font-size:11px;color:#4a607c}.day strong{display:block;color:#172f55;margin-top:3px}.time{padding-top:11px;text-align:center;font-variant-numeric:tabular-nums;font-size:10px;color:var(--muted)}.cell{height:55px;display:grid;padding:4px}.slot{border:none;border-radius:5px;padding:2px;color:#264785;font-size:11px;line-height:1.25;background:#eaf1ff;word-break:break-all}.slot small{display:block;margin-top:3px;font-size:9px}.slot.available{background:#e1f6ec;color:#136d48;border:1px dashed #67bd96}.slot.blocked{background:#fff4e6;color:#965115}.slot:hover{filter:brightness(.96)}.calendar-foot{margin-top:10px;font-size:11px;color:var(--muted);line-height:1.5}.calendar-foot:empty{display:none}
+dialog{border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 45px #14274435;color:inherit;padding:0;width:min(420px,calc(100% - 24px))}dialog::backdrop{background:#172c5359}dialog header,dialog footer{padding:14px 17px;display:flex;justify-content:space-between;align-items:center;gap:8px}dialog header{border-bottom:1px solid var(--line)}dialog footer{justify-content:flex-end;border-top:1px solid var(--line)}dialog p{margin:0;padding:16px 17px;line-height:1.65}.sr-text{min-height:17px;color:#17664b;font-size:12px;margin-top:10px}
+@media(max-width:1110px){main{padding-inline:18px}.columns{grid-template-columns:1fr}.calendar{position:static}.grid{grid-template-columns:65px repeat(7,minmax(56px,1fr))}}
+@media(max-width:600px){main{padding:16px 10px}.top{padding:0 12px}.intro{align-items:center}.intro p{font-size:12px}.metrics{gap:5px}.metric{padding:7px;gap:5px}.metric-icon{display:none}.metric b{font-size:16px}.audit-list{padding:7px}.audit-table th,.audit-table td{padding-inline:4px}.panel-head{padding-inline:11px}.audit-table td:first-child,.audit-table th:first-child{padding-left:7px}}
+</style>
+<style>
+.columns{grid-template-columns:minmax(0,1fr)}
+.calendar{position:static;scroll-margin-top:16px}
+.calendar .day.in-range{background:#e5eeff;color:#24458a;box-shadow:inset 0 -3px #3972e1}
+.calendar .day.in-range strong{color:#1d4cac}
+.slot.available{background:white;color:#24458a;border:1px solid transparent}
+.slot.available:hover,.slot.available:focus-visible{filter:none;border-color:#3972e1}
+.slot.available::after{content:'＋';opacity:0}
+.slot.available:hover::after,.slot.available:focus-visible::after{opacity:1}
+.slot.teacher-busy{background:#fae7e8;color:#8a454b;cursor:default}
+.audit-table .backfill-action{display:inline-flex;align-items:center;gap:6px}
+.backfill-label{font-size:11px;white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="top"><strong>智慧排课</strong><span>教务工作台　/　正式排课</span></header>
+<main>
+  <div class="intro"><div><h1>排课结果核对</h1><p>张同学<span>·</span>3 门课程<span>·</span>2026.12.07 — 12.20<span>·</span>北京时间</p></div><button class="btn" id="reset">恢复示例</button></div>
+  <div class="metrics" id="metrics"></div>
+  <div class="columns">
+    <section class="panel"><div class="panel-head"><div><h2>阶段核对</h2><p>点击「补排」跳到教师日程，可展开按频次排课的周期明细</p></div></div><div class="audit-list" id="audit"></div></section>
+    <section class="panel calendar" id="calendar" tabindex="-1" aria-labelledby="calendarTitle"><div class="panel-head"><div><h2 id="calendarTitle">教师日程</h2><p id="calendarContext"></p></div><div class="week-nav"><button class="btn" id="prev" aria-label="上一周">‹</button><strong id="weekLabel"></strong><button class="btn" id="next" aria-label="下一周">›</button></div></div>
+      <div class="calendar-content"><div class="notice" id="notice"></div><div class="legend"><span><i style="background:#c9dcff"></i>已排课节</span><span><i style="background:#fae7e8"></i>老师有课</span><span><i style="background:#f4c479"></i>固定时段未排</span></div><div class="grid-shell"><div class="grid" id="grid"></div></div><p class="calendar-foot" id="calendarFoot"></p><p class="sr-text" id="feedback" role="status"></p></div>
+    </section>
+  </div>
+</main>
+<dialog id="editor" aria-labelledby="editorTitle"><header><h2 id="editorTitle"></h2><button class="btn" id="close" aria-label="关闭">×</button></header><p id="editorText"></p><footer><button class="btn" id="cancel">取消</button><button class="btn primary" id="confirm"></button></footer></dialog>
+<script>
+const stages=[
+  {id:'physics-a',course:'ALEVEL-物理-CAIE-线上',short:'物理',teacher:'周老师',days:[0,6],need:'指定 3 节',min:3,max:3,unit:'节',hours:2},
+  {id:'physics-b',course:'ALEVEL-物理-CAIE-线上',short:'物理',teacher:'周老师',days:[7,13],need:'指定 2 节',min:2,max:2,unit:'节',hours:2},
+  {id:'math',course:'ALEVEL-数学-CAIE-线上',short:'数学',teacher:'林老师',days:[0,13],need:'每周 2–3 节',min:4,max:6,unit:'节',hours:2,weekly:true},
+  {id:'chemistry',course:'ALEVEL-化学-CAIE-线上',short:'化学',teacher:'陈老师',days:[0,6],need:'排完剩余 4 课时',min:4,max:4,unit:'课时',hours:2,fixed:[2,4],fixedReason:'陈老师该时段已有课'}
+];
+const teacherBusy={'周老师':[[0,0],[1,4],[3,1],[5,3],[6,1],[9,2]],'林老师':[[7,2],[8,4],[10,1],[12,0]],'陈老师':[[2,4],[4,4]]};
+const initial=[
+  ['physics-a',1,2],['physics-a',4,0],['physics-b',8,2],['physics-b',10,2],
+  ['math',0,1],['math',3,1],['math',7,1],
+  ['chemistry',0,3],['chemistry',3,0]
+];
+const times=['08:20–10:20','10:30–12:30','13:30–15:30','16:00–18:00','18:30–20:30'];
+const days=['周一','周二','周三','周四','周五','周六','周日'];
+const $=id=>document.getElementById(id);
+let lessons=initial.map(item=>[...item]);
+let week=0;
+let selection={id:'physics-a'};
+const expanded=new Set();
+let pending=null;
+
+const date=d=>'12/'+String(7+d).padStart(2,'0');
+const range=([from,to])=>date(from)+'–'+date(to);
+const weeks=[[0,6],[7,13]];
+const eventAt=(day,slot)=>lessons.find(item=>item[1]===day&&item[2]===slot);
+function measure(stage,period) {
+  const span=period??stage.days;
+  const count=lessons.filter(([id,d])=>id===stage.id&&d>=span[0]&&d<=span[1]).length;
+  return stage.unit==='课时'?count*stage.hours:count;
+}
+function periodGap(stage,index) {
+  const actual=measure(stage,weeks[index]);
+  const carried=index===0?Math.max(0,measure(stage,weeks[1])-2):0;
+  return Math.max(0,2-actual-carried);
+}
+function gap(stage) {
+  return stage.weekly?weeks.reduce((total,_,index)=>total+periodGap(stage,index),0):Math.max(0,stage.min-measure(stage));
+}
+const target=(min,max,unit)=>min===max?min+' '+unit:min+'–'+max+' '+unit;
+const fixedMissing=stage=>stage.fixed&&!lessons.some(([id,d,s])=>id===stage.id&&d===stage.fixed[0]&&s===stage.fixed[1]);
+const teacherOccupied=(stage,day,slot)=>(teacherBusy[stage.teacher]||[]).some(([d,s])=>d===day&&s===slot);
+function isBackfillBlank(stage,day,slot) {
+  const selectedDays=selection.period==null?stage.days:weeks[selection.period];
+  return day>=selectedDays[0]&&day<=selectedDays[1]&&!eventAt(day,slot)&&!teacherOccupied(stage,day,slot);
+}
+function badge(stage,actual,missing,max) {
+  if(missing) return '<span class="pill warn">缺 '+missing+' '+stage.unit+'</span><span class="backfill-label">补排 →</span>';
+  if(actual<max)return '<span class="pill neutral">已达下限</span>';
+  return '<span class="pill good">已排足</span>';
+}
+function renderAudit() {
+  const flags=stages.filter(stage=>gap(stage)>0).length;
+  const fixed=stages.filter(fixedMissing).length;
+  const summary=[['✓','已排课节',lessons.length+' 节'],['↗','有缺口的课程',new Set(stages.filter(stage=>gap(stage)>0).map(stage=>stage.course)).size+' 门'],['◷','未满足固定时段',fixed+' 处']];
+  $('metrics').innerHTML=summary.map(([icon,label,value],i)=>'<div class="metric '+((i===1&&flags||i===2&&fixed)?'issue':'')+'"><span class="metric-icon" aria-hidden="true">'+icon+'</span><div><small>'+label+'</small><b>'+value+'</b></div></div>').join('');
+  const groups=Object.groupBy(stages,stage=>stage.course);
+  $('audit').innerHTML=Object.entries(groups).map(([course,items])=>{
+    const rows=items.map(stage=>{
+      const actual=measure(stage), missing=gap(stage);
+      const selected=selection?.id===stage.id&&!selection.fixed&&selection.period==null;
+      const periods=stage.weekly&&expanded.has(stage.id)?weeks.map((w,i)=>{
+        const count=measure(stage,w), shortage=periodGap(stage,i);
+        const backfill=i===0&&count<2&&measure(stage,weeks[1])>2;
+        return '<tr class="audit-row period '+(selection?.id===stage.id&&selection.period===i?'selected':'')+'"><td>'+range(w)+'</td><td>每周 2–3 节</td><td>2–3 节</td><td>'+count+' 节</td><td><button type="button" class="link backfill-action" data-stage="'+stage.id+'" data-period="'+i+'">'+(backfill&&!shortage?'<span class="pill good">次周已补</span>':badge(stage,count,shortage,3))+'</button></td></tr>';
+      }).join(''):'';
+      return '<tr class="audit-row '+(selected?'selected':'')+'"><td>'+range(stage.days)+'</td><td>'+stage.need+'</td><td>'+target(stage.min,stage.max,stage.unit)+'</td><td><strong>'+actual+' '+stage.unit+'</strong></td><td><button type="button" class="link backfill-action" data-stage="'+stage.id+'" aria-label="'+stage.short+' '+range(stage.days)+' '+(missing?'缺 '+missing+' '+stage.unit+'，补排':'定位课表')+'">'+badge(stage,actual,missing,stage.max)+'</button></td></tr>'+periods;
+    }).join('');
+    const weekly=items.find(stage=>stage.weekly);
+    const fixed=items.find(fixedMissing);
+    return '<section class="course"><div class="course-head"><strong>'+course+'</strong><span>'+items[0].teacher+'</span></div><table class="audit-table"><thead><tr><th>排课日期</th><th>学生排课要求</th><th>应排</th><th>实排</th><th>核对</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+      (weekly?'<div class="breakdown"><button type="button" class="link" data-expand="'+weekly.id+'" aria-expanded="'+expanded.has(weekly.id)+'">'+(expanded.has(weekly.id)?'收起周期明细 ↑':'查看周期明细 ↓')+'</button></div>':'')+
+      (fixed?'<div class="fixed '+(selection?.fixed&&selection.id===fixed.id?'selected':'')+'"><span>固定时段未排</span><span>'+date(fixed.fixed[0])+' '+times[fixed.fixed[1]]+'</span><button type="button" class="link" data-stage="'+fixed.id+'" data-fixed="true">定位原因 →</button></div>':'')+'</section>';
+  }).join('');
+}
+function renderCalendar() {
+  const stage=stages.find(s=>s.id===selection?.id);
+  const current=weeks[week];
+  const selectedDays=selection?.period==null?stage.days:weeks[selection.period];
+  const remaining=selection?.period==null?gap(stage):periodGap(stage,selection.period);
+  const active=selection.backfill&&remaining>0&&!selection.fixed;
+  const inRange=day=>active&&day>=selectedDays[0]&&day<=selectedDays[1];
+  $('calendarContext').textContent=stage.course+' · '+stage.teacher;
+  $('weekLabel').textContent=range(current);
+  $('prev').disabled=week===0;
+  $('next').disabled=week===weeks.length-1;
+  $('notice').classList.toggle('warning',Boolean(selection.fixed));
+  $('notice').innerHTML=selection.fixed
+    ? '<strong>'+stage.short+' · 固定时段未排</strong>'+date(stage.fixed[0])+' '+times[stage.fixed[1]]+'，'+stage.fixedReason+'。'
+    : '<strong>'+stage.short+' · '+range(selectedDays)+(remaining?' · 还差 '+remaining+' '+stage.unit:' · 已达到本期要求')+'</strong>'+
+    (active?(current[0]<=selectedDays[1]&&current[1]>=selectedDays[0]
+      ?'蓝色表头标记补排日期。请核对师生实际安排后，点击对应日期下的白色空格确认补排。'
+      :'当前周在补排范围之外，请切换到蓝色表头所在周。')
+      :remaining?'从上方缺口旁点击「补排」，定位需要处理的日期范围。':'点击已排课节可查看或取消，调整后核对结果自动刷新。');
+  let cells='<div class="day">时间</div>'+days.map((d,i)=>{
+    const day=current[0]+i;
+    return '<div class="day'+(inRange(day)?' in-range':'')+'">'+d+'<strong>'+date(day)+'</strong></div>';
+  }).join('');
+  for(let slot=0;slot<times.length;slot++){
+    cells+='<div class="time">'+times[slot].split('–')[0]+'</div>';
+    for(let day=current[0];day<=current[1];day++){
+      const existing=eventAt(day,slot);
+      const chosen=existing&&stages.find(s=>s.id===existing[0]);
+      const blocked=selection.fixed&&stage.fixed[0]===day&&stage.fixed[1]===slot;
+      let body='';
+      if(chosen)body='<button class="slot" data-day="'+day+'" data-slot="'+slot+'" data-kind="remove" aria-label="'+date(day)+' '+times[slot]+' '+chosen.short+' 已排">'+chosen.short+'<small>'+chosen.teacher+'</small></button>';
+      else if(blocked)body='<button class="slot blocked" data-kind="blocked" data-day="'+day+'" data-slot="'+slot+'">固定时段<small>老师有课</small></button>';
+      else if(teacherOccupied(stage,day,slot))body='<span class="slot teacher-busy">老师有课</span>';
+      else if(active&&isBackfillBlank(stage,day,slot))body='<button type="button" class="slot available" data-day="'+day+'" data-slot="'+slot+'" data-kind="add" aria-label="'+date(day)+' '+times[slot]+' 补排'+stage.short+'"></button>';
+      cells+='<div class="cell">'+body+'</div>';
+    }
+  }
+  $('grid').innerHTML=cells;
+  $('calendarFoot').textContent=active?'白格表示日程空档，补排前需由教务确认。':'';
+}
+function render() {renderAudit();renderCalendar();}
+function announce(text) {$('feedback').textContent=text;}
+function locate(button) {
+  const stage=stages.find(s=>s.id===button.dataset.stage);
+  const period=button.dataset.period===undefined?null:Number(button.dataset.period);
+  selection={id:stage.id,period,fixed:button.dataset.fixed==='true',backfill:period==null?gap(stage)>0:periodGap(stage,period)>0};
+  week=selection.fixed?Math.floor(stage.fixed[0]/7):period??(stage.weekly&&periodGap(stage,0)===0&&periodGap(stage,1)>0?1:Math.floor(stage.days[0]/7));
+  render();
+  announce('');
+  $('calendar').focus({preventScroll:true});
+  $('calendar').scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth',block:'start'});
+}
+$('audit').addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button)return;
+  if(button.dataset.expand){
+    const id=button.dataset.expand;
+    if(expanded.has(id))expanded.delete(id);else expanded.add(id);
+    renderAudit();
+    $('audit').querySelector('[data-expand="'+id+'"]').focus();
+  } else if(button.dataset.stage)locate(button);
+});
+$('prev').onclick=()=>{week--;renderCalendar();};
+$('next').onclick=()=>{week++;renderCalendar();};
+$('reset').onclick=()=>{
+  lessons=initial.map(item=>[...item]);expanded.clear();selection={id:'physics-a'};week=0;
+  render();announce('已恢复示例排课结果。');
+};
+$('grid').addEventListener('click',event=>{
+  const button=event.target.closest('button[data-kind]');
+  if(!button)return;
+  const day=Number(button.dataset.day),slot=Number(button.dataset.slot),kind=button.dataset.kind;
+  const stage=stages.find(s=>s.id===(kind==='remove'?eventAt(day,slot)[0]:selection.id));
+  pending={stage,day,slot,kind};
+  $('editorTitle').textContent=kind==='add'?'确认补排':kind==='remove'?'已排课节':'固定时段未排';
+  $('editorText').textContent=stage.course+' · '+stage.teacher+' · '+date(day)+' '+times[slot]
+    +(kind==='blocked'?'。'+stage.fixedReason+'。':'。');
+  $('confirm').textContent=kind==='add'?'确认补排':'取消这节课';
+  $('confirm').className=kind==='remove'?'btn danger':'btn primary';
+  $('confirm').hidden=kind==='blocked';
+  $('editor').showModal();
+});
+$('close').onclick=$('cancel').onclick=()=>$('editor').close();
+$('confirm').onclick=()=>{
+  if(!pending)return;
+  const {stage,day,slot,kind}=pending;
+  if(kind==='add'&&!isBackfillBlank(stage,day,slot))return;
+  if(kind==='add')lessons.push([stage.id,day,slot]);
+  else lessons=lessons.filter(item=>!(item[0]===stage.id&&item[1]===day&&item[2]===slot));
+  $('editor').close();
+  render();announce((kind==='add'?'已补排':'已取消')+stage.short+'课节，核对结果已更新。');
+};
+$('editor').addEventListener('close',()=>{pending=null;});
+render();
+</script>
+</body>
+</html>

@@ -40,16 +40,18 @@
   .requirement-history { grid-template-columns:1fr; gap:5px; }
 }
 body {
+  --plan-detail-drawer-left: 164px;
   --scheduling-drawer-top: 0px;
   --scheduling-drawer-left: 0px;
   --scheduling-drawer-gutter: clamp(14px, 1.6vw, 28px);
 }
 body.prototype-nav-active { --scheduling-drawer-top: 44px; }
-body.sales-workspace, body.educator-workspace { --scheduling-drawer-left: 164px; }
+body.sales-workspace { --scheduling-drawer-left: var(--plan-detail-drawer-left); }
+body.educator-workspace { --scheduling-drawer-left: 164px; }
 body.educator-workspace.formal-page-active { --scheduling-drawer-left: 54px; }
 body.homeroom-page { --scheduling-drawer-left: 163px; --scheduling-drawer-top: 49px; }
 @media (max-width: 1160px) {
-  body.sales-workspace { --scheduling-drawer-left: 150px; }
+  body { --plan-detail-drawer-left: 150px; }
 }
 @media (max-width: 850px) {
   body.educator-workspace { --scheduling-drawer-left: 54px; }

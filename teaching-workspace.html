@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>教学工作台｜智慧排课原型</title>
-  <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs">
-  <link rel="stylesheet" href="teaching-workspace.css?v=ding-availability-list">
-  <link rel="stylesheet" href="teacher-availability-calendar.css?v=1">
+  <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs&amp;rev=99994f06251f">
+  <link rel="stylesheet" href="teaching-workspace.css?v=ding-approval-ui&amp;rev=d1f2ff79f319">
+  <link rel="stylesheet" href="teacher-availability-calendar.css?v=1&amp;rev=6a4aa8dc59ce">
 </head>
 <body class="prototype-doc-page teaching-page">
-  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="教务端/index.html">教务工作台</a><a href="homeroom-workspace.html">班主任工作台</a><a class="active" aria-current="page" href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a href="wecom-sidebar.html">企微侧边栏</a><a href="business-flow.html">业务流程</a><a href="scheduling-algorithm.html">排课算法</a></nav></header>
+  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator.html">教务工作台</a><a href="homeroom-workspace.html">班主任工作台</a><a class="active" aria-current="page" href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a href="wecom-sidebar.html">企微侧边栏</a><a href="business-flow.html">业务流程</a><a href="scheduling-algorithm.html">排课算法</a></nav></header>
   <div class="teaching-shell">
     <aside class="teaching-sidebar" aria-label="教学工作台菜单"><div class="teaching-brand"><span class="teaching-brand-mark">A</span><span><b>VISION ACADEMY</b><small>惟 寻 国 际 教 育</small></span></div><nav class="teaching-side-menu">
       <button type="button" class="teaching-menu-item"><span>▣</span>课堂</button>
@@ -71,17 +71,22 @@
       <section id="teachingApprovalAvailability" class="teaching-approval-details" aria-labelledby="teachingApprovalAvailabilityTitle" hidden>
         <h3 id="teachingApprovalAvailabilityTitle">老师可排课时段</h3>
         <div id="teachingApprovalTeacherOptions" class="teaching-approval-teacher-options" role="group" aria-label="切换查看老师可排课时段"></div>
-        <div id="teachingApprovalSlots" aria-live="polite"></div>
+        <div id="teachingApprovalSlots" class="teaching-approval-day-list" aria-live="polite"></div>
       </section>
-      <section id="teachingApprovalSchedule" class="teaching-approval-schedule" aria-label="老师预排课表" hidden><div class="teaching-approval-schedule-title"><h3>老师预排课表</h3><span id="teachingApprovalTeacher"></span></div><div class="teaching-approval-schedule-wrap"><table><thead><tr><th>上课日期</th><th>上课时间</th><th>排课科目</th><th>班级</th><th>授课模式</th><th>校区</th><th>课时</th></tr></thead><tbody id="teachingApprovalScheduleRows"></tbody></table></div></section>
+      <section id="teachingApprovalSchedule" class="teaching-approval-schedule" aria-label="老师预排课表" hidden><div class="teaching-approval-schedule-title"><h3>老师预排课表</h3><span id="teachingApprovalTeacher"></span></div><div class="teaching-approval-schedule-wrap"><table><thead><tr><th>上课日期</th><th>上课时间</th><th>排课科目</th><th>班级</th><th>授课模式</th><th>校区</th><th>课时</th></tr></thead><tbody id="teachingApprovalScheduleRows"></tbody></table></div><div id="teachingApprovalScheduleDays" class="teaching-approval-day-list" hidden></div></section>
       <div id="teachingApprovalOutcome" class="teaching-approval-outcome" hidden></div>
       <div id="teachingApprovalRejectForm" class="teaching-approval-reject-form" hidden><label for="teachingApprovalRejectReason">驳回原因 <span>*</span></label><textarea id="teachingApprovalRejectReason" maxlength="500" placeholder="请输入驳回原因"></textarea><p id="teachingApprovalRejectError" role="alert" hidden>请填写驳回原因</p></div>
     </div>
     <footer><button type="button" id="teachingApprovalCancelReject" class="teaching-outline" hidden>取消</button><button type="button" id="teachingApprovalReject" class="teaching-reject">驳回</button><button type="button" id="teachingApprovalPass" class="teaching-primary">通过</button></footer>
   </section>
+  <dialog id="dingRejectSheet" class="ding-reject-sheet" aria-labelledby="dingRejectTitle">
+    <form id="dingRejectForm"><header><button type="button" id="dingRejectCancel">取消</button><h2 id="dingRejectTitle">驳回原因</h2><button type="submit">确定</button></header>
+      <label><span aria-hidden="true">*</span><textarea id="dingRejectReason" aria-label="驳回原因" placeholder="请输入" maxlength="500" required></textarea><output id="dingRejectCount">0/500</output></label>
+    </form>
+  </dialog>
   <div id="teachingToast" class="teaching-toast" role="status" hidden></div>
-  <script src="teacher-availability-calendar.js?v=1"></script>
-  <script src="scheduling-approvals.js?v=1"></script>
-  <script src="teaching-workspace.js?v=ding-availability-list"></script>
+  <script src="teacher-availability-calendar.js?v=1&amp;rev=8a1490603fec"></script>
+  <script src="scheduling-approvals.js?v=1&amp;rev=4b0a54a421a8"></script>
+  <script src="teaching-workspace.js?v=ding-approval-ui&amp;rev=22d8dd8900be"></script>
 </body>
 </html>
