@@ -1,0 +1,33 @@
+.consult-package-picker {
+  position:fixed; inset:auto; box-sizing:border-box; width:min(490px,calc(100vw - 16px));
+  margin:0; padding:0; border:1px solid #e0e6ee; border-radius:4px; overflow:hidden;
+  color:#465569; background:#fff; box-shadow:0 5px 16px #24334c23;
+}
+.consult-package-picker:popover-open { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.consult-package-column { min-width:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; padding:4px 0; }
+.consult-package-column+.consult-package-column { border-left:1px solid #e5e9f0; }
+.consult-package-column button {
+  display:flex; align-items:center; gap:8px; width:100%; min-height:30px;
+  padding:4px 9px 4px 13px; border:0; background:#fff; color:inherit;
+  font:inherit; font-size:13px; text-align:left; cursor:pointer;
+}
+.consult-package-column button[aria-pressed=true] { background:#f2f6fc; color:#216ed9; font-weight:600; }
+.consult-package-column button:hover { background:#eff5ff; color:#216ed9; }
+.consult-package-column button:focus-visible { outline:2px solid #538ee8; outline-offset:-2px; }
+.consult-package-check {
+  display:grid; place-items:center; width:12px; height:12px; box-sizing:border-box; flex:none;
+  border:1px solid #d4deed; border-radius:2px; color:#216ed9; font-size:10px;
+}
+.consult-package-arrow { margin-left:auto; color:#687b92; font-size:15px; }
+.consult-package-empty { display:block; padding:8px 10px; color:#637388; font-size:12px; }
+.consult-package-field { min-height:34px; padding:5px 9px; border:1px solid #cbd9e9; border-radius:4px; background:#fff; color:#273d55; font:inherit; }
+.consult-package-field { display:inline-flex; align-items:center; justify-content:space-between; gap:10px; min-width:155px; text-align:left; cursor:pointer; }
+.consult-customer-mode { display:inline-flex; width:max-content; padding:2px; gap:2px; border-radius:6px; background:#edf2f8; }
+.consult-customer-mode button { padding:4px 10px; border:0; border-radius:4px; color:#445c76; background:transparent; font:inherit; cursor:pointer; }
+.consult-customer-mode button[aria-pressed=true] { background:#fff; color:#185cb8; box-shadow:0 1px 3px #273b5929; }
+.consult-customer-controls { display:grid; gap:6px; flex:1; min-width:0; }
+.smart-consult-create-form .smart-consult-course-top button.consult-package-field {
+  padding:0 10px; border:1px solid #cbd9e9; background:#fff; color:#273d55; box-shadow:none;
+}
+.wecom-course-group-summary:has(>div:only-child) { grid-template-columns:1fr; }
+.plan-course-table-caption { padding:8px 10px; background:#edf4fc; color:#294e78; text-align:left; font-weight:600; }

@@ -1,0 +1,160 @@
+.hr-service-dialog.hr-renewal-preview-drawer {
+  --drawer-offset: 163px;
+  position: fixed;
+  inset: 0 0 0 var(--drawer-offset);
+  width: calc(100% - var(--drawer-offset));
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  color: #182638;
+  overflow: auto;
+}
+.hr-renewal-preview-drawer::backdrop { background: #151d2966; }
+.embedded-wecom-renewal .hr-service-dialog.hr-renewal-preview-drawer { --drawer-offset: 0px; }
+.renewal-preview-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 45px;
+  padding: 7px 18px;
+  border-bottom: 1px solid #e6eaf0;
+}
+.renewal-preview-header button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 3px;
+  background: #3282ed;
+  color: #fff;
+  font-size: 19px;
+  cursor: pointer;
+}
+.renewal-preview-content {
+  padding: 18px;
+  box-shadow: 0 4px 14px #1b2f4210;
+}
+.renewal-preview-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.renewal-preview-filters label, .renewal-preview-dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.renewal-preview-filters input, .renewal-preview-filters select {
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid #d4deeb;
+  border-radius: 3px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.renewal-preview-filters select { min-width: 132px; }
+.renewal-preview-query {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-basis: 100%;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e9edf2;
+}
+.renewal-preview-tools, .renewal-preview-actions, .renewal-preview-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.renewal-preview-tools { justify-content: space-between; margin: 8px 0; }
+.renewal-preview-legend { margin: 0; padding: 0; list-style: none; }
+.renewal-preview-legend li { display: inline-flex; align-items: center; gap: 4px; }
+.renewal-preview-legend li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--lesson-tone); }
+.renewal-preview-legend li.is-muted { opacity: .5; }
+.hr-renewal-preview-drawer .kind-student { --lesson-tone: #348a24; --lesson-bg: #e9f6e3; }
+.hr-renewal-preview-drawer .kind-studentSupport { --lesson-tone: #aa7507; --lesson-bg: #fff5da; }
+.hr-renewal-preview-drawer .kind-class { --lesson-tone: #3483e5; --lesson-bg: #e9f4ff; }
+.hr-renewal-preview-drawer .kind-classSupport { --lesson-tone: #7353d7; --lesson-bg: #f0ebff; }
+.hr-renewal-preview-drawer .kind-conflict { --lesson-tone: #d84148; --lesson-bg: #ffedef; }
+.hr-renewal-preview-drawer .kind-pending { --lesson-tone: #6a6e74; --lesson-bg: #ededee; }
+.hr-renewal-preview-drawer .kind-exam { --lesson-tone: #bb4d7e; --lesson-bg: #ffeaf4; }
+.renewal-preview-actions details { position: relative; }
+.renewal-preview-actions summary {
+  padding: 6px 9px;
+  list-style: none;
+  border-radius: 3px;
+  background: #2f79dc;
+  color: #fff;
+  cursor: pointer;
+}
+.renewal-preview-actions summary::-webkit-details-marker { display: none; }
+.renewal-preview-actions details > div {
+  position: absolute;
+  z-index: 3;
+  right: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  min-width: 148px;
+  gap: 4px;
+  padding: 5px;
+  background: #fff;
+  border: 1px solid #e0e7f0;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px #1b2f4220;
+}
+.renewal-preview-actions label, .renewal-preview-actions details button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border: 0;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.renewal-preview-actions label:hover, .renewal-preview-actions details button:hover { background: #edf5fd; }
+.renewal-preview-table-scroll { max-height: min(55dvh, 560px); overflow: auto; border: 1px solid #e7e9ed; }
+.renewal-preview-table-scroll table { width: 100%; min-width: 820px; table-layout: fixed; border-spacing: 0; }
+.renewal-preview-table-scroll th, .renewal-preview-table-scroll td {
+  border: solid #e8eaed;
+  border-width: 0 1px 1px 0;
+  text-align: center;
+  vertical-align: middle;
+}
+.renewal-preview-table-scroll th { padding: 8px 4px; }
+.renewal-preview-table-scroll thead { position: sticky; top: 0; z-index: 1; background: #f3f3f4; }
+.renewal-preview-table-scroll thead th:first-child { width: 8%; }
+.renewal-preview-week :is(th, td) { background: #c2c3c5; font-weight: normal; }
+.renewal-preview-empty td { padding: 14px; color: #5f6a76; }
+.renewal-preview-table-scroll td:has(.renewal-preview-lesson) { background: #fafbfc; vertical-align: top; }
+.renewal-preview-lesson {
+  display: grid;
+  gap: 3px;
+  min-height: 104px;
+  padding: 8px 9px;
+  border-left: 2px solid var(--lesson-tone);
+  background: var(--lesson-bg);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.renewal-preview-lesson + .renewal-preview-lesson { margin-top: 3px; }
+.renewal-preview-lesson strong { color: var(--lesson-tone); font-weight: 600; }
+.renewal-preview-lesson em { color: #90610c; font-style: normal; }
+.renewal-preview-message { color: #a1461c; }
+@media (max-width: 810px) {
+  .hr-service-dialog.hr-renewal-preview-drawer { --drawer-offset: 54px; }
+  .renewal-preview-content { padding: 12px; }
+}
+@media (max-width: 560px) {
+  .hr-service-dialog.hr-renewal-preview-drawer { --drawer-offset: 0px; }
+}

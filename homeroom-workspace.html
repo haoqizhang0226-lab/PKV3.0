@@ -5,20 +5,30 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>班主任工作台｜智慧排课原型</title>
   <script>if(new URLSearchParams(location.search).has('embed-wecom-renewal'))document.documentElement.classList.add('embedded-wecom-renewal');</script>
-  <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs">
-  <link rel="stylesheet" href="homeroom-workspace.css?v=order-requirements-status">
-  <link rel="stylesheet" href="scheduling-drawers.css?v=order-requirements-status">
-  <link rel="stylesheet" href="order-list-mode.css?v=20261124-homeroom-form">
-  <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview">
-  <script src="course-catalog.js?v=20261124-renewal" defer></script>
-  <script src="student-slot-locks.js" defer></script>
-  <script src="homeroom-workspace.js?v=20261127-workspace-width" defer></script>
-  <script src="homeroom-renewal-form.js?v=20261124-renewal" defer></script>
-  <script src="order-analysis-summary.js?v=order-requirements-status" defer></script>
-  <script src="homeroom-scheduling.js?v=ai-draft-resume" defer></script>
+  <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs&amp;rev=99994f06251f">
+  <link rel="stylesheet" href="homeroom-workspace.css?v=plan-detail-width&amp;rev=42bc2f26a8f1">
+  <link rel="stylesheet" href="consult-package-picker.css?v=package-columns&amp;rev=8a93760c58b1">
+  <link rel="stylesheet" href="homeroom-renewal-preview.css?v=1&amp;rev=634a2f3d12b8">
+  <link rel="stylesheet" href="scheduling-drawers.css?v=plan-detail-width&amp;rev=e925ab1c49db">
+  <link rel="stylesheet" href="order-list-mode.css?v=20261124-homeroom-form&amp;rev=256336b88392">
+  <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview&amp;rev=7a57f6a3f76d">
+  <script src="course-catalog.js?v=package-columns&amp;rev=a0341065fc2f" defer></script>
+  <script src="consult-package-picker.js?v=package-columns&amp;rev=36c2470e6461" defer></script>
+  <script src="student-slot-locks.js?rev=a7511d0c6595" defer></script>
+  <script src="homeroom-workspace.js?v=renewal-preview&amp;rev=4bae38ad32cd" defer></script>
+  <script src="teacher-level-picker.js?v=1&amp;rev=dfa0c7389431" defer></script>
+  <script src="homeroom-renewal-form.js?v=renewal-plan-publish&amp;rev=f029aa1fddb9" defer></script>
+  <script src="edu-teacher-schedule-export.js?v=student-schedule&amp;rev=7fdb4ddfc1cd" defer></script>
+  <script src="homeroom-renewal-preview.js?v=1&amp;rev=e1a0899561e7" defer></script>
+  <link rel="stylesheet" href="processing-order-detail.css?v=shared-completion&amp;rev=b43d54695356">
+  <script src="processing-order-detail.js?v=combined-terminal-status&amp;rev=f9d44c827fad" defer></script>
+  <script src="order-analysis-summary.js?v=package-heading&amp;rev=9cb22961ce09" defer></script>
+  <script src="package-order-assignment.js?v=combined-terminal-status&amp;rev=e01480895c41" defer></script>
+  <script src="plan-identifiers.js?v=1&amp;rev=c2cdd2db20e1" defer></script>
+  <script src="homeroom-scheduling.js?v=renewal-plan-publish&amp;rev=5f7e6d254ea8" defer></script>
 </head>
 <body class="prototype-doc-page homeroom-page">
-  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="教务端/index.html">教务工作台</a><a class="active" aria-current="page" href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a href="wecom-sidebar.html">企微侧边栏</a><a href="business-flow.html">业务流程</a><a href="scheduling-algorithm.html">排课算法</a></nav></header>
+  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator.html">教务工作台</a><a class="active" aria-current="page" href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a href="wecom-sidebar.html">企微侧边栏</a><a href="business-flow.html">业务流程</a><a href="scheduling-algorithm.html">排课算法</a></nav></header>
 
   <div class="hr-shell">
     <aside class="hr-sidebar" aria-label="班主任工作台菜单">
@@ -182,21 +192,19 @@
       <footer><button type="button" class="hr-button" data-close-batch-operation>返回批量变更</button><button type="submit" class="hr-button hr-primary" id="hrSubmitBatchOperation" disabled></button></footer>
     </form>
   </dialog>
+  <div id="hrLessonChangeMenu" class="hr-lesson-change-menu" popover aria-label="选择变更类型">
+    <button type="button" data-lesson-change-type="cancel" autofocus>取消课节</button>
+    <button type="button" data-lesson-change-type="location">换校区/模式</button>
+    <button type="button" data-lesson-change-type="replan">取消重排</button>
+    <button type="button" data-lesson-change-type="teacher">换老师</button>
+    <button type="button" data-lesson-change-type="course">换科目</button>
+  </div>
   <dialog class="hr-lesson-dialog" id="hrLessonDialog" aria-labelledby="hrLessonDialogTitle">
     <form id="hrLessonEditForm">
       <header><h2 id="hrLessonDialogTitle">变更课节</h2><button type="button" class="hr-dialog-close" data-close-lesson-edit aria-label="关闭">×</button></header>
       <div class="hr-lesson-dialog-fields">
         <div id="hrOriginalLesson" class="hr-original-lesson"></div>
-        <fieldset class="hr-change-types">
-          <legend>选择变更类型</legend>
-          <label><input name="changeType" type="radio" value="cancel"><span>取消课节</span></label>
-          <label><input name="changeType" type="radio" value="order"><span>取消课节并锁定时段</span></label>
-          <label><input name="changeType" type="radio" value="time" checked><span>修改上课时间／时长</span></label>
-          <label><input name="changeType" type="radio" value="replan"><span>重新排课</span></label>
-          <label><input name="changeType" type="radio" value="location"><span>修改授课模式</span></label>
-          <label><input name="changeType" type="radio" value="teacher"><span>同课程换老师</span></label>
-          <label><input name="changeType" type="radio" value="course"><span>同体系换课程</span></label>
-        </fieldset>
+        <input type="hidden" name="changeType">
         <label class="hr-lesson-field" id="hrCourseTeacherField" hidden>授课老师<select name="courseTeacher" disabled><option value="same">沿用原老师</option><option value="new">更换老师</option></select></label>
         <div id="hrTargetCourseFields" hidden>
           <label class="hr-lesson-field">新课程<select name="targetCourse"></select></label>

@@ -17,7 +17,7 @@
     {name:'全日制-全日制学科-1v1',system:'全日制',item:'全日制',stats:['200','36','45','119']},
     {name:'托福-托福课程-1v1',system:'托福',item:'托福',stats:['80','12','18','50']},
     {name:'雅思-雅思课程-1v1',system:'雅思',item:'雅思',stats:['80','14','16','50']}
-  ];
+  ].map(pack=>({...pack,packageLevel:'金牌'}));
   const samplePurchasedPackages = {
     VA100012345:['英联邦-英联邦学科-雅思-1V1','英联邦-英联邦学科-ALEVEL-1v1'],
     VA100078710:['英联邦-英联邦学科-ALEVEL-1v1','英联邦-英联邦学科-GCSE-1v1','托福-托福课程-1v1'],
@@ -122,11 +122,16 @@
       escapeHtml(value || '请选择课时包') + '</option>').join('');
     select.required = false;
   }
-  function setupGroup(group,packageName) {
+  function setupGroup(group,packageName,savedPackage) {
     group.dataset.packageGroup = '';
     group.dataset.selectedPackage = packageName;
     const select = group.querySelector('.course-package-line select');
     setPackageOptions(select,packageName);
+    const level = window.packageOrderAssignment.packageLevel(savedPackage) || window.packageOrderAssignment.packageLevel(packageMeta(packageName));
+    group.dataset.packageLevel = level;
+    const levelTag = group.querySelector('.create-gold-tag');
+    levelTag.textContent = level==='明星'?'◆ 明星':level==='金牌'?'★ 金牌':'普通';
+    levelTag.hidden = !packageName || !level || level==='普通';
     const stats = selectedStudentNumber === 'VA100012345' && packageName ? ['100','23.25','25','25'] : packageMeta(packageName).stats;
     group.querySelectorAll('.course-hours-summary > div:not(.course-needed-summary) strong').forEach((node,index) => { node.textContent = stats[index] || '0'; });
     group.classList.toggle('package-unselected',!packageName);
@@ -141,7 +146,10 @@
     if (!group.querySelector('.create-included-heading')) {
       const heading = document.createElement('div');
       heading.className = 'create-included-heading';
-      heading.textContent = '包含课程';
+      const title = document.createElement('span');
+      title.dataset.packageOrderName = '';
+      title.textContent = '排课单名称';
+      heading.append(title);
       group.querySelector('.create-course-table-scroll').before(heading);
     }
     const addCourse = group.querySelector('[data-add-package-course]');
@@ -155,10 +163,10 @@
     renderConsultChoices(group);
     renderHistory(group);
   }
-  function makeGroup(packageName = '') {
+  function makeGroup(packageName = '',savedPackage) {
     const group = initialGroup.cloneNode(true);
     group.querySelector('tbody').innerHTML = '';
-    setupGroup(group,packageName);
+    setupGroup(group,packageName,savedPackage);
     return group;
   }
   function updateTotals() {
@@ -167,6 +175,12 @@
       const displayedTotal = Number(total.toFixed(2));
       group.querySelector('[data-package-needed]').textContent = selectedStudentNumber === 'VA100012345' && group.querySelector('.course-package-line select').value ? '15' : displayedTotal;
       group.querySelector('[data-package-total]').textContent = displayedTotal;
+      const meta = packageMeta(group.dataset.selectedPackage);
+      const courses = [...group.querySelectorAll('tbody tr')].map(row => row.createCourseData || {subject:row.cells[0].textContent.trim()});
+      const student = document.querySelector('#createOrderForm .student-name-input').value.trim();
+      group.querySelector('[data-package-order-name]').textContent = student && meta.name && courses.length
+        ? window.packageOrderAssignment.packageName({student}, {...meta,courses})
+        : '排课单名称';
       group.querySelector('[data-remove-package]').hidden = groups.querySelectorAll('[data-package-group]').length === 1;
     });
     const allHours = [...groups.querySelectorAll('.hours-stepper input')].reduce((sum,input) => sum + (Number(input.value) || 0),0);
@@ -324,7 +338,7 @@
   function setFromPackages(savedPackages, blankPackageCount = 0) {
     groups.replaceChildren();
     for (const saved of savedPackages || []) {
-      const group = makeGroup(saved.name || '');
+      const group = makeGroup(saved.name||'',saved);
       for (const course of saved.courses || []) group.querySelector('tbody').append(makeRow(course));
       const score = group.querySelector('.create-package-score');
       if (score && saved.score) score.firstChild.textContent = '目前(期望)成绩：' + saved.score + ' ';

@@ -1,0 +1,88 @@
+.smart-consult-view-sidebar .smart-consult-plan-card { padding:0!important; overflow:hidden; }
+.smart-consult-view-sidebar .smart-consult-plan-card h3 {
+  margin:0; padding:13px 16px; border-bottom:1px solid #e9edf2; color:#202936; font-size:15px;
+}
+.smart-consult-plan-card .smart-consult-formal-orders { gap:10px; padding:14px 16px; align-items:stretch; }
+.smart-consult-plan-card .smart-consult-formal-orders [data-consult-order-detail] {
+  width:100%; padding:9px 11px; border:1px solid transparent; border-radius:6px;
+  background:#eef5ff; color:#2176dc; text-decoration:none; line-height:1.5;
+}
+.smart-consult-plan-card .smart-consult-formal-orders [data-consult-order-detail]:is(:hover,:focus-visible) {
+  border-color:#9cc6ff; background:#e9f3ff; text-decoration:none;
+}
+.smart-consult-formal-empty { color:#617185; padding:2px 0; }
+.smart-consult-formal-reference [data-consult-order-detail] {
+  display:block; max-width:100%; padding:0; border:0; background:none;
+  font:inherit; color:#2176dc; text-align:left; overflow-wrap:anywhere; cursor:pointer;
+}
+.smart-consult-formal-reference [data-consult-order-detail]:is(:hover,:focus-visible) { text-decoration:underline; }
+.smart-consult-plan-card .smart-consult-formal-orders .smart-consult-associate-button {
+  width:100%; padding:7px 10px; border:1px solid #307ee0; border-radius:4px; margin-top:2px;
+  text-align:center; background:#307ee0; color:#fff;
+}
+.smart-consult-plan-card .smart-consult-formal-orders .smart-consult-associate-button:hover { background:#236dcb; text-decoration:none; }
+.smart-consult-detail-preplan:has(.smart-consult-preplan) { padding:0; }
+.smart-consult-detail-preplan .smart-consult-preplan { border-radius:inherit; }
+.smart-consult-detail-preplan .smart-consult-preplan-heading {
+  display:flex; flex-wrap:nowrap; align-items:center; gap:12px; padding:0 16px; margin:0;
+  border-bottom:1px solid #e6ebf1;
+}
+.smart-consult-detail-preplan .smart-consult-preplan-options {
+  display:flex; flex:1 1 auto; flex-wrap:nowrap; min-width:0; gap:24px; overflow-x:auto;
+}
+.smart-consult-detail-preplan .smart-consult-preplan-options button {
+  display:inline-flex; flex:none; align-items:center; gap:6px; white-space:nowrap;
+  padding:12px 0 10px; border:0; border-bottom:3px solid transparent; border-radius:0;
+  background:#fff; color:#202936; font-size:14px; font-weight:600;
+}
+.smart-consult-detail-preplan .smart-consult-preplan-options button:is(:hover,[aria-pressed=true]) {
+  background:#fff; color:#2478e2; border-color:#2478e2;
+}
+.smart-consult-detail-preplan .smart-consult-preplan-options button:focus-visible { outline-offset:-4px; }
+.smart-consult-plan-confirmed {
+  display:inline-grid; place-items:center; width:17px; height:17px; flex:none;
+  border-radius:50%; background:#19841c; color:#fff; font-size:12px; font-weight:700;
+}
+.smart-consult-preplan-content { padding:14px 16px 16px; }
+.smart-consult-preplan-content .smart-consult-plan-summary,
+.smart-consult-preplan-content .smart-consult-plan-metadata {
+  display:flex; flex-wrap:wrap; gap:9px 24px; margin:0; padding:0 0 14px; border:0; background:#fff;
+}
+.smart-consult-preplan-content .smart-consult-plan-summary { justify-content:space-between; }
+.smart-consult-preplan-content .smart-consult-plan-summary > div,
+.smart-consult-preplan-content .smart-consult-plan-metadata > div { display:flex; align-items:baseline; gap:7px; }
+.smart-consult-preplan-content :is(.smart-consult-plan-summary,.smart-consult-plan-metadata) dt { color:#526171; }
+.smart-consult-preplan-content :is(.smart-consult-plan-summary,.smart-consult-plan-metadata) dd { margin:0; color:#29333e; }
+.smart-consult-preplan-content .smart-consult-plan-metadata { padding:14px 0 0; }
+.smart-consult-preplan-content .smart-consult-preplan-table { min-width:740px; }
+.smart-consult-preplan-content .smart-consult-preplan-table :is(th,td) { padding:7px 8px; text-align:center; }
+.smart-consult-preplan-content .smart-consult-preplan-table th { background:#f6f7f9; }
+.smart-consult-preplan-content .smart-consult-preplan-table tbody tr:nth-child(even) { background:#f8f9fa; }
+.smart-consult-preplan-content .smart-consult-preplan-table th:nth-child(1) { width:16%; }
+.smart-consult-preplan-content .smart-consult-preplan-table th:nth-child(2) { width:8%; }
+.smart-consult-preplan-content .smart-consult-preplan-table th:nth-child(3) { width:19%; }
+.smart-consult-preplan-content .smart-consult-preplan-table th:nth-child(4) { width:11%; }
+.smart-consult-preplan-content .smart-consult-preplan-table th:nth-child(5),
+.smart-consult-preplan-content .smart-consult-preplan-table th:nth-child(6),
+.smart-consult-preplan-content .smart-consult-preplan-table th:nth-child(7) { width:10%; }
+.smart-consult-lesson-time { display:block; white-space:nowrap; }
+.smart-consult-lesson-remark { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.smart-consult-preplan-content .smart-consult-plan-course-totals {
+  margin:15px 0 0; padding:8px 11px; gap:0; border:1px solid #d5e6ff;
+  border-radius:6px; background:#f6f9ff;
+}
+.smart-consult-preplan-content .smart-consult-plan-course-totals li { padding:6px 8px; min-width:0; }
+.smart-consult-preplan-content .smart-consult-plan-course-totals li:nth-child(even) { border-left:1px solid #dce6f5; }
+.smart-consult-plan-course-name { flex:1 1 100px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.smart-consult-preplan-content .smart-consult-plan-teacher { padding:0; background:transparent; border:0; color:#226cbd; }
+.smart-consult-preplan-content .smart-consult-plan-teacher::after { content:" ▸"; }
+@media(max-width:800px) {
+  .smart-consult-detail-preplan .smart-consult-preplan-heading { flex-wrap:wrap; gap:0; }
+  .smart-consult-detail-preplan .smart-consult-preplan-options { flex-basis:100%; gap:17px; }
+  .smart-consult-detail-preplan .smart-consult-preplan-actions { margin:7px 0 8px auto; }
+  .smart-consult-preplan-content .smart-consult-plan-course-totals li:nth-child(even) { border-left:0; }
+  .smart-consult-preplan-content .smart-consult-plan-course-totals li+li { border-top:1px solid #dce6f5; }
+}
+.embedded-renewal-detail .workspace { visibility:hidden; }
+.embedded-renewal-detail .smart-consult-drawer.detail-mode { width:100%; }
+.embedded-renewal-detail .smart-consult-drawer-head { padding-left:20px; }

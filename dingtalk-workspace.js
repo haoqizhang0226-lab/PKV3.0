@@ -3,6 +3,10 @@
   const approval = document.getElementById('ding-approval');
   const list = document.getElementById('ding-card-list');
   const query = document.getElementById('ding-query');
+  const filter = document.getElementById('ding-filter');
+  const field = document.getElementById('ding-filter-field');
+  const value = document.getElementById('ding-filter-value');
+  const clear = document.getElementById('ding-clear');
   const count = document.getElementById('ding-pending-count');
   const detail = document.getElementById('ding-approval-detail');
   const frame = document.getElementById('ding-approval-frame');
@@ -10,10 +14,11 @@
   const tabs = [...document.querySelectorAll('.ding-status-tabs button')];
   let activeStatus = 'pending';
   let openedId;
+  let appliedFilter='';
   const tabFor=item=>item.status==='待审批'?'pending':item.result==='通过'?'approved':'rejected';
   function openDetail(item,action){
     openedId=String(item.id);
-    const params=new URLSearchParams({'approval-detail':openedId,v:'ding-availability-list'});
+    const params=new URLSearchParams({'approval-detail':openedId,v:'ding-approval-ui'});
     if(action)params.set('action',action);
     frame.src='teaching-workspace.html?'+params;
     approval.hidden=true;
@@ -36,11 +41,18 @@
     return button;
   }
   function render() {
-    const keyword = query.value.trim();
+    const match={
+      course:item=>item.subject||'',
+      applicant:item=>item.applicant||'',
+      source:item=>store.sourceLabel(item),
+      type:item=>store.typeLabel(item)
+    }[field.value];
     const items=store.records();
-    count.textContent=items.filter(item=>tabFor(item)==='pending').length;
+    const pending=items.filter(item=>tabFor(item)==='pending').length;
+    count.textContent=pending;
+    count.hidden=pending===0;
     const visible=items.filter(item=>tabFor(item)===activeStatus&&
-      (!keyword||[store.typeLabel(item),store.sourceLabel(item),store.studentName(item),item.subject,item.applicant].some(value=>value?.includes(keyword))));
+      (!appliedFilter||String(match(item)||'').toLowerCase().includes(appliedFilter)));
     list.replaceChildren();
     if (!visible.length) {
       const empty = document.createElement('div');
@@ -57,7 +69,7 @@
       title.textContent=store.typeLabel(item);
       card.append(title);
       for(const [label,value] of [['审批来源',store.sourceLabel(item)],['学生姓名',store.studentName(item)],
-        ['排课科目',item.subject],['首课日期',store.firstDate(item)],['申请人',item.applicant]]){
+        ['排课科目',item.subject],['开课日期',store.firstDate(item)],['申请人',item.applicant]]){
         const row=document.createElement('div');
         row.className='ding-card-row';
         const key=document.createElement('span');
@@ -84,15 +96,35 @@
       list.append(card);
     });
   }
-  document.getElementById('open-scheduling-approval').addEventListener('click', () => { home.hidden = true; approval.hidden = false; render(); window.scrollTo(0, 0); });
+  for(const entry of document.querySelectorAll('[data-open-ding-approval]')){
+    entry.addEventListener('click', () => { home.hidden = true; approval.hidden = false; render(); window.scrollTo(0, 0); });
+  }
   document.getElementById('ding-back').addEventListener('click', () => { approval.hidden = true; home.hidden = false; window.scrollTo(0, 0); });
   tabs.forEach(tab => tab.addEventListener('click', () => {
     activeStatus = tab.dataset.status;
     tabs.forEach(button => { const selected = button === tab; button.classList.toggle('active', selected); button.setAttribute('aria-selected', String(selected)); });
     render();
   }));
-  document.getElementById('ding-search-button').addEventListener('click', render);
-  query.addEventListener('keydown', event => { if (event.key === 'Enter') render(); });
+  function refreshFilter() {
+    const dropdown=['source','type'].includes(field.value);
+    filter.classList.toggle('ding-filter-is-select',dropdown);
+    value.hidden=!dropdown;
+    query.value='';
+    appliedFilter='';
+    clear.hidden=true;
+    if(dropdown){
+      const label=field.options[field.selectedIndex].text;
+      const choices=field.value==='source'?store.approvalSources:Object.values(store.approvalTypeLabels);
+      value.replaceChildren(new Option('请选择'+label,''),...choices.map(choice=>new Option(choice,choice)));
+    }else query.placeholder=field.value==='applicant'?'输入申请人姓名':'请输入关键词查询';
+    render();
+  }
+  field.addEventListener('change',refreshFilter);
+  value.addEventListener('change',()=>{appliedFilter=value.value.toLowerCase();render();});
+  filter.addEventListener('submit',event=>{event.preventDefault();appliedFilter=query.value.trim().toLowerCase();render();});
+  query.addEventListener('input',()=>{clear.hidden=!query.value;});
+  clear.addEventListener('click',()=>{query.value='';appliedFilter='';clear.hidden=true;render();query.focus();});
+  refreshFilter();
   window.addEventListener('message',event=>{
     if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='ding-approval-close')closeDetail();
   });

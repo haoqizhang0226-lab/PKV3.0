@@ -14,9 +14,14 @@
   });
   const student = '授课反馈产品验收';
   const owner = '李春玲';
+  const plans = window.planIdentifiers;
+  const renewalCustomerNumbers = {'授课反馈产品验收':'VA100078710','刘大礼':'VA100012345','陈同学':'VA100086215'};
+  const approvalStore = 'smart-scheduling-teacher-approvals-v1';
   const defaultPackage = '英联邦-英联邦学科-ALEVEL-1v1';
+  const assignment = window.packageOrderAssignment;
   const computer = 'ALEVEL-计算机-AQA-线上';
   const biology = 'ALEVEL-生物-OCR-线下';
+  const renewalExampleId=student+'-续排方案-2026-11-11-(1)';
   const statuses = ['待分配', '处理中', '已完成', '已驳回', '已撤回', '待提交'];
   const properties = ['新增排课单', '变更排课单'];
   const types = ['1V1排课单', '预设班排课单', '自组班排课单'];
@@ -34,28 +39,46 @@
     ['测试1118-新增', '18 11:30:00', 1, '--', 0, '', owner, 0],
     ['班课-数学-排课单', '17 14:10:00', 1, owner, 2, '17 15:10:00', owner, 0]
   ].map(([name, start, type, handler, status, end, applicant, property], index) => ({
-    name, start: '2026-11-' + start, type: types[type], handler, status: statuses[status],
+    id: 'homeroom-order-' + index, name: property === 0 ? assignment.newOrderName(name) : name,
+    start: '2026-11-' + start, type: types[type], handler, status: statuses[status],
     end: end ? '2026-11-' + end : '--', applicant, property: properties[property], dedicated: index < 11
   }));
-  const orderPackages = ['英联邦学科-ALEVEL-商务-1V1', '英联邦学科-GCSE-数学-1V1', '英联邦学科-ALEVEL-计算机-1V1'];
+  const samplePackages = [
+    { system:'英联邦学科', item:'ALEVEL', courses:[{name:'商务',board:'OCR',grade:'AS',mode:'线上',hours:10}] },
+    { system:'英联邦学科', item:'GCSE', courses:[{name:'数学',board:'CAIE',grade:'IG',mode:'线上',hours:8}] }
+  ];
   const sampleOrder = {
-    name: student,
-    start: '2026-11-18 10:30:00', type: types[0], handler: owner, status: statuses[1],
-    end: '--', applicant: owner, property: properties[0], dedicated: true
+    id:'homeroom-combined-demo', created:'2026-11-18 10:30:00', type:types[0], handler:owner, status:statuses[1],
+    finished:'--', applicant:owner, attribute:properties[0],
+    submission:{student,packages:samplePackages,courses:samplePackages.flatMap(pack=>pack.courses)}
   };
-  const sampleSuborders = ordersForPackages(sampleOrder, orderPackages.slice(0, 2));
-  const combinedOrders = [aggregateOrders(sampleOrder, sampleSuborders)];
-  orders.push(...sampleSuborders);
+  const initial = orderRowsFor(sampleOrder,true);
+  const combinedOrders = [initial.parent];
+  orders.unshift(...initial.rows);
 
-  function ordersForPackages(order, packages) {
-    return packages.map(packageName => ({
-      ...order, packageName, name: order.name + '-' + packageName, combined: packages.length > 1
-    }));
+  function orderRowsFor(order,dedicated) {
+    const summary = assignment.combined(order) ? assignment.summarize(order) : null;
+    const rowFor = item => ({
+      order:item, name:item.course, start:item.created, type:item.type, handler:item.handler,
+      status:item.status, end:item.finished, applicant:item.applicant, property:item.attribute,
+      rejectReason:item.rejectReason, scheduleCompletion:item.scheduleCompletion, dedicated, submission:item.submission, supplements:item.supplements,
+      combined:assignment.isChild(item), combinedOrderName:item.combinedOrderName, courses:item.submission.courses
+    });
+    let courseNumber = 0;
+    const rows = (summary?.childOrders || [assignment.apply(order)]).map(item=>{
+      const row = rowFor(item);
+      const snapshot=order.renewalFormalChildren?.find(entry=>entry.id===item.id)?.snapshot;
+      if(snapshot)row.order={...item,renewalFormalSnapshot:snapshot};
+      row.courses = row.courses.map(course=>{
+        const key = 'course-' + (++courseNumber);
+        return {...course,specifiedTeacher:order.submission.specifiedTeachers?.[key],selectedTeacher:order.submission.selectedTeachers?.[key]};
+      });
+      return row;
+    });
+    const parent = summary ? {...rowFor(summary),order,suborders:rows} : null;
+    return {rows,parent};
   }
 
-  function aggregateOrders(order, suborders) {
-    return { ...order, name: suborders.map(item => item.name).join(' / '), suborders };
-  }
   const renewals = [
     ['11-11 17:13', 20, computer, '(1)'], ['11-11 15:58', 10, computer],
     ['11-09 14:15', 10, computer], ['11-08 14:58', 30, computer],
@@ -66,8 +89,171 @@
   ].map(([created, hours, course, suffix = ''], index) => ({
     name: `${student}-续排方案-2026-${created.slice(0, 5)}${suffix ? '-' + suffix : ''}`,
     package: index >= 7 && index <= 9 ? defaultPackage + '、英研-英研留学-升学' : defaultPackage,
-    course, hours, creator: owner, created: '2026-' + created, dedicated: index < 11
+    course, hours, student, creator: owner, created: '2026-' + created, dedicated: index < 11
   }));
+  const renewalStore='homeroom-renewal-plans-v1';
+  function saveRenewalRows() {
+    try {localStorage.setItem(renewalStore,JSON.stringify(renewals));} catch {}
+  }
+  try {
+    const saved=JSON.parse(localStorage.getItem(renewalStore)||'null');
+    if(Array.isArray(saved))renewals.splice(0,renewals.length,...saved);
+  } catch {}
+  let renewalMigration=false;
+  for(const row of renewals){
+    renewalMigration||=row.id==null||row.customerNo==null;
+    row.id??=row.previewOrder?.id||row.name;
+    row.customerNo??=renewalCustomerNumbers[row.student]||'';
+  }
+  renewalMigration=plans.normalize(renewals)||renewalMigration;
+  for(const row of renewals){
+    const name=plans.name(row,'续排方案');
+    if(row.name!==name){row.name=name;renewalMigration=true;}
+    if(row.previewOrder){
+      const submission=row.previewOrder.submission;
+      const customerNo=row.customerNo||submission?.customerNo;
+      if(row.previewOrder.course!==name||submission?.customerNo!==customerNo){
+        row.previewOrder={...row.previewOrder,course:name,submission:{...submission,customerNo}};
+        renewalMigration=true;
+      }
+    }
+  }
+  if(renewalMigration)saveRenewalRows();
+  for(const row of renewals){
+    if(!row.formalOrder)continue;
+    const result=orderRowsFor(row.formalOrder,row.dedicated);
+    orders.unshift(...result.rows);
+    if(result.parent)combinedOrders.unshift(result.parent);
+  }
+
+  function renewalOrder(row) {
+    const formal={renewalFormalResults:row.formalOrderResults,renewalFormalGeneratedAt:row.formalGeneratedAt};
+    if(row.previewOrder)return {...row.previewOrder,...formal};
+    const names=row.course.split('、');
+    const entries=names.map(course=>({course,package:row.package.split('、')[0],
+      kind:'原科目续排',hours:row.hours/names.length,historicalTeachers:[row.creator]}));
+    const order=window.homeroomRenewalForm.buildRenewalOrder(row.student,entries);
+    order.id=row.id;
+    order.course=row.name;
+    order.submission.start=row.created.slice(0,10);
+    order.submission.customerNo=row.customerNo;
+    if(row.id===renewalExampleId) {
+      order.renewalPreview={resultLessons:[['2026-11-11','18:30-20:30','course-1']],
+        selected:{'course-1':row.creator},direct:{}};
+    }
+    return {...order,...formal};
+  }
+  function renewalListRow(row,approvals) {
+    const snapshot=row.previewOrder?.renewalPreview;
+    const transferred=Boolean(row.transferredAt);
+    const formal=Boolean(row.formalGeneratedAt||row.linkedOrderIds?.length);
+    const hasLessons=Boolean(snapshot?snapshot.resultLessons?.length:row.id===renewalExampleId);
+    const assigned=row.handler||row.handlerName;
+    const status=plans.statuses.includes(row.status)?row.status:
+      formal?(transferred?'教务已完结':'已完结'):
+      transferred?(assigned?(hasLessons?'待确认':'教务处理中'):'待分配'):hasLessons?'待确认':'处理中';
+    const selection=snapshot||row.previewOrder?.renewalProgress;
+    const matching=approvals.filter(record=>{
+      try {
+        const [source,id]=JSON.parse(record?.orderKey);
+        if(source!=='homeroom-renewal'||String(id)!==String(row.id))return false;
+      } catch {return false;}
+      const selected=selection?.direct?.[record.courseId]||selection?.selected?.[record.courseId];
+      return !selected||selected===record.teacher;
+    });
+    return {...row,storedRow:row,number:row.schemeNo?'XP'+row.schemeNo:'--',type:'1V1',status,
+      customer:[row.student,row.customerNo].filter(Boolean).join(' '),
+      handler:assigned||(transferred?'教务':row.creator),
+      completedAt:row.completedAt||row.formalGeneratedAt,
+      linked:formal?'已发起':'未发起',approval:plans.approvalResult(matching)};
+  }
+  function renewalApprovals(){
+    try {
+      const records=JSON.parse(localStorage.getItem(approvalStore)||'[]');
+      return Array.isArray(records)?records:[];
+    } catch {return [];}
+  }
+  function openRenewalDetail(dialog,row,trigger){
+    const order=renewalOrder(row);
+    const summary=renewalListRow(row,renewalApprovals());
+    const {submission}=order;
+    const snapshot=order.renewalPreview;
+    const progress=order.renewalProgress;
+    function detailPlan(saved){
+      if(!saved?.resultLessons?.length)return null;
+      const teachers=submission.courses.map((_,index)=>{
+        const id='course-'+(index+1);
+        return saved.direct?.[id]||saved.selected?.[id]||'';
+      });
+      const lessons=saved.resultLessons.map(([date,slot,id,remark])=>{
+        const courseIndex=Number(id.replace('course-',''))-1;
+        const minutes=value=>{const [h,m]=value.split(':').map(Number);return h*60+m;};
+        const [from,to]=slot.split('-').map(minutes);
+        return {date,slot,courseIndex,remark,teacher:teachers[courseIndex],durationHours:(to-from)/60};
+      });
+      const created=String(saved.createdAt||'').replace(/\./g,'-').replace(' ','T');
+      return {lessons,teachers,generatedBy:'homeroom',generatedByName:summary.handler,
+        generatedAt:saved.generatedAt||(created?created+'+08:00':''),pickerSnapshot:saved.pickerSnapshot};
+    }
+    const published=row.renewalPlans?.at(-1);
+    const preplanVersions=(row.renewalPlans||[]).slice(0,-1).map(entry=>({id:entry.id,preview:detailPlan(entry.snapshot)}));
+    const formalOrders=(row.linkedOrderIds||[]).flatMap(id=>{
+      const related=[...combinedOrders,...orders].find(item=>String(item.order?.id??item.id)===String(id));
+      return related?[{id,course:related.name}]:[];
+    });
+    const frame=document.createElement('iframe');
+    frame.className='hr-renewal-detail-frame';
+    frame.title='查看续排方案';
+    frame.renewalDetail={
+      id:'renewal:'+row.id,isRenewal:true,name:row.name,schemeNo:row.schemeNo,consultType:'1V1',
+      customerName:row.student,customerNo:row.customerNo,initiator:row.creator,initiatorRole:'学管师',
+      created:row.created,status:summary.status,handlerName:summary.handler,completedAt:summary.completedAt,
+      transferredToEducator:Boolean(row.transferredAt),transferredAt:row.transferredAt,transferReason:row.transferReason,
+      formalOrders,formalGenerated:summary.linked==='已发起',planConfirmed:row.planConfirmed===true||(!row.renewalPlans&&summary.linked==='已发起'),
+      approvalResult:summary.approval,courses:submission.courses,
+      courseGroups:submission.packages.map(group=>({...group,
+        teacherLevels:group.teacherLevels??group.courses[0]?.teacherLevels,
+        historical:group.courses[0]?.isHistoricalCourse===true||group.courses[0]?.kind==='原科目续排'})),
+      start:snapshot?.orderDates?.start||progress?.orderDates?.start||submission.start,
+      end:snapshot?.orderDates?.end||progress?.orderDates?.end||submission.end,
+      requirement:submission.requirement,attachments:submission.requirementAttachments,
+      supplements:snapshot?.supplementHistory||progress?.supplementHistory||[],
+      teacherStyles:submission.extra?.teacherStyles||[],teacherGender:submission.extra?.teacherGender,
+      progress:submission.extra?.progress,otherRequirement:submission.extra?.otherRequirement,
+      preplanVersions,
+      preview:detailPlan(row.renewalPlans?published?.snapshot:snapshot)
+    };
+    frame.src='index.html?embed-renewal-detail=1';
+    const listeners=new AbortController();
+    function cleanup(){
+      listeners.abort();
+      dialog.classList.remove('hr-renewal-detail-dialog');
+      dialog.removeAttribute('aria-label');
+      frame.remove();
+    }
+    dialog.classList.add('hr-renewal-detail-dialog');
+    dialog.setAttribute('aria-label',frame.title);
+    dialog.replaceChildren(frame);
+    dialog.addEventListener('close',()=>{cleanup();trigger?.focus({preventScroll:true});},{signal:listeners.signal});
+    window.addEventListener('message',event=>{
+      if(event.source!==frame.contentWindow||event.origin!==location.origin)return;
+      if(event.data?.kind==='RENEWAL_DETAIL_CLOSE'){dialog.close();return;}
+      if(event.data?.kind==='RENEWAL_DETAIL_ORDER'){
+        const target=[...combinedOrders,...orders].find(item=>String(item.order?.id??item.id)===String(event.data.id));
+        if(target){cleanup();openOrderDetail(dialog,target);}
+        return;
+      }
+      if(event.data?.kind!=='RENEWAL_DETAIL_OPERATION')return;
+      cleanup();
+      window.homeroomRenewalForm.openSchedule(dialog,order,{
+        ready:(saved,operation)=>saveRenewalPlan(row.student,row.renewalCourses,{...(row.previewOrder||order),renewalPreview:saved},row,operation),
+        progress:saved=>{row.previewOrder={...(row.previewOrder||order),renewalProgress:saved};saveRenewalRows();},
+        openOrder:id=>{openRenewalFormalOrder(dialog,id);},
+        close:()=>openRenewalDetail(dialog,row,trigger)
+      },{view:true});
+    },{signal:listeners.signal});
+    if(!dialog.open)dialog.showModal();
+  }
   const pages = {
     '#my-scheduling': {
       title: '我的排课', add: '新增1V1排课单', rows: orders,
@@ -76,8 +262,10 @@
     },
     '#renewal-plans': {
       title: '续排方案', add: '新增续排方案', rows: renewals,
-      columns: [['name', '续排方案名称'], ['package', '课程包'], ['course', '课程'], ['hours', '续排课时'],
-        ['creator', '创建人'], ['created', '创建时间']]
+      columns: [['number','方案编号'],['student','客户姓名'],['customerNo','客户编号'],['name','方案名称'],
+        ['type','方案类型'],['package','课程包'],['course','课程'],['hours','总课时'],['creator','创建人'],['created','创建时间'],
+        ['status','状态'],['handler','处理人'],['transferredAt','转交时间'],['completedAt','完成时间'],
+        ['linked','发起正式排课'],['approval','教学审批结果']]
     }
   };
   let page;
@@ -87,12 +275,20 @@
   let pageNumber = 1;
   let pageSize = 10;
   let pageRows = [];
-  const escape = value => String(value).replace(/[&<>"']/g, char => ({
+  const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
   const input = (label, name, placeholder) => `<label>${label}<input name="${name}" placeholder="${placeholder}"></label>`;
-  const select = (label, name, options) => `<label>${label}<select name="${name}"><option value="">请选择</option>${options.map(value => `<option>${value}</option>`).join('')}</select></label>`;
+  const select = (label, name, options, empty='请选择') => `<label>${label}<select name="${name}"><option value="">${empty}</option>${options.map(value => `<option value="${value}">${value==='--'?'无需审批（--）':value}</option>`).join('')}</select></label>`;
   const action = (name, label) => `<button type="button" class="hr-service-link" data-action="${name}">${label}</button>`;
+  const renewalDateFilters=[['创建时间','created'],['转交时间','transferredAt'],['完成时间','completedAt']];
+  const dateRange = (label,key) => `<div class="hr-service-range"><span>${label}</span><div><input type="date" name="${key}From" aria-label="${label}开始日期"><span>至</span><input type="date" name="${key}To" aria-label="${label}结束日期"></div></div>`;
+  const renewalFilters = () => input('方案编号','number','请输入方案编号')+input('方案名称','name','请输入方案名称')+
+    input('客户信息','customer','请输入客户姓名或客户编号')+select('方案类型','type',['1V1'],'全部')+
+    select('状态','status',plans.statuses,'全部')+input('创建人','creator','姓名或工号')+
+    renewalDateFilters.map(([label,key])=>dateRange(label,key)).join('')+
+    input('处理人','handler','姓名或工号')+select('发起正式排课','linked',['已发起','未发起'],'全部')+
+    select('教学审批结果','approval',['审批中','审批通过','审批驳回','--'],'全部');
 
   function setServiceOpen(open) {
     serviceToggle.setAttribute('aria-expanded', open);
@@ -102,6 +298,14 @@
   function setOrderMode(mode) {
     orderMode = mode;
     pageNumber = 1;
+    const field=panel.querySelector('select[name="status"]');
+    if(page?.rows===orders&&field){
+      const options=mode==='combined'?['处理中','已完结']:statuses;
+      const current=field.value;
+      field.innerHTML='<option value="">全部</option>'+options.map(label=>'<option>'+label+'</option>').join('');
+      field.value=options.includes(current)?current:'';
+      if(!options.includes(filters.status))delete filters.status;
+    }
     for (const option of panel.querySelectorAll('[data-order-mode]')) {
       option.setAttribute('aria-pressed', option.dataset.orderMode === mode);
     }
@@ -125,11 +329,10 @@
     panel.setAttribute('aria-label', page.title);
     panel.innerHTML = `
       <div class="hr-role">班主任角色: <span>班课班主任</span><button type="button" class="hr-role-switch" role="switch" aria-label="专属班主任" aria-checked="${dedicated}"></button><span>专属班主任</span></div>
-      <form class="hr-filters hr-service-filters">
-        ${ordersPage ? input('排课单名称', 'name', '课程') + select('排课单状态', 'status', statuses)
+      <form class="hr-filters hr-service-filters ${ordersPage?'':'hr-renewal-filters'}">
+        ${ordersPage ? input('排课单名称', 'name', '课程') + select('排课单状态', 'status', orderMode==='combined'?['处理中','已完结']:statuses)
           + select('排课单属性', 'property', properties) + select('排课单类型', 'type', types)
-          + input('申请人姓名', 'applicant', '请输入姓名') : input('续排方案名称', 'name', '请输入')
-          + '<div class="hr-service-range"><span>创建时间</span><div><input type="date" name="from" aria-label="开始时间"><span>至</span><input type="date" name="to" aria-label="结束时间"></div></div>'}
+          + input('申请人姓名', 'applicant', '请输入姓名') : renewalFilters()}
         <div class="hr-filter-actions"><button type="reset" class="hr-button">重置</button><button type="submit" class="hr-button hr-primary">查询</button></div>
       </form>
       <div class="hr-list-actions hr-service-actions">${ordersPage ? `<div class="order-list-mode" role="group" aria-label="排课单列表视图">
@@ -141,12 +344,16 @@
       </table></div>
       <nav class="hr-pagination" aria-label="列表分页"></nav>
       <dialog class="hr-service-dialog" aria-labelledby="hrServiceDialogTitle"></dialog>`;
+    if(!ordersPage)panel.querySelector('dialog').addEventListener('close',event=>{
+      if(event.currentTarget.isConnected)renderRows();
+    });
     const form = panel.querySelector('form');
     form.addEventListener('submit', event => {
       event.preventDefault();
       const values = Object.fromEntries(new FormData(form));
-      if (values.from && values.to && values.from > values.to) {
-        const end = form.elements.to;
+      const invalid=renewalDateFilters.find(([,key])=>values[key+'From']&&values[key+'To']&&values[key+'From']>values[key+'To']);
+      if (invalid) {
+        const end = form.elements[invalid[1]+'To'];
         end.setCustomValidity('结束时间不能早于开始时间');
         end.reportValidity();
         return;
@@ -155,9 +362,10 @@
       pageNumber = 1;
       renderRows();
     });
-    form.addEventListener('input', () => form.elements.to?.setCustomValidity(''));
+    const clearInvalidDates=()=>renewalDateFilters.forEach(([,key])=>form.elements[key+'To']?.setCustomValidity(''));
+    form.addEventListener('input', clearInvalidDates);
     form.addEventListener('reset', () => {
-      form.elements.to?.setCustomValidity('');
+      clearInvalidDates();
       filters = {};
       pageNumber = 1;
       renderRows();
@@ -176,31 +384,17 @@
   }
 
   function addSubmittedOrder(order) {
-    const data = {
-      name: order.course, start: order.created, type: order.type, handler: order.handler,
-      status: order.status, end: order.finished, applicant: order.applicant,
-      property: order.attribute, dedicated, submission: order.submission, supplements: order.supplements
-    };
-    const combined = order.suborders.length > 1;
-    let courseNumber = 0;
-    const suborders = order.suborders.map(item => ({
-      ...data, ...item, combined,
-      courses: item.courses.map(course => {
-        const key = `course-${++courseNumber}`;
-        return { ...course, specifiedTeacher: order.submission.specifiedTeachers?.[key],
-          selectedTeacher: order.submission.selectedTeachers?.[key] };
-      })
-    }));
-    orders.unshift(...suborders);
-    if (combined) combinedOrders.unshift(aggregateOrders(data, suborders));
-    setOrderMode(combined ? 'combined' : 'individual');
+    const {rows,parent} = orderRowsFor(order,dedicated);
+    orders.unshift(...rows);
+    if (parent) combinedOrders.unshift(parent);
+    setOrderMode(parent ? 'combined' : 'individual');
     panel.querySelector('.hr-service-filters').reset();
   }
 
   window.addEventListener('message', event => {
     if (!createDialog.open || event.origin !== location.origin ||
         event.source !== createDialog.querySelector('iframe')?.contentWindow) return;
-    if (event.data?.kind === 'homeroom-order-created' && event.data.order?.suborders?.length) {
+    if (event.data?.kind === 'homeroom-order-created' && event.data.order?.submission?.courses?.length) {
       addSubmittedOrder(event.data.order);
     }
     if (event.data?.kind === 'homeroom-order-close') createDialog.close();
@@ -212,20 +406,66 @@
     if (event.data?.kind === 'homeroom-drawer-close') createDialog.classList.remove('hr-scheduling-active');
   });
 
-  function orderCourses(courses) {
-    if (!courses?.length) return '';
-    return `<ul class="hr-suborder-courses">${courses.map(course => {
-      const fields = [course.subject || course.name, course.board, course.grade, course.mode,
-        course.hours && `${course.hours} 课时`, course.specifiedTeacher && `指定教师 ${course.specifiedTeacher}`,
-        course.selectedTeacher && `授课教师 ${course.selectedTeacher}`];
-      return `<li>${escape(fields.filter(value => value && value !== '--').join(' · '))}</li>`;
-    }).join('')}</ul>`;
+  function openOrderDetail(dialog,row,{goSchedule=false}={}) {
+    const order = {
+      ...row.order, id: row.order?.id ?? row.id, course: row.name,
+      created: row.start, type: row.type, attribute: row.property,
+      handler: row.suborders ? row.order.handler : row.handler,
+      status: row.suborders ? row.order.status : row.status, finished: row.end, applicant: row.applicant,
+      submission: row.submission || {courses: []}
+    };
+    delete order.childOrders;
+    const params = new URLSearchParams({
+      'embed-homeroom-order-detail': '1', 'order-list-view': String(order.id),
+      'order-mode': row.suborders ? 'combined' : 'individual'
+    });
+    if(goSchedule)params.set('open-renewal-formal','1');
+    const frame = document.createElement('iframe');
+    frame.className = 'hr-order-detail-frame';
+    frame.title = row.suborders ? '组合排课单详情' : '排课单详情';
+    frame.src = `educator.html?${params}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+    dialog.replaceChildren(frame);
+    dialog.setAttribute('aria-label',frame.title);
+    const close = event => {
+      if(event.source === frame.contentWindow && event.origin === location.origin
+        && event.data?.kind === 'homeroom-order-detail-close') dialog.close();
+    };
+    window.addEventListener('message',close);
+    dialog.addEventListener('close',() => {
+      window.removeEventListener('message',close);
+      dialog.removeAttribute('aria-label');
+      frame.remove();
+      renderRows();
+    },{once:true});
+    if(!dialog.open)dialog.showModal();
   }
 
+  function openRenewalFormalOrder(dialog,id){
+    const row=orders.find(item=>String(item.order?.id)===String(id));
+    if(!row)return;
+    openOrderDetail(dialog,row,{goSchedule:true});
+  }
+  panel.addEventListener('renewal-open-formal-order',event=>{
+    const dialog=event.target.closest('dialog');
+    if(dialog)openRenewalFormalOrder(dialog,event.detail.id);
+  });
+
   function renderRows() {
-    let source = page.rows === orders && orderMode === 'combined' ? combinedOrders.map(order => ({
-      ...order, status: order.suborders.every(item => item.status === statuses[4]) ? statuses[4] : order.status
-    })) : page.rows;
+    const currentRow = row => {
+      if (row.status === '已撤回') return row;
+      const order = assignment.apply(row.order || {id:row.id,status:row.status,handler:row.handler});
+      return {...row,status:order.status,handler:order.handler};
+    };
+    let source = page.rows;
+    if (source === orders) {
+      source = orderMode === 'combined' ? combinedOrders.map(row => {
+        const summary = assignment.summarize(row.order);
+        return {...row,status:summary.status,handler:summary.handler};
+      }) : orders.map(currentRow);
+    } else {
+      const approvals=renewalApprovals();
+      source=renewals.map(row=>renewalListRow(row,approvals));
+    }
     if(page.rows===orders && orderMode==='individual'){
       let drafts=[];
       try { drafts=JSON.parse(localStorage.getItem('teacher-scheduling-v3-pending-submissions-homeroom')||'[]'); } catch {}
@@ -235,10 +475,18 @@
       })),...source];
     }
     const results = source.filter(row => row.dedicated === dedicated && Object.entries(filters).every(([key, value]) => {
-      if (!value.trim()) return true;
-      if (key === 'from') return row.created.slice(0, 10) >= value;
-      if (key === 'to') return row.created.slice(0, 10) <= value;
-      return key === 'name' || key === 'applicant' ? row[key].toLowerCase().includes(value.trim().toLowerCase()) : row[key] === value;
+      const query=value.trim();
+      if (!query) return true;
+      const range=/^(created|transferredAt|completedAt)(From|To)$/.exec(key);
+      if(range){
+        const date=row[range[1]]?.slice(0,10);
+        return Boolean(date&&(range[2]==='From'?date>=query:date<=query));
+      }
+      if(['name','applicant','number','customer','creator','handler'].includes(key)){
+        const value=['creator','handler'].includes(key)&&row[key]===owner?row[key]+' VA000811':row[key];
+        return String(value??'').toLowerCase().includes(query.toLowerCase());
+      }
+      return row[key] === query;
     }));
     const count = Math.max(1, Math.ceil(results.length / pageSize));
     pageNumber = Math.min(count, Math.max(1, pageNumber));
@@ -246,8 +494,9 @@
     pageRows = results.slice(start, start + pageSize);
     panel.querySelector('tbody').innerHTML = pageRows.map((row, index) => `
       <tr data-row="${index}">
-        ${page.columns.map(([key]) => `<td title="${escape(row[key])}">${page.rows === orders && key === 'name'
-          ? action(row.draftId?'resume':'view', (row.combined ? '<span class="order-origin-badge">组合</span>' : '') + escape(row[key])) : escape(row[key])}</td>`).join('')}
+        ${page.columns.map(([key]) => `<td title="${escape(row[key]??'--')}">${page.rows === orders && key === 'name'
+          ? action(row.draftId?'resume':'view', (row.combined ? '<span class="order-origin-badge">组合</span>' : '') + escape(row[key]))
+          : escape(row[key]===undefined||row[key]===null||row[key]===''?'--':row[key])}</td>`).join('')}
         <td>${page.rows === orders ? (row.draftId ? action('resume','去提交') : !row.suborders && row.status === '待分配' ? action('withdraw', '撤回') : '')
           : action('preview', '预览') + action('view', '查看') + action('delete', '删除')}</td><td></td>
       </tr>`).join('') || `<tr><td colspan="${page.columns.length + 2}" class="hr-empty">暂无数据</td></tr>`;
@@ -273,85 +522,120 @@
     });
   }
 
-  function openDialog(actionName, row) {
+  function openDialog(actionName, row,trigger) {
     if(actionName==='resume'&&row?.draftId){openCreateOrder(row.draftId);return;}
     const dialog = panel.querySelector('dialog');
     const ordersPage = page.rows === orders;
+    if (ordersPage && actionName === 'view' && row) {
+      openOrderDetail(dialog,row);
+      return;
+    }
     if (actionName === 'add' && !ordersPage) {
       window.homeroomRenewalForm.open(dialog, saveRenewalPlan);
       return;
     }
-    if (actionName === 'preview' && row?.previewOrder) {
-      dialog.innerHTML = '';
-      window.homeroomRenewalForm.openSchedule(dialog, row.previewOrder, {
-        ready: snapshot => { row.previewOrder.renewalPreview = snapshot; }
-      });
+    if (!ordersPage && actionName === 'preview' && row) {
+      window.homeroomRenewalPreview.open(dialog,row,renewalOrder(row),trigger);
       return;
     }
-    const removing = actionName === 'delete' || actionName === 'withdraw';
+    if (!ordersPage && actionName === 'view' && row) {
+      openRenewalDetail(dialog,row,trigger);
+      return;
+    }
+    if (!row || !['delete','withdraw'].includes(actionName)) return;
     const verb = actionName === 'delete' ? '删除' : '撤回';
-    const title = removing ? verb + (ordersPage ? '排课单' : '续排方案')
-      : actionName === 'preview' ? '续排方案预览' : row?.suborders ? '组合排课单详情' : ordersPage ? '排课单详情' : '续排方案详情';
-    const details = row ? page.columns.filter(([key]) => !ordersPage || key !== 'status').map(([key, label]) => `<dt>${label}</dt><dd>${escape(row[key])}</dd>`).join('') : '';
-    const packages = row?.suborders ? `<dt>包含排课单</dt><dd class="hr-combined-suborders">${row.suborders.map((item, index) =>
-      `<section>排课单名称：<button type="button" class="hr-service-link" data-suborder="${index}">${escape(item.name)}</button>${orderCourses(item.courses)}</section>`).join('')}</dd>`
-      : row?.packageName ? `<dt>课时包</dt><dd>${escape(row.packageName)}${orderCourses(row.courses)}</dd>` : '';
-    const renewal = row?.renewalCourses ? `<dt>学生姓名</dt><dd>${escape(row.student)}</dd>
-      <dt>方案课程</dt><dd><ul class="hr-suborder-courses">${row.renewalCourses.map(item =>
-        `<li>${escape([item.kind, item.course, item.hours + ' 课时', item.teacher].join(' · '))}</li>`).join('')}</ul></dd>` : '';
-    const submission = row?.submission;
-    const request = submission ? `<dt>学生姓名</dt><dd>${escape(submission.student || '--')}</dd>
-      <dt>排课类型</dt><dd>${escape(submission.type || '--')}</dd>
-      <dt>开课日期</dt><dd>${escape(submission.start || '--')}</dd>
-      <dt>结课日期</dt><dd>${escape(submission.end || '排完全部课程结束')}</dd>
-      ${submission.schedulingHandler === 'self'
-        ? `<dt>班课班主任</dt><dd>${escape(submission.classOwner || '学生的专属班主任')}</dd>`
-        : ''}` : '';
-    const {requirementsHeading,historyMarkup,preciseDescription}=window.orderAnalysisSummary;
-    const orderRequirements=ordersPage&&row ? `<section class="hr-service-order-requirements"><h3>${requirementsHeading(row.status)}</h3>
-      ${request?`<dl>${request}</dl>`:''}
-      ${historyMarkup('排课时间要求',{
-        text:submission?.originalTimeRequirement??(submission?.requirement||preciseDescription(submission?.preciseTime)),
-        attachments:submission?.requirementAttachments,supplements:row.supplements
-      })}</section>` : '';
+    const title = verb + (ordersPage ? '排课单' : '续排方案');
     dialog.innerHTML = `<form method="dialog"><header><h2 id="hrServiceDialogTitle">${title}</h2><button type="button" class="hr-dialog-close" aria-label="关闭">×</button></header>
-      <div class="hr-service-dialog-body">${removing
-        ? `<p>确认${verb}「${escape(row.name)}」？</p>` : `<dl>${details}${packages}${renewal}${ordersPage?'':request}</dl>${orderRequirements}`}</div>
-      <footer><button type="button" class="hr-button" data-dismiss>${removing ? '取消' : '关闭'}</button>
-      ${removing ? `<button type="submit" class="hr-button hr-primary">确认${verb}</button>` : ''}</footer></form>`;
+      <div class="hr-service-dialog-body"><p>确认${verb}「${escape(row.name)}」？</p></div>
+      <footer><button type="button" class="hr-button" data-dismiss>取消</button>
+      <button type="submit" class="hr-button hr-primary">确认${verb}</button></footer></form>`;
     dialog.querySelectorAll('.hr-dialog-close, [data-dismiss]').forEach(button => button.addEventListener('click', () => dialog.close()));
-    dialog.querySelectorAll('[data-suborder]').forEach(button => button.addEventListener('click', () => {
-      dialog.close();
-      openDialog('view', row.suborders[Number(button.dataset.suborder)]);
-    }));
     dialog.querySelector('form').addEventListener('submit', event => {
       event.preventDefault();
-      if (actionName === 'withdraw') row.status = '已撤回';
-      if (actionName === 'delete') renewals.splice(renewals.indexOf(row), 1);
+      if (actionName === 'withdraw') {
+        const original = orders.find(item => (item.order?.id ?? item.id) === (row.order?.id ?? row.id));
+        if (original) original.status = '已撤回';
+      }
+      if (actionName === 'delete') {renewals.splice(renewals.indexOf(row), 1);saveRenewalRows();}
       dialog.close();
       renderRows();
     });
     dialog.showModal();
   }
 
-  function saveRenewalPlan(student, courses, previewOrder, current) {
+  function applyRenewalCompletion(row,snapshot) {
+    if(!snapshot?.formalGeneratedAt)return;
+    row.formalGeneratedAt=snapshot.formalGeneratedAt;
+    row.completedAt=snapshot.formalGeneratedAt;
+    row.status=row.transferredAt?'教务已完结':'已完结';
+  }
+
+  function createRenewalFormalOrder(row,previewOrder){
+    if(row.formalOrder)return;
+    const snapshot=previewOrder.renewalPreview;
+    const submission=previewOrder.submission;
+    const order={
+      id:'renewal-formal-'+crypto.randomUUID(),source:'homeroom',renewalId:row.id,
+      course:assignment.combinedName(submission),status:'处理中',type:'1V1排课单',attribute:'新增排课单',
+      created:snapshot.formalGeneratedAt,handler:row.handler||row.creator,applicant:row.creator,finished:'--',
+      submission:{...submission},renewalFormalSnapshot:{...snapshot,draft:null}
+    };
+    if(!assignment.combined(order))order.course=assignment.packageName(submission,submission.packages?.[0]||{courses:submission.courses});
+    const results=orderRowsFor(order,row.dedicated);
+    let offset=0;
+    for(const result of results.rows){
+      const count=result.order.submission.courses.length;
+      const renumber=id=>Number(id.slice(7))-offset;
+      const remap=map=>Object.fromEntries(Object.entries(map||{}).filter(([id])=>renumber(id)>0&&renumber(id)<=count)
+        .map(([id,value])=>['course-'+renumber(id),value]));
+      result.order.renewalFormalSnapshot={...order.renewalFormalSnapshot,selected:remap(snapshot.selected),direct:remap(snapshot.direct),
+        resultLessons:snapshot.resultLessons.filter(([, ,id])=>renumber(id)>0&&renumber(id)<=count)
+          .map(([date,slot,id,remark])=>[date,slot,'course-'+renumber(id),remark])};
+      offset+=count;
+    }
+    order.renewalFormalChildren=results.rows.map(item=>({id:item.order.id,snapshot:item.order.renewalFormalSnapshot}));
+    row.formalOrder=order;
+    row.linkedOrderIds=[order.id];
+    row.formalOrderResults=results.rows.map((item,index)=>({
+      id:item.order.id,name:item.name,package:submission.packages?.[index]?.name,
+      courses:item.courses.map(course=>[course.item,course.subject||course.name,course.board,course.mode].filter(part=>part&&part!=='--').join('-')).join('、'),
+      at:snapshot.formalGeneratedAt,created:'创建成功',synced:'已同步'
+    }));
+    orders.unshift(...results.rows);
+    if(results.parent)combinedOrders.unshift(results.parent);
+  }
+
+  function saveRenewalPlan(student, courses, previewOrder, current, operation) {
     if (current) {
-      current.renewalCourses = courses;
+      if(courses)current.renewalCourses = courses;
+      if(!current.renewalPlans){
+        const legacy=renewalOrder(current).renewalPreview;
+        current.renewalPlans=legacy?.resultLessons?.length?[{id:'legacy',snapshot:legacy}]:[];
+      }
+      if(operation){
+        if(operation.action==='生成方案'){
+          current.renewalPlans.push({id:crypto.randomUUID(),snapshot:previewOrder.renewalPreview});
+        }
+        if(operation.action==='发起正式排课')createRenewalFormalOrder(current,previewOrder);
+      }
       current.previewOrder = previewOrder;
+      applyRenewalCompletion(current,previewOrder.renewalPreview);
+      saveRenewalRows();
       return current;
     }
-    const created = new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Shanghai' }).slice(0, 16);
-    const baseName = `${student}-续排方案-${created.slice(0, 10)}`;
-    let name = baseName;
-    for (let suffix = 1; renewals.some(row => row.name === name); suffix++) name = `${baseName}-(${suffix})`;
+    const identity={id:previewOrder.id,student,customerNo:renewalCustomerNumbers[student]||'',created:plans.timestamp()};
+    if(!plans.allocate(renewals,identity))return null;
+    const name=plans.name(identity,'续排方案');
     const row = {
-      name, student, created, creator: owner, dedicated,
+      ...identity,name,creator:owner,dedicated,
       package: [...new Set(courses.map(course => course.package))].join('、'),
       course: courses.map(course => course.course).join('、'),
       hours: courses.reduce((total, course) => total + course.hours, 0),
-      renewalCourses: courses, previewOrder
+      renewalCourses: courses, renewalPlans:[], previewOrder:{...previewOrder,course:name,
+        submission:{...previewOrder.submission,customerNo:identity.customerNo}}
     };
     renewals.unshift(row);
+    saveRenewalRows();
     panel.querySelector('.hr-service-filters').reset();
     return row;
   }
@@ -379,9 +663,13 @@
         openCreateOrder();
         return;
       }
-      openDialog(button.dataset.action, pageRows[button.closest('tr')?.dataset.row]);
+      const row=pageRows[button.closest('tr')?.dataset.row];
+      openDialog(button.dataset.action,row?.storedRow||row,button);
     }
   });
   window.addEventListener('hashchange', showPage);
+  window.addEventListener('storage',event=>{
+    if(page?.rows===renewals&&event.key===approvalStore)renderRows();
+  });
   showPage();
 })();

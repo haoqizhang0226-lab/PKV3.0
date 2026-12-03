@@ -1,0 +1,13 @@
+/* Reuse the educator teacher selector inside the sales consultation drawer. */
+body.consult-preview-mode .legacy-app{display:none}
+body.consult-preview-mode.formal-page-active .legacy-app{display:grid;grid-template-columns:minmax(0,1fr)}
+body.consult-preview-mode.formal-page-active :is(.legacy-sidebar,.legacy-topbar){display:none}
+body.consult-preview-mode.formal-page-active .formal-fixed-footer{left:0}
+body.consult-preview-mode.educator-workspace{padding-right:0!important}
+body.consult-preview-mode .prototype-global-nav,body.consult-preview-mode .prototype-notes{display:none!important}
+body.consult-preview-mode #modalBackdrop.flow-drawer-backdrop{position:fixed;inset:0;background:#f5f8fc}
+body.consult-preview-mode #modalBackdrop.flow-drawer-backdrop .wizard:is([data-step="3"],.educator-teacher-flow[data-step="1"]){width:100vw;max-width:none;height:100vh;height:100dvh;box-shadow:none;animation:none}
+body.consult-preview-mode .teacher-direct-toolbar{margin-top:0}
+html.consult-teacher-detail,html.consult-teacher-detail body.educator-workspace{background:transparent!important;overflow:hidden}
+.consult-teacher-detail body > :not(#teacherLoadBackdrop):not(#teacherPickerDialog){display:none!important}
+.consult-teacher-detail #teacherLoadBackdrop footer{gap:8px}

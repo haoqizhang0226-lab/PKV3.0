@@ -1,0 +1,228 @@
+/* ===== V3.3 排课工作台：侧栏收起、按钮分组、课节气泡与调整 ===== */
+
+/* --- 1. 左侧「排课信息」通过工具栏按钮显示，收起时不占宽度 --- */
+.formal-schedule-page .formal-layout.side-collapsed { grid-template-columns: minmax(0,1fr); }
+.formal-schedule-page .formal-layout.side-collapsed .formal-side-column { display: none; }
+.formal-schedule-page .formal-side-card { border: 0; box-shadow: none; border-radius: 5px; }
+.formal-schedule-page .formal-side-title { min-height: 54px; padding: 0 16px; border-color: #eceef1; font-size: 16px; color: #171d26; }
+.formal-schedule-page .formal-side-toggle { border: 0; padding: 3px 0 3px 8px; background: transparent; color: #2d84ef; font-size: 19px; line-height: 1.2; cursor: pointer; }
+.formal-schedule-page .formal-side-toggle:hover { color: #1662c3; }
+.formal-schedule-page .formal-side-info { padding: 0 16px; }
+.formal-schedule-page .formal-side-info > .formal-side-fields { margin: 0; padding: 15px 0 17px; gap: 12px; }
+.formal-side-fields > div dt { flex: 0 0 111px; color: #68717c; }
+.formal-side-fields > div dt::after { content: '：'; float: right; }
+.formal-side-fields > div dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: #242b34; font-weight: 600; }
+.formal-schedule-page .formal-side-class-block { padding: 14px 0 15px; border-top: 1px solid #eceef1; background: #fff; }
+.formal-schedule-page .formal-side-class-head { margin-bottom: 12px; color: #5233d8; }
+.formal-schedule-page .formal-side-class-head::before { width: 5px; height: 13px; background: #8767ff; border-radius: 5px; }
+.formal-schedule-page .formal-side-class-tag { padding: 0; border: 0; gap: 1px; background: transparent; color: #7958ee; font-size: 11px; }
+.formal-side-class-tag b { color: #5233d8; }
+.formal-schedule-page .formal-side-class-name { margin-bottom: 5px; color: #272d35; line-height: 1.65; word-break: normal; overflow-wrap: anywhere; }
+.formal-side-class-number { margin-bottom: 10px; color: #434b55; font-size: 12px; }
+.formal-schedule-page .formal-side-course-row { padding: 6px 0; align-items: baseline; color: #606a76; font-size: 12px; }
+.formal-schedule-page .formal-side-course-row + .formal-side-course-row { border-top: 0; }
+.formal-schedule-page .formal-side-course-row span { white-space: normal; overflow-wrap: anywhere; }
+.formal-schedule-page .formal-side-course-row small { color: #747d88; font-size: inherit; }
+
+.formal-schedule-page .formal-toolbar { height: auto; min-height: 54px; padding-block: 8px; background: #f7f8fa; box-shadow: none; }
+.formal-schedule-page .formal-toolbar-right { justify-content: flex-end; flex-wrap: wrap; }
+.formal-schedule-page .formal-toolbar-right > button,
+.formal-schedule-page .formal-toolbar-dropdown > button { min-height: 33px; border-color: #cfd6e1; border-radius: 5px; color: #525c68; background: #fff; white-space: nowrap; }
+.formal-schedule-page .formal-toolbar-right #formalViewSchedule { padding-inline: 16px; border: 0; color: #fff; background: linear-gradient(100deg,#6640eb,#008bf3); }
+.formal-schedule-page .formal-toolbar-right #formalFinish { padding-inline: 16px; color: #fff; background: #3483ed; border-color: #3483ed; }
+.formal-schedule-page .renewal-formal-action { display:inline-flex; flex:none; border-radius:4px; overflow:hidden; background:#3483ed; }
+.formal-schedule-page .renewal-formal-action #formalFinish { border-radius:4px 0 0 4px; }
+.formal-schedule-page .renewal-formal-action #formalFinish:disabled { background:#6299e1; border-color:#6299e1; color:#fff; cursor:default; }
+.formal-schedule-page .renewal-formal-action #renewalOperationLog { width:30px; min-width:30px; padding:0; border:1px solid #3483ed; border-left:1px solid #ffffff66; border-radius:0 4px 4px 0; background:#3483ed; color:#fff; font-size:15px; }
+.formal-schedule-page .renewal-formal-action #renewalOperationLog:hover { background:#246fd1; }
+.formal-schedule-page.formal-renewal-workbench { padding-bottom:0; }
+.formal-schedule-page .renewal-launch-dialog { width:min(900px,calc(100vw - 24px)); }
+.formal-schedule-page .renewal-launch-log { width:min(1680px,calc(100vw - 24px)); }
+.renewal-launch-dialog .formal-dialog-body { padding:18px; }
+.renewal-launch-dialog:has(#renewalConfirmLaunch) .formal-dialog-body { min-height:120px; }
+.renewal-launch-dialog h3 { margin:0 0 18px; color:#3081ef; font-size:13px; }
+.renewal-launch-dialog .renewal-launch-success { color:#03ac57; }
+.formal-schedule-page .formal-toolbar-right > button:hover,
+.formal-schedule-page .formal-toolbar-dropdown > button:hover { filter: brightness(.97); }
+.formal-toolbar-dropdown { position: relative; }
+.formal-toolbar-dropdown > button span { display: inline-grid; place-items: center; width: 17px; height: 17px; margin-left: 7px; color: #2b7fea; background: #e8f0fd; border-radius: 3px; }
+.formal-toolbar-menu { position: absolute; z-index: 35; right: 0; top: calc(100% + 6px); min-width: 126px; padding: 5px; border: 1px solid #edf0f4; border-radius: 7px; background: #fff; box-shadow: 0 8px 23px #152e5122; }
+.formal-toolbar-menu.opens-above { top: auto; bottom: calc(100% + 6px); }
+.formal-toolbar-menu[hidden], #formalTeacherWorkContent[hidden] { display: none; }
+.formal-schedule-page .formal-toolbar-menu button { display: block; width: 100%; border: 0; border-radius: 4px; padding: 6px 10px; text-align: left; white-space: nowrap; }
+.formal-schedule-page .formal-toolbar-menu button:hover:not(:disabled) { background: #edf5ff; color: #2476d9; }
+.formal-toolbar-menu button:disabled { opacity: .5; cursor: not-allowed; }
+.formal-teaching-heading,.formal-head-actions,.formal-head-actions .formal-head-group { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.formal-teaching-heading { gap: 16px; }
+.formal-head-actions { justify-content: flex-end; }
+.formal-teaching-header button { min-height: 29px; padding: 0 10px; border: 1px solid #cfd6e1; border-radius: 4px; background: #fff; color: #555f6c; font-size: 12px; white-space: nowrap; }
+.formal-teaching-header button:hover, .formal-teaching-header button[aria-expanded="true"]:not(.formal-teaching-toggle) { color: #236fc5; border-color: #b3cff3; background: #f2f8ff; }
+.formal-teaching-header #formalRefresh { border-color: #3483ed; background: #3483ed; color: #fff; }
+.formal-teaching-header #formalRefresh:hover { background: #276fcf; border-color: #276fcf; }
+.formal-teaching-header .formal-teaching-toggle { width: 30px; padding: 0; border: 0; font-size: 18px; }
+.formal-teaching-toggle[aria-expanded="false"] { transform: rotate(-90deg); }
+
+.formal-approval-dialog { width: min(900px,100%); }
+.formal-approval-order { margin-bottom: 14px !important; color: #4b607c; }
+.formal-approval-table-wrap { overflow-x: auto; border: 1px solid #dbe4ef; border-radius: 5px; }
+.formal-approval-table-wrap table { width: 100%; min-width: 760px; border-collapse: collapse; }
+.formal-approval-table-wrap th,.formal-approval-table-wrap td { padding: 10px 12px; border-bottom: 1px solid #e8edf4; text-align: left; font-size: 12px; white-space: nowrap; }
+.formal-approval-table-wrap th { background: #f5f8fc; color: #617792; }
+.formal-approval-table-wrap tr:last-child td { border-bottom: 0; }
+.formal-approval-empty { padding: 35px 15px; border: 1px solid #e2e9f2; border-radius: 5px; color: #8a99ac; text-align: center; }
+
+/* --- 3. 教师日程：绿色格子气泡、二次确认、调整提示 --- */
+.formal-teacher-slot[data-lesson-slot] { cursor: pointer; }
+.formal-lesson-popover {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 128px;
+  padding: 6px;
+  border: 1px solid #d7e2ef;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 12px 30px #1b305233;
+}
+.formal-lesson-popover[hidden] { display: none; }
+.formal-lesson-popover::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 16px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg);
+  border-left: 1px solid #d7e2ef;
+  border-top: 1px solid #d7e2ef;
+  background: #fff;
+}
+.formal-lesson-popover button {
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #33465f;
+  font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.formal-lesson-popover button:hover { background: #f0f6ff; color: #245fa7; }
+.formal-lesson-popover button[data-lesson-action="delete"]:hover { background: #fff1ef; color: #c0472f; }
+
+.formal-lesson-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #17264480;
+}
+.formal-lesson-confirm-backdrop[hidden] { display: none; }
+.formal-lesson-confirm-window {
+  width: min(360px,calc(100vw - 32px));
+  padding: 20px 22px 16px;
+  border: 1px solid #dce5f0;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 20px 60px #172e4b4a;
+}
+.formal-lesson-confirm-window h3 { margin: 0; color: #263d59; font-size: 15px; font-weight: 600; line-height: 1.6; }
+.formal-lesson-confirm-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 20px; }
+.formal-lesson-confirm-actions button {
+  min-height: 32px;
+  padding: 0 15px;
+  border: 1px solid #d2dce9;
+  border-radius: 4px;
+  background: #fff;
+  color: #506780;
+  font-size: 12px;
+  cursor: pointer;
+}
+.formal-lesson-confirm-actions button.primary { border-color: #317ce6; background: #317ce6; color: #fff; }
+
+.formal-adjust-tip {
+  position: fixed;
+  left: 50%;
+  bottom: 52px;
+  transform: translateX(-50%);
+  z-index: 160;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 40px);
+  padding: 8px 12px;
+  border: 1px solid #b7d3f7;
+  border-radius: 6px;
+  background: #eef6ff;
+  box-shadow: 0 8px 24px #1b30521f;
+  color: #245fa7;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.formal-adjust-tip[hidden] { display: none; }
+.formal-adjust-tip button {
+  min-height: 24px;
+  padding: 0 10px;
+  border: 1px solid #9fc1ee;
+  border-radius: 4px;
+  background: #fff;
+  color: #245fa7;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.formal-teacher-scroll.is-adjusting [data-lesson-slot] { cursor: cell; box-shadow: inset 0 0 0 2px #f0a33a; }
+.formal-teacher-scroll.is-adjusting [data-lesson-slot].is-adjust-source { box-shadow: inset 0 0 0 3px #ff8a00; }
+
+@media (max-width: 1180px) {
+  .formal-schedule-page .formal-layout.side-collapsed .formal-side-column { display: none; }
+}
+.formal-audit-dialog { width: min(820px, 100%); max-height: min(82dvh, 760px); }
+.formal-audit-dialog .formal-dialog-body { background: #f6f8fc; }
+.formal-audit-overview { margin-bottom: 16px; }
+.formal-audit-overview dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.formal-audit-overview dl div { padding: 11px 13px; border: 1px solid #dfE7f4; border-radius: 7px; background: #fff; }
+.formal-audit-overview dt { color: #526985; font-size: 12px; }
+.formal-audit-overview dd { margin: 5px 0 0; color: #193f7a; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.formal-audit-course { margin-bottom: 10px; background: #fff; border: 1px solid #e3e9f3; border-radius: 8px; overflow: hidden; }
+.formal-audit-course:last-child { margin-bottom: 0; }
+.formal-audit-course-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; background: #f6f8fc; }
+.formal-audit-course-heading h3 { margin: 0; padding-left: 8px; border-left: 3px solid #235df0; color: #182844; font-size: 14px; }
+.formal-audit-course-heading div { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.formal-audit-teacher { margin-left: 6px; color: #63728a; font-size: 12px; font-weight: 400; }
+.formal-audit-table-scroll { overflow: auto; }
+.formal-audit-course .result-period-table { min-width: 0; font-size: 12px; }
+.formal-audit-course .result-period-table :is(th,td) { padding: 9px 7px; border: 0; border-top: 1px solid #edf1f7; background: #fff; color: #182844; text-align: left; }
+.formal-audit-course .result-period-table :is(th,td):first-child { padding-left: 12px; }
+.formal-audit-course .result-period-table :is(th,td):last-child { padding-right: 12px; }
+.formal-audit-course .result-period-table th { color: #63728a; font-weight: 500; }
+.formal-audit-course .result-period-table td strong { color: inherit; }
+.formal-audit-course .result-status { display: inline-block; padding: 4px 7px; border-radius: 5px; font-size: 11px; font-weight: 500; }
+.formal-audit-course .result-status.unmet { background: #fff1df; color: #9e4c0b; }
+.formal-audit-course .result-status.met { background: #e7f7ee; color: #157144; }
+.formal-audit-course button.result-status { border: 0; }
+.formal-audit-course button.result-status:hover { text-decoration: underline; }
+.formal-audit-lessons { position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(550px, calc(100vw - 24px)); max-height: min(50vh, 360px); padding: 12px; overflow: auto; border: 1px solid #d9e5f3; border-radius: 8px; background: #fff; color: #203653; box-shadow: 0 8px 24px #1b385730; }
+.formal-audit-lessons ul { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 8px 0 0; padding: 0; list-style: none; }
+.formal-audit-lessons li { padding: 5px 7px; border-radius: 4px; background: #f0f4fb; font-size: 12px; }
+.formal-bottom-panel { scroll-margin-top: 58px; }
+.formal-backfill-hint { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 5px 14px; margin-left: auto; color: #405e84; font-size: 12px; }
+.formal-backfill-hint button { padding: 0; border: 0; background: transparent; color: #245fae; cursor: pointer; font: inherit; }
+.formal-backfill-hint button:hover { text-decoration: underline; }
+.formal-teacher-table th.formal-backfill-date { background: #e5eeff; color: #214e93; }
+.formal-teacher-slot.is-backfill,
+.formal-teacher-scroll.is-adjusting [data-empty-slot] { background: #effbe7; outline: 1px dashed #438b37; outline-offset: -2px; box-shadow: none; cursor: pointer; }
+.formal-teacher-scroll.is-adjusting [data-empty-slot] { cursor: copy; }
+.formal-calendar-legend .backfill::before { background: #effbe7; border: 1px dashed #438b37; }
+@media (max-width: 550px) {
+  .formal-audit-overview dl { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .formal-audit-overview dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .formal-audit-overview dd { margin: 0; font-size: 15px; }
+}

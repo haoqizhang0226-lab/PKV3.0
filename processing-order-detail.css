@@ -1,0 +1,49 @@
+.processing-order-detail{min-width:0;margin:0;color:#182840;background:#fff;border:1px solid #e4e9f1;border-radius:5px;overflow:hidden}
+.processing-order-heading{position:relative;min-height:48px;box-sizing:border-box;display:flex;align-items:center;padding:0 17px;border-bottom:1px solid #e7ecf3}
+.processing-order-heading h2{margin:0;color:#182840;font-size:14px;font-weight:700}
+.processing-order-stamp{position:absolute;top:4px;right:19px;padding:2px 10px;border:3px double #eab455;border-radius:4px;color:#9c650e;font-size:12px;font-weight:700;line-height:1.3;transform:rotate(13deg);user-select:none}
+.processing-order-detail .processing-order-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0;padding:16px 17px 18px}
+.processing-order-status div{min-width:0}
+.processing-order-detail .processing-order-status dt{margin:0 0 6px;color:#607088;font-size:12px;font-weight:400}
+.processing-order-detail .processing-order-status dd{margin:0;color:#182840;font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.processing-course-scroll{margin:0 17px 17px;overflow-x:auto;overscroll-behavior-inline:contain}
+.processing-course-scroll:focus-visible{outline:2px solid #3979cc;outline-offset:2px}
+.processing-course-scroll table{width:100%;min-width:1100px;border-collapse:collapse;table-layout:fixed}
+.processing-course-scroll :is(th,td){padding:10px 5px;border:1px solid #e5eaf2;text-align:center;font-size:11px;line-height:1.55}
+.processing-course-scroll th{height:49px;color:#182840;font-weight:700;background:#fff;overflow-wrap:anywhere}
+.processing-course-scroll td{height:55px;color:#43546d;background:#fcfdff}
+.processing-course-value,.processing-course-teacher{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.processing-course-teacher+.processing-course-teacher{margin-top:5px}
+.processing-course-teacher.is-gold{color:#9a620a}
+#salesProcessingOrderDetail:not([hidden]){margin-bottom:12px}
+.legacy-layout:has(.processing-order-detail) .educator-detail-main{min-width:0}
+.hr-service-dialog:has(.processing-order-detail){width:min(1580px,calc(100vw - 32px))}
+@media(max-width:600px){.processing-order-detail .processing-order-status{gap:8px;padding-inline:12px}.processing-course-scroll{margin-inline:12px}}
+
+.order-schedule-card{min-width:0;overflow:hidden;background:#fff;border:1px solid #e4e9f1;border-radius:5px;color:#182840}
+.order-schedule-card>.legacy-card-title{display:flex;align-items:center;min-height:49px;margin:0;padding:0 17px;border-bottom:1px solid #f0f1f3;color:#1c293d;font-size:14px;font-weight:700}
+.order-schedule-card .legacy-status-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0;padding:16px 20px 20px}
+.order-schedule-card dt{color:#647183;font-size:12px}
+.order-schedule-card dd{margin:5px 0 0;color:#232e3e;font-weight:600;overflow-wrap:anywhere}
+.order-schedule-card .educator-completion-table{max-width:100%;overflow-x:auto}
+.hr-service-dialog:has(.order-schedule-card){width:min(1580px,calc(100vw - 32px))}
+@media(max-width:700px){.order-schedule-card .legacy-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.order-schedule-card.educator-schedule-completed>.legacy-card-title{position:relative;min-height:49px;padding-inline:17px;color:#1c293d;font-size:14px;font-weight:700}
+.order-schedule-card.educator-schedule-completed .legacy-status-grid{padding:16px 17px 14px}
+.order-schedule-card .educator-completed-stamp{position:absolute;right:17px;top:-40px;width:104px;height:92px;display:grid;place-items:center;border:5px double #a6d782;border-radius:50%;color:#49882e;transform:rotate(25deg);pointer-events:none}
+.order-schedule-card .educator-completed-stamp[hidden]{display:none}
+.order-schedule-card .educator-completed-stamp span{min-width:106px;padding:5px 0;border:3px double #91c56b;background:#fbfff7;text-align:center;font-size:14px;font-weight:700}
+.order-schedule-card .educator-schedule-completion{padding:0 17px 17px}
+.order-schedule-card .educator-schedule-completion h3{margin:0 0 14px;color:#1c293d;font-size:14px;font-weight:700}
+.order-schedule-card .educator-completion-dates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;margin:0 0 22px}
+.order-schedule-card .educator-completion-dates div{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
+.order-schedule-card .educator-completion-dates dd{margin:0}
+.order-schedule-card .educator-completion-table table{width:100%;min-width:850px;border-collapse:collapse;table-layout:fixed}
+.order-schedule-card .educator-schedule-completion :is(th,td){height:38px;padding:7px 5px;border:1px solid #e4eaf2;text-align:center;font-size:11px}
+.order-schedule-card .educator-schedule-completion th{background:#fff;color:#162338;font-weight:700}
+.order-schedule-card .educator-schedule-completion td{background:#fff;color:#43546d}
+.order-schedule-card .educator-schedule-completion tr:nth-child(even) td{background:#f8f9fb}
+.order-schedule-card .educator-schedule-completion .processing-course-scroll{margin:0}
+.order-schedule-card .educator-completed-courses,.order-schedule-card .educator-completion-remarks{margin-top:17px}
+@media(max-width:850px){.order-schedule-card .educator-completion-dates{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.order-schedule-card .educator-completion-notes{display:grid;gap:12px;margin:0 0 12px}

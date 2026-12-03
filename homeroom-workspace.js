@@ -31,6 +31,8 @@
     return {...lesson,id,orderNo:lesson.change ? 'ORD-202611-' + lesson.classNo.slice(-4) : '',
       cancelled:Boolean(lock),slotLocked:Boolean(lock && !lock.used && lock.expiresAt > Date.now())};
   });
+  window.readHomeroomStudentLessons=name=>name===student.student
+    ? lessons.filter(lesson=>!lesson.cancelled).map(lesson=>({...lesson})): [];
   const roomsByCampus = new Map([
     ['舜元中心',['舜元 101','舜元 102','舜元 103']],
     ['雅仕校区',[room,'数学2','雅仕 302']],
@@ -75,6 +77,7 @@
   const lessonRows = byId('hrLessonRows');
   const lessonTabs = byId('hrDetailTabs');
   const lessonDialog = byId('hrLessonDialog');
+  const lessonChangeMenu = byId('hrLessonChangeMenu');
   const lessonEditForm = byId('hrLessonEditForm');
   const lessonFields = lessonEditForm.elements;
   const originalLesson = byId('hrOriginalLesson');
@@ -180,7 +183,7 @@
       <td>${lesson.type==='diagnostic'?escape(lesson.className):`<span class="hr-lesson-class">${escape(lesson.className)}</span>`}</td>
       <td>${escape(lesson.classNo)}</td><td>${[lesson.campus,lesson.room].filter(Boolean).map(escape).join(' · ')}</td><td>李春玲</td>
       <td>${lesson.slotLocked ? '<span class="hr-hold-label">课节已取消<br>原老师时段已锁定</span>' : lesson.confirmed?'已确认':'未确认'}</td>
-      <td><div class="hr-row-actions">${lesson.change && !lesson.cancelled?`<button type="button" class="hr-button hr-primary" data-edit-lesson="${lesson.id}" aria-haspopup="dialog">变更</button>`:''}${lesson.cancelled ? '' : '<span class="hr-homework">作业</span>'}</div></td>
+      <td><div class="hr-row-actions">${lesson.change && !lesson.cancelled?`<button type="button" class="hr-button hr-primary" data-edit-lesson="${lesson.id}" popovertarget="hrLessonChangeMenu">变更</button>`:''}${lesson.cancelled ? '' : '<span class="hr-homework">作业</span>'}</div></td>
     </tr>`).join('') || '<tr><td class="hr-empty" colspan="10">暂无课节</td></tr>';
     byId('hrLessonCount').textContent = String(rows.length);
   }
@@ -388,7 +391,7 @@
     };
     const frame = document.createElement('iframe');
     frame.title = '变更排课';
-    frame.src = `教务端/index.html?embed-homeroom-supplement=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+    frame.src = `educator.html?embed-homeroom-supplement=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
     aiChangeDialog.replaceChildren(frame);
     function receive(event) {
       if (event.source !== frame.contentWindow || event.origin !== location.origin) return;
@@ -603,9 +606,11 @@
       (isReplan && !lessonFields.replanRequirement.value.trim());
     return reasons;
   }
-  function openLessonEdit(lesson) {
+  function openLessonEdit(lesson, type, title) {
     editingLesson = lesson;
     lessonEditForm.reset();
+    lessonFields.changeType.value = type;
+    byId('hrLessonDialogTitle').textContent = title;
     lessonChangeStatus.hidden = true;
     initialLessonValues = null;
     changeTimeFields.hidden = false;
@@ -636,14 +641,34 @@
     clearLessonConflict();
     refreshLessonReasons();
     lessonDialog.showModal();
-    lessonEditForm.querySelector('input[name="changeType"]:checked').focus();
   }
 
+  let lessonChangeTrigger;
   lessonRows.addEventListener('click', event => {
     const button = event.target.closest('[data-edit-lesson]');
-    if (!button) return;
-    const lesson = lessons.find(item => item.id === Number(button.dataset.editLesson) && item.change && !item.cancelled);
-    if (lesson) openLessonEdit(lesson);
+    if (button) lessonChangeTrigger = button;
+  });
+  lessonChangeMenu.addEventListener('toggle', event => {
+    if (event.newState !== 'open' || !lessonChangeTrigger) return;
+    const anchor = lessonChangeTrigger.getBoundingClientRect();
+    const {width, height} = lessonChangeMenu.getBoundingClientRect();
+    const left = Math.max(8, Math.min(anchor.left + (anchor.width - width) / 2, window.innerWidth - width - 8));
+    const opensAbove = anchor.bottom + height + 16 > window.innerHeight && anchor.top >= height + 8;
+    lessonChangeMenu.style.left = left + 'px';
+    lessonChangeMenu.style.top = (opensAbove ? anchor.top - height - 8 : anchor.bottom + 8) + 'px';
+    lessonChangeMenu.style.setProperty('--hr-popover-arrow', anchor.left + anchor.width / 2 - left + 'px');
+    lessonChangeMenu.classList.toggle('opens-above', opensAbove);
+  });
+  const dismissLessonChangeMenu = () => lessonChangeMenu.hidePopover();
+  window.addEventListener('scroll', dismissLessonChangeMenu, {capture:true, passive:true});
+  window.addEventListener('resize', dismissLessonChangeMenu);
+  lessonChangeMenu.addEventListener('click', event => {
+    const choice = event.target.closest('[data-lesson-change-type]');
+    if (!choice || !lessonChangeTrigger) return;
+    const id = Number(lessonChangeTrigger.dataset.editLesson);
+    const lesson = lessons.find(item => item.id === id && item.change && !item.cancelled);
+    dismissLessonChangeMenu();
+    if (lesson) openLessonEdit(lesson, choice.dataset.lessonChangeType, choice.textContent);
   });
   lessonDialog.querySelectorAll('[data-close-lesson-edit]').forEach(button => {
     button.addEventListener('click', () => lessonDialog.close());
