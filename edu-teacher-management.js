@@ -4,6 +4,7 @@
   const orderList = document.getElementById('orderListPage');
   const result = document.getElementById('resultPage');
   const management = document.getElementById('teacherManagementPage');
+  const whitelist = document.getElementById('teacherWhitelistPage');
   const aiRules = document.getElementById('aiRulesPage');
   const consult = document.getElementById('educatorConsultPage');
   const classManagement = document.getElementById('classManagementPage');
@@ -15,11 +16,21 @@
   const smartConfigMenu = document.getElementById('smartConfigMenu');
   const smartConfigSubmenu = document.getElementById('smartConfigSubmenu');
   const teacherScheduleMenu = document.getElementById('teacherScheduleMenu');
+  const teacherWhitelistMenu = document.getElementById('teacherWhitelistMenu');
   const aiRulesMenu = document.getElementById('aiRulesMenu');
   let previousPage = location.hash.startsWith('#flow-order=') ? 'order' : 'list';
   let configuration = null;
   let consultCatalog = [];
   let awaitingLinkedConsults = false;
+  let consultRequest = 0;
+  const consultTabs = document.getElementById('educatorConsultViewTabs');
+  const consultViewBody = document.getElementById('educatorConsultViewBody');
+  const clearConsultTabs = () => {
+    consultTabs.hidden = true;
+    consultTabs.replaceChildren();
+    consultViewBody.removeAttribute('role');
+    consultViewBody.removeAttribute('aria-labelledby');
+  };
   let selectedConsultId = null;
   const currentOrder = () => window.currentEducatorFlowOrder;
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -58,6 +69,8 @@
   };
   const closeConsultView = () => {
     awaitingLinkedConsults = false;
+    consultRequest++;
+    clearConsultTabs();
     document.getElementById('educatorConsultViewBackdrop').hidden = true;
     document.getElementById('educatorConsultViewModal').hidden = true;
   };
@@ -68,8 +81,18 @@
     document.getElementById('educatorConsultViewModal').hidden = false;
   };
   const requestConsultDetail = id => {
-    showConsultView('<p class="educator-consult-view-message">正在读取售前咨单…</p>');
-    consultFrame.contentWindow?.postMessage({kind:'REQUEST_CONSULT_DETAIL',consultId:id},'*');
+    showConsultView('<p class="educator-consult-view-message">正在读取售前咨单…</p>','售前咨单');
+    consultViewBody.scrollTop = 0;
+    consultFrame.contentWindow?.postMessage({kind:'REQUEST_CONSULT_DETAIL',consultId:id,requestId:++consultRequest},'*');
+  };
+  const selectConsultTab = tab => {
+    for(const button of consultTabs.children){
+      button.setAttribute('aria-selected',String(button===tab));
+      button.tabIndex=button===tab?0:-1;
+    }
+    consultViewBody.setAttribute('role','tabpanel');
+    consultViewBody.setAttribute('aria-labelledby',tab.id);
+    requestConsultDetail(tab.dataset.linkedConsultId);
   };
   const openLinkedConsultsFromCatalog = () => {
     const linked = linkedConsults();
@@ -78,10 +101,23 @@
     } else if (linked.length === 1) {
       requestConsultDetail(linked[0].id);
     } else {
-      showConsultView('<div class="educator-consult-view-choices">' + linked.map(item => '<button type="button" data-linked-consult-id="' + escapeHtml(item.id) + '"><strong>' + escapeHtml(item.name) + '</strong><span>' + escapeHtml(item.customer || '') + '</span></button>').join('') + '</div>','已关联的售前咨单');
+      consultTabs.replaceChildren(...linked.map((item,index)=>{
+        const tab=document.createElement('button');
+        tab.type='button';
+        tab.id='educatorConsultTab'+index;
+        tab.dataset.linkedConsultId=item.id;
+        tab.setAttribute('role','tab');
+        tab.setAttribute('aria-controls',consultViewBody.id);
+        tab.textContent=item.name;
+        return tab;
+      }));
+      consultTabs.hidden=false;
+      selectConsultTab(consultTabs.firstElementChild);
     }
   };
   window.openEducatorLinkedConsults = () => {
+    consultRequest++;
+    clearConsultTabs();
     awaitingLinkedConsults = true;
     showConsultView('<p class="educator-consult-view-message">正在读取已关联的售前咨单…</p>');
     sendCurrentOrder();
@@ -113,6 +149,9 @@
       '<thead><tr><th>上课时间</th><th>星期</th><th>课程</th><th>授课老师</th></tr></thead><tbody>'+lessons+'</tbody></table></div></section>','续排方案');
   };
   window.openEducatorLinkedRenewals = () => {
+    awaitingLinkedConsults=false;
+    consultRequest++;
+    clearConsultTabs();
     const linked=linkedRenewals();
     if(!linked.length){showConsultView('<p class="educator-consult-view-message">当前排课单暂无关联续排方案</p>','续排方案');return;}
     if(linked.length===1){showRenewal(linked[0]);return;}
@@ -120,7 +159,7 @@
       '<button type="button" data-linked-renewal-id="'+escapeHtml(row.id??row.name)+'"><strong>'+escapeHtml(row.name)+'</strong><span>'+escapeHtml(row.student)+'</span></button>').join('')+'</div>','已关联的续排方案');
   };
   const consultLessonRows = item => {
-    const lessons = item?.status === '已完成' ? (item.preview?.lessons || []) : [];
+    const lessons = ['已完成','已完结','教务已完结'].includes(item?.status) ? (item.preview?.lessons || []) : [];
     return lessons.slice().sort((a,b) => (a.date+' '+a.slot).localeCompare(b.date+' '+b.slot)).map(lesson => {
       const course = item.courses?.[Number(lesson.courseIndex)] || {};
       const start = (lesson.slot || '08:20-10:20').split('-')[0];
@@ -136,7 +175,7 @@
     const fields = [['客户姓名',item.customerDisplay],['发起人',item.initiatorDisplay],['发起时间',item.created],['处理人',item.handlerDisplay],['处理时间',item.processedAt]];
     const renderField = ([label,value],full=false) => '<div' + (full?' class="full"':'') + '><small>' + escapeHtml(label) + '</small><strong>' + escapeHtml(value||'--') + '</strong></div>';
     document.getElementById('educatorConsultViewBody').innerHTML = '<div class="educator-consult-view-fields">' + fields.map(field=>renderField(field)).join('') +
-      (item.transferFields||[]).map(field=>renderField(field,true)).join('') + '</div><section class="educator-consult-view-section"><h3>预排课表</h3><div class="educator-consult-view-table-wrap"><table class="educator-consult-view-table"><thead><tr><th>上课时间</th><th>星期</th><th>课程</th><th>授课老师</th><th>授课模式</th><th>课节时长</th></tr></thead><tbody>' + consultLessonRows(item) + '</tbody></table></div></section>';
+      '</div>' + window.processingOrderDetail.renderTransferRecord(item) + '<section class="educator-consult-view-section"><h3>预排课表</h3><div class="educator-consult-view-table-wrap"><table class="educator-consult-view-table"><thead><tr><th>上课时间</th><th>星期</th><th>课程</th><th>授课老师</th><th>授课模式</th><th>课节时长</th></tr></thead><tbody>' + consultLessonRows(item) + '</tbody></table></div></section>';
     document.getElementById('educatorConsultViewBackdrop').hidden = false;
     document.getElementById('educatorConsultViewModal').hidden = false;
   };
@@ -146,8 +185,9 @@
     scheduleMenu.classList.toggle('active', page === 'schedule');
     consultMenu.classList.toggle('active', page === 'consult');
     classMenu.classList.toggle('active', page === 'classes');
-    smartConfigMenu.classList.toggle('active', page === 'rules' || page === 'aiRules');
+    smartConfigMenu.classList.toggle('active', page === 'rules' || page === 'whitelist' || page === 'aiRules');
     teacherScheduleMenu.classList.toggle('active', page === 'rules');
+    teacherWhitelistMenu.classList.toggle('active', page === 'whitelist');
     aiRulesMenu.classList.toggle('active', page === 'aiRules');
   };
   smartConfigMenu.addEventListener('click', () => {
@@ -162,6 +202,7 @@
     result.hidden = true;
     consult.hidden = true;
     classManagement.hidden = true;
+    whitelist.hidden = true;
     aiRules.hidden = true;
     management.hidden = false;
     document.body.classList.remove('formal-page-active');
@@ -170,16 +211,18 @@
     selectMenu('rules');
     frame.contentWindow?.postMessage({ kind: 'REQUEST_TEACHER_PRIORITY_CONFIG' }, '*');
   });
-  aiRulesMenu.addEventListener('click', () => {
-    if (!aiRules.hidden) return;
+  function showConfigPage(target, menu) {
+    if (!target.hidden) return;
     if (!order.hidden || !result.hidden || !orderList.hidden) previousPage = !result.hidden ? 'result' : !order.hidden ? 'order' : 'list';
-    for (const page of [orderList,order,result,consult,classManagement,management]) page.hidden = true;
-    aiRules.hidden = false;
+    for (const page of [orderList,order,result,consult,classManagement,management,whitelist,aiRules]) page.hidden = page !== target;
     document.body.classList.remove('formal-page-active');
-    selectMenu('aiRules');
-  });
+    selectMenu(menu);
+  }
+  teacherWhitelistMenu.addEventListener('click', () => showConfigPage(whitelist, 'whitelist'));
+  aiRulesMenu.addEventListener('click', () => showConfigPage(aiRules, 'aiRules'));
   scheduleMenu.addEventListener('click', () => {
     management.hidden = true;
+    whitelist.hidden = true;
     aiRules.hidden = true;
     consult.hidden = true;
     classManagement.hidden = true;
@@ -198,6 +241,7 @@
     result.hidden = true;
     management.hidden = true;
     classManagement.hidden = true;
+    whitelist.hidden = true;
     aiRules.hidden = true;
     consult.hidden = false;
     document.body.classList.remove('formal-page-active');
@@ -209,6 +253,7 @@
     order.hidden = true;
     result.hidden = true;
     management.hidden = true;
+    whitelist.hidden = true;
     aiRules.hidden = true;
     consult.hidden = true;
     classManagement.hidden = false;
@@ -230,6 +275,8 @@
   document.getElementById('educatorConsultCardBody').addEventListener('click',event => {
     const button = event.target.closest('[data-consult-view]');
     if (!button) return;
+    awaitingLinkedConsults=false;
+    clearConsultTabs();
     requestConsultDetail(button.dataset.consultView);
   });
   document.getElementById('educatorConsultViewBody').addEventListener('click',event => {
@@ -239,8 +286,20 @@
       if(row)showRenewal(row);
       return;
     }
-    const button = event.target.closest('[data-linked-consult-id]');
-    if (button) requestConsultDetail(button.dataset.linkedConsultId);
+  });
+  consultTabs.addEventListener('click',event=>{
+    const tab=event.target.closest('[role="tab"]');
+    if(tab&&tab.getAttribute('aria-selected')!=='true')selectConsultTab(tab);
+  });
+  consultTabs.addEventListener('keydown',event=>{
+    const tabs=[...consultTabs.children];
+    const index=tabs.indexOf(event.target);
+    const positions={ArrowLeft:(index-1+tabs.length)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1};
+    const next=tabs[positions[event.key]];
+    if(!next)return;
+    event.preventDefault();
+    selectConsultTab(next);
+    next.focus();
   });
   for (const id of ['educatorConsultViewClose','educatorConsultViewDone','educatorConsultViewBackdrop']) document.getElementById(id).addEventListener('click',closeConsultView);
   for (const id of ['educatorConsultLinkClose','educatorConsultLinkCancel','educatorConsultLinkBackdrop']) document.getElementById(id).addEventListener('click',closeLinkModal);
@@ -257,7 +316,8 @@
   });
   frame.addEventListener('load', () => frame.contentWindow?.postMessage({ kind: 'REQUEST_TEACHER_PRIORITY_CONFIG' }, '*'));
   window.addEventListener('message', event => {
-    if (event.origin !== location.origin || event.data?.kind !== 'SCHEDULING_DRAWER') return;
+    const messageOrigin=location.protocol==='file:'?'null':location.origin;
+    if (event.origin !== messageOrigin || event.data?.kind !== 'SCHEDULING_DRAWER') return;
     const page = event.source === consultFrame.contentWindow ? consult : event.source === frame.contentWindow ? management : null;
     if (page) page.classList.toggle('educator-drawer-frame', event.data.open === true);
   });
@@ -278,7 +338,7 @@
       if (event.data.success) closeLinkModal();
       else { const error = document.getElementById('educatorConsultLinkError'); error.textContent = '关联失败，请重试'; error.hidden = false; }
     }
-    if (event.data?.kind === 'CONSULT_DETAIL') {
+    if (event.data?.kind === 'CONSULT_DETAIL' && event.data.requestId === consultRequest) {
       if (event.data.consult) renderConsultView(event.data.consult);
       else if (!document.getElementById('educatorConsultViewModal').hidden) showConsultView('<p class="educator-consult-view-message">未找到该售前咨单</p>');
     }

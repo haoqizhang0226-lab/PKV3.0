@@ -116,6 +116,12 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-teacher-table th:last-child { min-width: 54px; }
 .formal-teacher-table .formal-merged { color: #203d60; font-weight: 500; }
 .formal-course-teacher-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.formal-course-heading,.formal-teacher-order,.formal-teacher-order-actions { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.formal-course-heading { flex-direction: column; gap: 4px; }
+.formal-teacher-order-actions { gap: 3px; }
+.formal-teacher-order-actions button { width: 27px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: #f2f6fb; color: #6c86a6; font: inherit; font-size: 14px; cursor: pointer; }
+.formal-teacher-order-actions button:hover:not(:disabled) { background: #e7f1ff; color: #2268cc; }
+.formal-teacher-order-actions button:disabled { opacity: .45; cursor: not-allowed; }
 .formal-add-teacher { padding: 2px 7px; border: 1px solid #3684f5; border-radius: 12px; background: #fff; color: #2878ed; font-size: 11px; line-height: 1.2; white-space: nowrap; cursor: pointer; }
 .formal-add-teacher:hover { background: #edf5ff; }
 .formal-teacher-slot.has-lesson { background: #d7eaff; color: #23507d; }
@@ -229,7 +235,10 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-schedule-page .formal-side-info { padding: 4px 0 8px; }
 .formal-schedule-page .formal-side-info > .formal-side-fields { padding: 10px 14px 12px; }
 .formal-schedule-page .formal-side-class-block { border-top: 1px solid #eef1f6; padding: 9px 14px 10px; background: #fbfcfe; }
-.formal-schedule-page .formal-side-class-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--cls-main, #185FA5); margin-bottom: 4px; line-height: 1.55; }
+.formal-schedule-page .formal-course-heading .formal-lesson-class-label,
+.formal-schedule-page .formal-side-class-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--cls-main, #185FA5); line-height: 1.55; }
+.formal-schedule-page .formal-side-class-head { margin-bottom: 4px; }
+.formal-schedule-page .formal-course-heading .formal-lesson-class-label::before,
 .formal-schedule-page .formal-side-class-head::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--cls-main, #185FA5); flex: none; }
 .formal-schedule-page .formal-side-class-index { white-space: nowrap; }
 .formal-schedule-page .formal-side-class-tag { display: inline-flex; align-items: center; margin-left: auto; border: 1px solid #cfe2fa; border-radius: 3px; background: #f2f8ff; color: #4a6b92; font-size: 10px; font-weight: 400; line-height: 1.5; padding: 0 5px; white-space: nowrap; }

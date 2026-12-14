@@ -45,6 +45,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .teacher-picker .tag{border:1px solid;border-radius:4px;background:white;padding:5px 8px;font-size:12px}
 .teacher-picker .tag.status-green{color:var(--green);border-color:#a5e378}
 .teacher-picker .tag.status-orange{color:#cd7304;border-color:#f6ca62}
+.teacher-picker .tag[data-picker-action="subject-approval"]{background:#fff4e7}
 .teacher-picker .status-dot{display:inline-block;width:7px;height:7px;margin-right:6px;background:#329600}
 .teacher-picker .status-dot.status-orange{background:#e88804}
 .teacher-picker .approval{border:0;border-radius:22px;padding:7px 12px;white-space:nowrap;background:#3285e8;color:#fff}
@@ -121,6 +122,18 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 #teacherPickerTip strong { color:#f45155; }
 #teacherPickerTip .status-dot { display:inline-block; width:7px; height:7px; margin-right:6px; background:#329600; }
 #teacherPickerTip .status-dot.status-orange { background:#e88804; }
+#teacherPickerTip:is([data-kind="status"],[data-kind="rejected"]) { border:1px solid #e4eaf1;border-radius:6px;font-size:13px;overflow:visible; }
+#teacherPickerTip[data-kind="status"] .status-dot { width:6px;height:6px;border-radius:0; }
+#teacherPickerTip:is([data-kind="status"],[data-kind="rejected"])::after { content:'';position:absolute;left:var(--picker-tip-arrow);width:10px;height:10px;transform:rotate(45deg);background:#fff;pointer-events:none; }
+#teacherPickerTip[data-placement="above"]::after { bottom:-6px;border-right:1px solid #e4eaf1;border-bottom:1px solid #e4eaf1; }
+#teacherPickerTip[data-placement="below"]::after { top:-6px;border-left:1px solid #e4eaf1;border-top:1px solid #e4eaf1; }
+#teacherPickerTip[data-kind="rejected"] { width:min(395px,calc(100vw - 24px));max-width:none; }
+#teacherPickerTip h3 { display:flex;align-items:center;gap:6px;margin:0 0 10px;color:#303030;font-size:14px; }
+#teacherPickerTip h3::before { content:'';width:3px;height:13px;border-radius:2px;background:#4475fc; }
+.picker-rejection-reasons { display:grid;gap:8px;margin:0; }
+.picker-rejection-reasons>div { display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px; }
+.picker-rejection-reasons dt { color:#303030;font-weight:500; }
+.picker-rejection-reasons dd { margin:0;overflow-wrap:anywhere;white-space:pre-wrap; }
 .picker-package-tip { display:inline-block; padding:3px 8px; border-radius:4px; background:#fff3da; color:#9f6802; }
 .picker-tip-link { display:block; margin:8px 0 0 auto; padding:0; border:0; background:none; color:#3285ed; cursor:pointer; }
 .picker-dialog .availability-export-status{margin:8px 0 0;color:#c04b4b;text-align:right}
@@ -129,7 +142,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .order-approval-table table{width:100%;min-width:725px;border-collapse:collapse;text-align:left;font-size:13px}
 .order-approval-table :is(th,td){padding:8px 12px;border-bottom:1px solid #e8edf4;vertical-align:top}
 .order-approval-table th{white-space:nowrap;background:#f5f8fc;color:#526b88}
-.order-approval-table td:nth-child(6){white-space:pre-wrap;overflow-wrap:anywhere}
+.order-approval-table td:nth-last-child(2){white-space:pre-wrap;overflow-wrap:anywhere}
 .order-approval-table td:last-child{width:104px;white-space:nowrap}
 .order-approval-table tr:last-child td{border-bottom:0}
 .order-approval-retry textarea{width:100%;box-sizing:border-box;resize:vertical}

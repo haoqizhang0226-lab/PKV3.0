@@ -442,8 +442,8 @@
   .wizard[data-step="2"] .completion-specific-fields { grid-column: 1; }
 }
 .teacher-held-badge { margin-inline-start: 6px; padding: 2px 6px; border-radius: 4px; background: #fff2d6; color: #895500; font-size: 11px; white-space: nowrap; }
-.teacher-held-options { min-width: 0; margin: 10px 0 0; padding: 8px 12px 10px; border: 1px solid #d9e4f6; border-radius: 6px; }
-.teacher-held-options legend { padding: 0 4px; font-weight: 600; }
-.teacher-held-modes, .teacher-held-slots { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.teacher-held-options label { display: inline-flex; align-items: center; gap: 4px; }
-.teacher-held-options p { margin: 8px 0 6px; color: #566581; }
+.held-slot-use { margin: 6px 0 0 98px; }
+.held-slot-use label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; background: #eef5ff; color: #24558c; cursor: pointer; }
+.held-slot-use input { margin: 0; accent-color: #3282e9; }
+.held-slot-use p { margin: 5px 0 0; color: #8a540c; }
+@media (max-width: 680px) { .held-slot-use { margin-inline-start: 0; } }

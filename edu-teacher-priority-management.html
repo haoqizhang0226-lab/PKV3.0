@@ -408,17 +408,75 @@ body{background:#f5f7fb;color:#1d2433}
 .rule-set-main h2{font-size:17px}
 .recommend-flow-note,.priority-example-detail{font-size:13px;line-height:1.65}
 
+/* 新增线上/线下OMO规则：按设计稿对齐布局，字段与交互沿用现有原型 */
+.rule-drawer:has(#entryFields:not([hidden])){width:min(1000px,96vw)}
+.rule-drawer:has(#entryFields:not([hidden])) .drawer-header{justify-content:flex-start;gap:12px;padding:16px 22px}
+.rule-drawer:has(#entryFields:not([hidden])) .drawer-header h2{font-size:18px}
+.rule-drawer:has(#entryFields:not([hidden])) .icon-button{display:grid;place-items:center;width:29px;height:29px;border-radius:4px;background:#2f7ff0;color:#fff;font-size:20px;line-height:1}
+.rule-drawer:has(#entryFields:not([hidden])) .drawer-body{padding:20px 22px 28px;background:#f8fbff}
+.rule-drawer:has(#entryFields:not([hidden])) .drawer-body>div:first-child:not(#groupFields){background:#fff;border:1px solid #e4ecf7;border-radius:8px;padding:18px 16px 20px}
+.rule-drawer:has(#entryFields:not([hidden])) .entry-parent{margin:0 0 20px;padding:15px 16px;border:0;border-radius:7px;background:#f1f7ff;color:#35557a;font-size:13px}
+.rule-drawer:has(#entryFields:not([hidden])) #entryConditionTitle{margin:0 0 9px;padding-left:0;border-left:0;color:#273b54;font-size:13px}
+.rule-drawer:has(#entryFields:not([hidden])) .campus-picker-host,.rule-drawer:has(#entryFields:not([hidden])) .source-tree-host{width:100%;max-width:none}
+.rule-drawer:has(#entryFields:not([hidden])) .campus-trigger{height:40px;font-size:13px}
+.rule-drawer:has(#entryFields:not([hidden])) .campus-dropdown{max-height:230px}
+.rule-drawer:has(#entryFields:not([hidden])) .drawer-section{padding:0;margin:22px 0 0;border:0}
+.rule-drawer:has(#entryFields:not([hidden])) .section-heading{margin-bottom:12px}
+.rule-drawer:has(#entryFields:not([hidden])) .section-heading h3{padding-left:9px;border-left:3px solid #2f7ff0;font-size:14px}
+#entryPriorityList .priority-row{grid-template-columns:32px minmax(190px,1.1fr) minmax(170px,0.95fr) minmax(235px,1.1fr) 90px;gap:10px;padding:12px 11px;border-color:#dbe7f6;border-radius:7px;background:#fff}
+#entryPriorityList .priority-rank{width:27px;height:27px;background:#e6f1ff;color:#3179d8;font-size:12px}
+#entryPriorityList .priority-options > span{display:none}
+#entryPriorityList .approval-person-input{height:36px;font-size:12px}
+#entryPriorityList .priority-scope{grid-column:auto;grid-row:auto;padding:0;gap:9px}
+#entryPriorityList .priority-scope-label{font-size:12px;color:#33465f}
+#entryPriorityList .priority-scope-choices{gap:9px}
+#entryPriorityList .priority-scope-choice{padding:4px 7px;border-color:#e0e7f0;background:#fff}
+#entryPriorityList .row-actions{grid-column:auto;justify-content:flex-end;gap:5px}
+#entryPriorityList .row-actions button{width:29px;height:29px;background:#eaf2ff;color:#3a7ad6}
+#entryPriorityList .row-actions button:disabled{background:#f2f4f7;color:#b8c1cd}
+#entryPriorityList .row-actions .danger{background:#e8f3ff;color:#2f7ff0}
+#addTier{border:1px solid #dfeaf9;border-style:solid;background:#eff5ff;color:#2f7ff0;font-size:13px;font-weight:700}
+.rule-drawer:has(#entryFields:not([hidden])) .drawer-footer{background:#fff;border-color:#e7edf5;padding:13px 22px}
+.rule-drawer:has(#entryFields:not([hidden])) .drawer-footer .button{min-width:74px;height:35px}
+.rule-drawer:has(#entryFields:not([hidden])) #cancelDrawer{display:inline-flex}
+.rule-drawer:has(#entryFields:not([hidden])) #deleteGroup.button-danger{background:#fff;border-color:#d6e0ed;color:#64748b}
+.rule-drawer:has(#entryFields:not([hidden])) #deleteGroup.button-danger:hover{background:#f7f9fc;color:#475569}
+@media(max-width:1100px){#entryPriorityList .priority-row{grid-template-columns:32px minmax(170px,1fr) minmax(150px,1fr) minmax(210px,1fr) 90px}}
+@media(max-width:900px){#entryPriorityList .priority-row{grid-template-columns:32px minmax(150px,1fr) minmax(150px,1fr) 90px}#entryPriorityList .priority-scope{grid-column:2/-1;grid-row:2}}
+</style>
+  <style data-source="org-hover-bubble.css">
+/* 教师组织悬浮气泡：完整组织架构 / 架构审批人（姓名（工号））/ 可用范围 */
+.org-hover-popover{position:absolute;z-index:35;top:calc(100% + 7px);left:0;display:none;width:430px;max-width:calc(100vw - 40px);padding:18px 20px 20px;border:1px solid #dceafe;border-radius:14px;background:#fff;box-shadow:0 10px 30px rgba(31,74,132,.14);color:#36495f;text-align:left;white-space:normal}
+.org-hover-popover::before{content:"";position:absolute;top:-9px;left:0;right:0;height:9px;background:transparent}
+.org-detail-anchor:hover>.org-hover-popover,.org-detail-anchor:focus-within>.org-hover-popover{display:block}
+.group-subrule:hover{position:relative;z-index:6}
+.org-hover-popover .org-hover-heading{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.org-hover-popover .org-hover-heading::before{content:"";display:block;width:6px;height:22px;flex:none;border-radius:4px;background:linear-gradient(180deg,#5a8cff,#2a6cf4)}
+.org-hover-popover .org-hover-heading strong{color:#222d3a;font-size:16px;font-weight:750}
+.org-hover-popover .org-hover-path{color:#5b6a7c;font-size:14px;line-height:1.65;overflow-wrap:anywhere}
+.org-hover-popover .org-hover-paths>div+div{margin-top:6px}
+.org-hover-popover .org-hover-approver{display:flex;align-items:center;gap:9px;margin:14px 0 0;color:#e5811c;font-size:14px;font-weight:650;flex-wrap:wrap}
+.org-hover-popover .org-hover-approver>span:not(.org-hover-warning){padding:0;background:transparent;border-radius:0;color:#e5811c;font-size:14px;font-weight:650}
+.org-hover-popover .org-hover-approver>span.org-hover-warning{display:grid;place-items:center;flex:none;width:22px;height:22px;padding:0;border:1px dashed #f0b46e;border-radius:50%;color:#fff;font-size:13px;font-weight:800;background:#f28c1d;line-height:1}
+.org-hover-popover .org-hover-scopes{display:flex;align-items:center;gap:9px;margin:14px 0 0;flex-wrap:wrap}
+.org-hover-popover .org-hover-scopes>span{padding:0;background:transparent;border-radius:0;color:#5b6a7c;font-size:14px}
+.org-hover-popover .org-hover-scope-tag,.priority-preview .org-hover-popover .org-hover-scope-tag{padding:5px 14px;border-radius:8px;background:#eaf4ff;color:#2f7fe6;font-size:14px;font-weight:650}
+.org-hover-popover .org-hover-empty{color:#8a98a8;font-size:13px}
+.priority-tier-summary .priority-approver-badge{padding:3px 7px;border-radius:4px;background:#fff3e6;color:#c97a22}
+.org-tree-approver{flex:none;margin-left:8px;padding:2px 7px;border-radius:4px;background:#fff3e6;color:#c97a22;font-size:11px;white-space:nowrap}
+@media(max-width:720px){.org-hover-popover{position:fixed;top:auto;right:16px;bottom:16px;left:16px;width:auto;max-width:none}.org-hover-popover::before{display:none}}
 </style>
   
-  <link rel="stylesheet" href="workspace-unified.css?rev=f334029a81c8">
-  <link rel="stylesheet" href="scheduling-drawers.css?v=20261127-full-screen&amp;rev=e925ab1c49db">
-  <link rel="stylesheet" href="edu-teacher-priority-layout.css?v=three-scopes&amp;rev=9ea8860fcc53">
+  <link rel="stylesheet" href="workspace-unified.css">
+  <link rel="stylesheet" href="scheduling-drawers.css?v=20261127-full-screen">
+  <link rel="stylesheet" href="edu-teacher-priority-layout.css?v=three-scopes">
 </head>
 <body class="teacher-management-workspace">
   <main class="page-shell">
     <div class="breadcrumb">排课规则配置 <span>／</span> 教师推荐优先级</div>
     <div class="page-heading"><h1>教师推荐优先级</h1><button type="button" class="button button-primary" id="addTeacherRule">＋ 新增教师推荐规则</button></div>
     <div id="groupList" class="group-list" aria-label="老师规则列表"></div>
+    <datalist id="approverOptions"></datalist>
   </main>
 
   <div class="drawer-backdrop" id="drawerBackdrop" hidden>
@@ -477,6 +535,7 @@ body{background:#f5f7fb;color:#1d2433}
   const orgs = [
     { id: 'oxmu', name: '橡沐教学架构', shortName: '橡沐', fullName: '唯寻上海-橡沐中心', parent: null },
     { id: 'oxmu_teaching', name: '橡沐教学部', shortName: '橡沐教学部', fullName: '唯寻上海-橡沐中心-教学部', parent: 'oxmu' },
+    { id: 'oxmu_math1', name: '数学高级1组', shortName: '数学高级1组', fullName: '唯寻上海-橡沐中心-教学部-数学高级1组', parent: 'oxmu_teaching' },
     { id: 'oxmu_tutoring', name: '橡沐辅导组', shortName: '橡沐辅导组', fullName: '唯寻上海-橡沐中心-辅导组', parent: 'oxmu' },
     { id: 'union', name: '英联邦教学架构', shortName: '英联邦', fullName: '唯寻上海-英联邦', parent: null },
     { id: 'union_puxi', name: '英联邦浦西中心', shortName: '英联邦浦西', fullName: '唯寻上海-英联邦浦西', parent: 'union' },
@@ -494,6 +553,7 @@ body{background:#f5f7fb;color:#1d2433}
     { id: 'shanghai', name: '唯寻上海', parent: 'company' },
     { id: 'oxmu', name: '橡沐中心', parent: 'shanghai', teacherId: 'oxmu', sourceId: 'oxmu_sales' },
     { id: 'oxmu_teaching', name: '教学部', parent: 'oxmu', teacherId: 'oxmu_teaching' },
+    { id: 'oxmu_math1', name: '数学高级1组', parent: 'oxmu_teaching', teacherId: 'oxmu_math1' },
     { id: 'oxmu_tutoring', name: '辅导组', parent: 'oxmu', teacherId: 'oxmu_tutoring' },
     { id: 'union', name: '英联邦教学架构', parent: 'shanghai', teacherId: 'union' },
     { id: 'union_puxi', name: '英联邦浦西', parent: 'shanghai', teacherId: 'union_puxi', sourceId: 'union_sales' },
@@ -509,6 +569,37 @@ body{background:#f5f7fb;color:#1d2433}
   ];
   const scopeLabels = {EDUCATOR:'教务',HOMEROOM:'学管',ADVISOR_CONSULT:'顾问'};
   const scopeFields = Object.entries(scopeLabels);
+  const bubbleScopeOrder = ['HOMEROOM','EDUCATOR','ADVISOR_CONSULT'];
+  // 架构审批人统一使用「姓名（工号）」展示与选择
+  const approvers = [
+    { name: '张皓淇', code: 'VA000000' },
+    { name: '潘正莉', code: 'VA000034' },
+    { name: '孙帅', code: 'VA000033' },
+    { name: '赵晓媛', code: 'VA000046' },
+    { name: '祝彦康', code: 'VA000077' },
+    { name: '黄琦', code: 'VA000254' },
+    { name: '李春玲', code: 'VA000012' },
+    { name: '郑扬扬', code: 'VA000755' }
+  ];
+  const approverLabel = person => `${person.name}（${person.code}）`;
+  const approverLabels = approvers.map(approverLabel);
+  function approverDisplay(value) {
+    const text = String(value ?? '').trim();
+    if (!text) return '';
+    // 多个审批人（旧数据以「、」分隔）逐个规范化
+    if (text.includes('、')) return text.split('、').map(approverDisplay).filter(Boolean).join('、');
+    const matched = approvers.find(person => text === person.name || text === person.code || text === approverLabel(person) || text === `${person.name}(${person.code})`);
+    if (matched) return approverLabel(matched);
+    // 已带工号但用了半角括号等写法：统一成「姓名（工号）」
+    const withCode = text.match(/^(.*?)[（(]\s*([A-Za-z]{2}\d{6,})\s*[）)]$/);
+    if (withCode) return `${withCode[1].trim()}（${withCode[2].toUpperCase()}）`;
+    // 名单外的纯姓名（如手动输入「张哈哈」）：补稳定的 VA+6 位工号，保证卡片、气泡、架构树、编辑框都展示「姓名（工号）」
+    let hash = 0;
+    for (const character of text) hash = (hash * 31 + character.codePointAt(0)) % 1000000;
+    return `${text}（VA${String(hash).padStart(6, '0')}）`;
+  }
+  const approverDatalist = document.getElementById('approverOptions');
+  if (approverDatalist) approverDatalist.innerHTML = approverLabels.map(label => `<option value="${escapeHtml(label)}"></option>`).join('');
   function normalizeScopes(input) {
     const values = Array.isArray(input) ? input : [input];
     if (!input || values.includes('ALL')) return scopeFields.map(([key]) => key);
@@ -523,14 +614,14 @@ body{background:#f5f7fb;color:#1d2433}
   const entry = (id, mode, conditions, tiers) => ({ id, mode, conditions, tiers });
   const defaults = [
     { id: 'G001', name: '英联邦课程规则', courseIds: ['ALEVEL'], entries: [
-      entry('R001', 'OFFLINE_OMO', ['yashi', 'hongshou'], [tier('union_puxi'), tier('union_pudong'), tier('oxmu_teaching')]),
+      entry('R001', 'OFFLINE_OMO', ['yashi', 'hongshou'], [tier('union_puxi'), tier('union_pudong'), tier('oxmu_math1', '张皓淇（VA000000）')]),
       entry('R002', 'OFFLINE_OMO', ['suyue'], [tier('union_suzhou'), tier('union_puxi')]),
       entry('R003', 'OFFLINE_OMO', ['pudong'], [tier('union_pudong'), tier('union_puxi')]),
       entry('R004', 'ONLINE', ['oxmu_sales'], [tier('oxmu'), tier('union_puxi'), tier('union_pudong')]),
       entry('R005', 'ONLINE', ['union_sales', 'suzhou_sales'], [tier('union_puxi'), tier('union_pudong'), tier('union_suzhou')])
     ] },
     { id: 'G002', name: '托福课程规则', courseIds: ['TOEFL'], entries: [
-      entry('R006', 'OFFLINE_OMO', ['yashi', 'hongshou'], [tier('union_puxi', '英联邦浦西教学负责人'), tier('oxmu_teaching', '橡沐教学负责人')]),
+      entry('R006', 'OFFLINE_OMO', ['yashi', 'hongshou'], [tier('union_puxi', '潘正莉（VA000034）'), tier('oxmu_teaching', '孙帅（VA000033）')]),
       entry('R007', 'ONLINE', ['oxmu_sales', 'union_sales'], [tier('oxmu'), tier('union_puxi')])
     ] },
     { id: 'G003', name: '雅思课程规则', courseIds: ['IELTS'], entries: [
@@ -545,7 +636,7 @@ body{background:#f5f7fb;color:#1d2433}
     const tiers = [];
     for (const old of Array.isArray(raw.tiers) ? raw.tiers : []) {
       const previousApprovals = Object.values(old.approvalByOrg || {}).filter(item => item?.required);
-      const approver = old.approver || previousApprovals.map(item => item.approver).filter(Boolean).join('、');
+      const approver = approverDisplay(old.approver || previousApprovals.map(item => item.approver).filter(Boolean).join('、'));
       const row = tier(Array.isArray(old.orgIds) ? old.orgIds : old.orgId || '', approver, old.scopes ?? old.scope);
       const duplicate = tiers.find(item => row.orgIds.length && item.scopes.join('|') === row.scopes.join('|') && item.orgIds.join('|') === row.orgIds.join('|'));
       if (!duplicate) { tiers.push(row); continue; }
@@ -581,7 +672,7 @@ body{background:#f5f7fb;color:#1d2433}
   const conditionName = (mode, id) => conditionOptions(mode).find(item => item.id === id)?.name || id;
   const conditionFullName = (mode, id) => { const item = conditionOptions(mode).find(option => option.id === id); return item?.fullName || item?.name || id; };
   const defaultTreeExpanded = () => new Set(orgTree.map(node => node.id));
-  function editableOrgTree(kind, selectedIds, expanded, allowedIds = null) {
+  function editableOrgTree(kind, selectedIds, expanded, allowedIds = null, approverByOrg = null) {
     const field = `${kind}Id`;
     const childrenOf = id => orgTree.filter(node => node.parent === id);
     const visible = node => !!node[field] || childrenOf(node.id).some(visible);
@@ -595,7 +686,8 @@ body{background:#f5f7fb;color:#1d2433}
       const toggle = children.length ? `<button type="button" class="org-tree-caret" data-tree-toggle="${node.id}" aria-expanded="${open}" aria-label="${open ? '收起' : '展开'}${escapeHtml(node.name)}">${open ? '▾' : '▸'}</button>` : '<span class="org-tree-caret"></span>';
       const check = value ? `<button type="button" class="org-tree-box ${selected ? 'checked' : ''}" data-tree-select="${kind}" data-tree-value="${value}" role="checkbox" aria-checked="${!!selected}" aria-label="选择${escapeHtml(node.name)}" ${allowed ? '' : 'disabled'}>${selected ? '✓' : ''}</button>` : '<span class="org-tree-box org-tree-box-empty" aria-hidden="true"></span>';
       const label = value ? `<button type="button" class="org-tree-label" data-tree-select="${kind}" data-tree-value="${value}" title="${escapeHtml(node.name)}" ${allowed ? '' : 'disabled'}>${escapeHtml(node.name)}</button>` : `<span class="org-tree-label">${escapeHtml(node.name)}</span>`;
-      return `<div class="org-tree-node" role="treeitem" aria-expanded="${children.length ? open : false}"><div class="org-tree-line">${toggle}${check}${label}</div>${children.length && open ? `<div class="org-tree-children" role="group">${children.map(row).join('')}</div>` : ''}</div>`;
+      const approverBadge = kind === 'teacher' && value && approverByOrg?.has(value) ? `<span class="org-tree-approver">审批人：${escapeHtml(approverByOrg.get(value))}</span>` : '';
+      return `<div class="org-tree-node" role="treeitem" aria-expanded="${children.length ? open : false}"><div class="org-tree-line">${toggle}${check}${label}${approverBadge}</div>${children.length && open ? `<div class="org-tree-children" role="group">${children.map(row).join('')}</div>` : ''}</div>`;
     };
     return `<div class="org-tree org-tree-edit" role="tree">${orgTree.filter(node => node.parent === null).map(row).join('')}</div>`;
   }
@@ -687,12 +779,22 @@ body{background:#f5f7fb;color:#1d2433}
     if (state.activeOrgPopover !== key) return '';
     return `<div class="org-detail-popover" role="dialog" aria-label="完整组织架构"><div class="org-detail-heading"><strong>完整组织架构</strong><button type="button" data-close-org-popover aria-label="关闭架构信息">×</button></div><div class="org-detail-list" role="list">${fullNames.map(name => `<div class="org-detail-item" role="listitem">${escapeHtml(name)}</div>`).join('')}</div></div>`;
   }
+  // 鼠标悬浮在每个教师组织上展示：完整组织架构、架构审批人（姓名（工号））、可用范围
+  function orgInfoPopover(row, fullNames) {
+    const approverText = approverDisplay(row.approver);
+    const scopeTags = bubbleScopeOrder.filter(scope => row.scopes.includes(scope))
+      .map(scope => `<span class="org-hover-scope-tag">${escapeHtml(scopeLabels[scope])}</span>`).join('');
+    const pathsHtml = fullNames.length
+      ? fullNames.map(name => `<div class="org-hover-path">${escapeHtml(name)}</div>`).join('')
+      : '<div class="org-hover-path org-hover-empty">尚未选择教师架构</div>';
+    return `<div class="org-hover-popover" role="tooltip" aria-label="完整组织架构"><div class="org-hover-heading"><strong>完整组织架构</strong></div><div class="org-hover-paths">${pathsHtml}</div><div class="org-hover-approver"><span class="org-hover-warning" aria-hidden="true">!</span><span>架构审批人：${escapeHtml(approverText || '待配置')}</span></div><div class="org-hover-scopes"><span>可用范围：</span>${scopeTags || '<span class="org-hover-empty">未配置</span>'}</div></div>`;
+  }
   function priorityPreview(group, rule) {
     return rule.tiers.map((row, index) => {
-      const key = `teacher:${group.id}:${rule.id}:${index}`;
       const fullNames = row.orgIds.map(orgFullName);
       const summary = fullNames.length ? compactOrgPath(fullNames[0]) : '未选择架构';
-      return `<div class="org-detail-anchor"><button type="button" class="org-chip" data-show-org-path="${escapeHtml(key)}" aria-expanded="${state.activeOrgPopover === key}" aria-label="查看完整教师组织架构"><span class="org-chip-name">${escapeHtml(summary)}</span>${fullNames.length > 1 ? `<b class="org-selection-count">+${fullNames.length - 1}</b>` : ''}</button><span class="priority-tier-summary">${row.scopes.map(scope => `<span class="priority-scope-badge">${escapeHtml(scopeLabels[scope])}</span>`).join('')}${row.approver ? `<span class="priority-approver-badge">${escapeHtml(row.approver)}</span>` : ''}</span>${orgHierarchyPopover(key, fullNames)}</div>`;
+      const approverText = approverDisplay(row.approver);
+      return `<div class="org-detail-anchor"><button type="button" class="org-chip" aria-label="查看完整教师组织架构"><span class="org-chip-name">${escapeHtml(summary)}</span>${fullNames.length > 1 ? `<b class="org-selection-count">+${fullNames.length - 1}</b>` : ''}</button><span class="priority-tier-summary">${row.scopes.map(scope => `<span class="priority-scope-badge">${escapeHtml(scopeLabels[scope])}</span>`).join('')}${approverText ? `<span class="priority-approver-badge">架构审批人：${escapeHtml(approverText)}</span>` : ''}</span>${orgInfoPopover(row, fullNames)}</div>`;
     }).join('<i>›</i>') || '<span>尚未配置教师架构</span>';
   }
   function conditionPreview(group, rule) {
@@ -787,7 +889,11 @@ body{background:#f5f7fb;color:#1d2433}
     $('#editGroupName').focus();
   }
   function openEntryEditor(group, rule = null, mode = null) {
-    const draft = rule ? clone(rule) : entry(nextEntryId(), mode, [], []);
+    const initialTiers = [
+      tier(['oxmu_teaching','union_puxi_teaching','union_puxi_tutoring','oxmu'], '', ['EDUCATOR']),
+      tier([], '', ['EDUCATOR'])
+    ];
+    const draft = rule ? clone(rule) : entry(nextEntryId(), mode, [], initialTiers);
     state.editing = { type: 'entry', groupId: group.id, isNew: !rule, draft, original: JSON.stringify(draft), campusOpen: false, openTeacherTree: null, treeExpanded: defaultTreeExpanded() };
     state.attemptedSave = false;
     setDrawerVisibility(true);
@@ -813,8 +919,9 @@ body{background:#f5f7fb;color:#1d2433}
     const group = state.groups.find(item => item.id === groupId);
     $('#groupFields').hidden = type !== 'group';
     $('#entryFields').hidden = type !== 'entry';
-    $('#cancelDrawer').hidden = type === 'entry' && state.editing.isNew;
-    $('#deleteGroup').hidden = type === 'entry' && state.editing.isNew;
+    $('#cancelDrawer').hidden = false;
+    $('#cancelDrawer').textContent = type === 'entry' ? '关闭' : '取消';
+    $('#deleteGroup').hidden = false;
     $('#deleteGroup').textContent = '删除';
     $('#saveGroup').textContent = type === 'group' ? '保存基本信息' : '保存规则';
     if (type === 'group') {
@@ -823,7 +930,7 @@ body{background:#f5f7fb;color:#1d2433}
       $('#courseChoices').innerHTML = coursePickerHtml(draft.courseIds, state.editing.picker, draft.id);
     } else {
       $('#drawerTitle').textContent = `${state.editing.isNew ? '新增' : '编辑'}${draft.mode === 'ONLINE' ? '线上规则' : '线下/OMO规则'}`;
-      $('#entryParent').textContent = `适用课程项：${group.courseIds.map(courseName).join('、')}`;
+      $('#entryParent').textContent = `适合用课程项：${group.courseIds.map(courseName).join('、')}`;
       $('#entryConditionTitle').textContent = draft.mode === 'ONLINE' ? '排课发起人（可多选）' : '授课校区（可多选）';
       const selectedCourses = group.courseIds.map(id => courses.find(item => item.id === id)).filter(Boolean);
       const optionsHtml = conditionOptions(draft.mode).map(option => {
@@ -834,13 +941,18 @@ body{background:#f5f7fb;color:#1d2433}
       }).join('');
       $('#entryConditionChoices').className = draft.mode === 'OFFLINE_OMO' ? 'campus-picker-host' : 'source-tree-host';
       const chosenCampuses = draft.conditions.map(id => conditionName('OFFLINE_OMO', id));
-      const campusSummary = chosenCampuses.length ? `${chosenCampuses.slice(0, 2).join('、')}${chosenCampuses.length > 2 ? ` +${chosenCampuses.length - 2}` : ''}` : '请选择校区';
+      const campusSummary = chosenCampuses.length ? chosenCampuses.join('、') : '请选择校区';
       const allowedSources = new Set(sources.filter(source => selectedCourses.every(course => course.sources.includes(source.id))).map(source => source.id));
       $('#entryConditionChoices').innerHTML = draft.mode === 'OFFLINE_OMO' ? `<button type="button" class="campus-trigger ${chosenCampuses.length ? 'has-value' : ''}" data-campus-toggle aria-expanded="${state.editing.campusOpen}" title="${escapeHtml(chosenCampuses.join('、'))}"><span>${escapeHtml(campusSummary)}</span><i aria-hidden="true">${state.editing.campusOpen ? '⌃' : '⌄'}</i></button><div class="campus-dropdown" ${state.editing.campusOpen ? '' : 'hidden'}>${optionsHtml}</div>` : editableOrgTree('source', draft.conditions, state.editing.treeExpanded, allowedSources);
+      // 架构树上展示审批人时，同样使用「姓名（工号）」
+      const approverByOrg = new Map();
+      draft.tiers.forEach(item => item.orgIds.forEach(orgId => {
+        if (item.approver) approverByOrg.set(orgId, approverDisplay(item.approver));
+      }));
       $('#entryPriorityList').innerHTML = draft.tiers.length ? draft.tiers.map((row, index) => {
         const fullNames = row.orgIds.map(orgFullName);
         const summary = fullNames.length ? `${fullNames[0]}${fullNames.length > 1 ? ` +${fullNames.length - 1}` : ''}` : '选择教师架构';
-        return `<div class="priority-row ${state.editing.openTeacherTree === index ? 'tree-open' : ''}" data-tier="${index}"><span class="priority-rank">${index + 1}</span><div class="teacher-org-picker"><button type="button" class="teacher-org-trigger ${row.orgIds.length ? 'has-value' : ''}" data-open-teacher-tree="${index}" aria-expanded="${state.editing.openTeacherTree === index}" title="${escapeHtml(fullNames.join('、'))}"><span>${escapeHtml(summary)}</span><i aria-hidden="true">⌄</i></button>${state.editing.openTeacherTree === index ? editableOrgTree('teacher', row.orgIds, state.editing.treeExpanded) : ''}</div><label class="priority-options"><span>架构审批人</span><input type="text" class="approval-person-input" data-field="approver" maxlength="80" placeholder="选填" value="${escapeHtml(row.approver)}"></label><div class="priority-scope" role="group" aria-label="可用范围"><span class="priority-scope-label">可用范围</span><div class="priority-scope-choices">${scopeFields.map(([value, label]) => `<label class="priority-scope-choice"><input type="checkbox" data-field="scope" value="${value}" ${row.scopes.includes(value) ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></div><div class="row-actions"><button type="button" data-move="up" aria-label="上移" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move="down" aria-label="下移" ${index === draft.tiers.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="danger" data-remove-tier aria-label="删除架构">×</button></div></div>`;
+        return `<div class="priority-row ${state.editing.openTeacherTree === index ? 'tree-open' : ''}" data-tier="${index}"><span class="priority-rank">${index + 1}</span><div class="teacher-org-picker"><button type="button" class="teacher-org-trigger ${row.orgIds.length ? 'has-value' : ''}" data-open-teacher-tree="${index}" aria-expanded="${state.editing.openTeacherTree === index}" title="${escapeHtml(fullNames.join('、'))}"><span>${escapeHtml(summary)}</span><i aria-hidden="true">⌄</i></button>${state.editing.openTeacherTree === index ? editableOrgTree('teacher', row.orgIds, state.editing.treeExpanded, null, approverByOrg) : ''}</div><label class="priority-options"><span>架构审批人</span><input type="text" class="approval-person-input" data-field="approver" list="approverOptions" maxlength="80" title="审批人格式：姓名（工号）" placeholder="选择姓名（工号）" value="${escapeHtml(approverDisplay(row.approver))}"></label><div class="priority-scope" role="group" aria-label="可用范围"><span class="priority-scope-label">可用范围</span><div class="priority-scope-choices">${scopeFields.map(([value, label]) => `<label class="priority-scope-choice"><input type="checkbox" data-field="scope" value="${value}" ${row.scopes.includes(value) ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div></div><div class="row-actions"><button type="button" data-move="up" aria-label="上移" ${index === 0 ? 'disabled' : ''}>↑</button><button type="button" data-move="down" aria-label="下移" ${index === draft.tiers.length - 1 ? 'disabled' : ''}>↓</button><button type="button" class="danger" data-remove-tier aria-label="删除架构">×</button></div></div>`;
       }).join('') : '<div class="priority-empty">尚未添加教师架构</div>';
     }
     const proposed = type === 'group' ? draft : entryGroupDraft();
@@ -851,7 +963,7 @@ body{background:#f5f7fb;color:#1d2433}
   function saveEditor() {
     if (!state.editing) return;
     const { type, groupId, draft } = state.editing;
-    if (type === 'entry') draft.tiers.forEach(row => { row.approver = row.approver.trim(); });
+    if (type === 'entry') draft.tiers.forEach(row => { row.approver = approverDisplay(row.approver); });
     const proposed = type === 'group' ? draft : entryGroupDraft();
     const issues = groupIssues(proposed, [...state.groups.filter(item => item.id !== groupId), proposed]);
     if (issues.length) { state.attemptedSave = true; renderEditor(); toast('请先处理规则配置问题'); return; }
@@ -929,6 +1041,11 @@ body{background:#f5f7fb;color:#1d2433}
     const row = event.target.closest('[data-tier]');
     if (!row) return;
     const tierRow = state.editing.draft.tiers[Number(row.dataset.tier)];
+    if (event.target.dataset.field === 'approver') {
+      tierRow.approver = approverDisplay(event.target.value);
+      event.target.value = tierRow.approver;
+      return;
+    }
     if (event.target.dataset.field === 'scope') {
       const scope = event.target.value;
       const checked = event.target.checked;

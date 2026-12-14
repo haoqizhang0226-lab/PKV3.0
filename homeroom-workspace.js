@@ -1514,7 +1514,7 @@
     aiChangeDialog.addEventListener('close',cleanup,{once:true});
     for(const dialog of [lessonDialog,batchOperationDialog,batchDialog])if(dialog.open)dialog.close();
     setStatus('正在分析变更要求…');
-    frame.src='教务端/index.html?embed-homeroom-supplement=1&submit-teacher-change=1#flow-order='+encodeURIComponent(JSON.stringify(order));
+    frame.src='educator.html?embed-homeroom-supplement=1&submit-teacher-change=1#flow-order='+encodeURIComponent(JSON.stringify(order));
   }
 
   function openChangeAnalysis(type, original, revised, reasons, {requirement = '', description = '', intake = null, manual = false} = {}) {
@@ -1581,7 +1581,7 @@
     if(keepDraft)window.classChangeOrders.save({...record,strategyAnalysis:{status:'PENDING'}});
     const frame = document.createElement('iframe');
     frame.title = '变更排课';
-    const openFrame=()=>{frame.src='教务端/index.html?embed-homeroom-supplement=1#flow-order='+encodeURIComponent(JSON.stringify(order));};
+    const openFrame=()=>{frame.src='educator.html?embed-homeroom-supplement=1#flow-order='+encodeURIComponent(JSON.stringify(order));};
     const fullAnalysis=Boolean(!manual&&intake&&!intake.openOperation&&(cancelReplan||intake.batchTime));
     aiChangeDialog.classList.toggle('hr-batch-change-frame',batchDialog.open&&!fullAnalysis);
     aiChangeDialog.classList.toggle('hr-batch-analysis-frame',fullAnalysis);

@@ -19,12 +19,12 @@
 .order-list-tabs button{height:100%;padding:0 19px;background:transparent;border:0;border-bottom:2px solid transparent;color:#24344a;font:inherit;font-size:14px;cursor:pointer}
 .order-list-tabs button.active{border-bottom-color:#337ff2;color:#337ff2}
 .order-list-table-wrap{overflow-x:auto}
-.order-list-table{width:100%;min-width:1360px;border-collapse:collapse;table-layout:fixed;color:#354259}
+.order-list-table{width:100%;min-width:1510px;border-collapse:collapse;table-layout:fixed;color:#354259}
 .order-list-table th,.order-list-table td{height:37px;padding:5px 7px;border:1px solid #e1e7f0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .order-list-table th{height:43px;color:#1f2937;font-weight:600;background:#fff}
 .order-list-table tbody tr:nth-child(even){background:#fafbfc}
 .order-list-table tbody tr:hover{background:#f3f8ff}
-.order-list-table th:first-child{width:42px}.order-list-table th:nth-child(2){width:230px}.order-list-table th:nth-child(3){width:100px}.order-list-table th:nth-child(4){width:90px}.order-list-table th:nth-child(5){width:70px}.order-list-table th:nth-child(6){width:80px}.order-list-table th:nth-child(7){width:80px}.order-list-table th:nth-child(8){width:140px}.order-list-table th:nth-child(9){width:140px}.order-list-table th:nth-child(10){width:130px}.order-list-table th:nth-child(11){width:130px}.order-list-table th:nth-child(12){width:95px}.order-list-table th:nth-child(13){width:90px}
+.order-list-table th:first-child{width:42px}.order-list-table th.order-list-number{width:150px}.order-list-table th:nth-child(3){width:230px}.order-list-table th:nth-child(4){width:100px}.order-list-table th:nth-child(5){width:90px}.order-list-table th:nth-child(6){width:70px}.order-list-table th:nth-child(7){width:80px}.order-list-table th:nth-child(8){width:80px}.order-list-table th:nth-child(9){width:140px}.order-list-table th:nth-child(10){width:140px}.order-list-table th:nth-child(11){width:130px}.order-list-table th:nth-child(12){width:130px}.order-list-table th:nth-child(13){width:95px}.order-list-table th:nth-child(14){width:90px}
 .order-list-table .order-list-name{text-align:left;padding-left:10px}
 .order-list-table input[type=checkbox]{width:13px;height:13px;accent-color:#337ff2}
 .order-list-view{border:0;background:none;color:#337ff2;cursor:pointer;font:inherit}

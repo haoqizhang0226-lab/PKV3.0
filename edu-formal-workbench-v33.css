@@ -9,11 +9,19 @@
 .formal-schedule-page .formal-side-toggle:hover { color: #1662c3; }
 .formal-schedule-page .formal-side-info { padding: 0 16px; }
 .formal-schedule-page .formal-side-info > .formal-side-fields { margin: 0; padding: 15px 0 17px; gap: 12px; }
+.formal-schedule-page .formal-renewal-plan-name { margin: 14px 0 0; color: #242b34; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.formal-schedule-page .formal-renewal-plan-name + .formal-side-fields { padding-top: 10px; }
 .formal-side-fields > div dt { flex: 0 0 111px; color: #68717c; }
 .formal-side-fields > div dt::after { content: '：'; float: right; }
+.formal-renewal-workbench .formal-renewal-notice { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; padding: 6px 12px; border-radius: 18px; background: #e8f1ff; color: #263449; font-size: 12px; font-weight: 500; }
+.formal-renewal-notice svg { flex: none; width: 14px; height: 14px; color: #3383ee; }
+.formal-renewal-notice strong { color: #a64e00; }
 .formal-side-fields > div dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: #242b34; font-weight: 600; }
 .formal-schedule-page .formal-side-class-block { padding: 14px 0 15px; border-top: 1px solid #eceef1; background: #fff; }
-.formal-schedule-page .formal-side-class-head { margin-bottom: 12px; color: #5233d8; }
+.formal-schedule-page .formal-side-class-head { margin-bottom: 12px; }
+.formal-schedule-page .formal-course-heading .formal-lesson-class-label,
+.formal-schedule-page .formal-side-class-head { color: #5233d8; }
+.formal-schedule-page .formal-course-heading .formal-lesson-class-label::before,
 .formal-schedule-page .formal-side-class-head::before { width: 5px; height: 13px; background: #8767ff; border-radius: 5px; }
 .formal-schedule-page .formal-side-class-tag { padding: 0; border: 0; gap: 1px; background: transparent; color: #7958ee; font-size: 11px; }
 .formal-side-class-tag b { color: #5233d8; }
@@ -28,8 +36,8 @@
 .formal-schedule-page .formal-toolbar-right { justify-content: flex-end; flex-wrap: wrap; }
 .formal-schedule-page .formal-toolbar-right > button,
 .formal-schedule-page .formal-toolbar-dropdown > button { min-height: 33px; border-color: #cfd6e1; border-radius: 5px; color: #525c68; background: #fff; white-space: nowrap; }
-.formal-schedule-page .formal-toolbar-right #formalViewSchedule { padding-inline: 16px; border: 0; color: #fff; background: linear-gradient(100deg,#6640eb,#008bf3); }
-.formal-schedule-page .formal-toolbar-right #formalFinish { padding-inline: 16px; color: #fff; background: #3483ed; border-color: #3483ed; }
+.formal-schedule-page .formal-toolbar-right :is(#formalViewSchedule,.formal-plan-generate) { display: inline-flex; align-items: center; padding-inline: 16px; border: 0; color: #fff; background: linear-gradient(100deg,#6640eb,#008bf3); }
+.formal-schedule-page .formal-toolbar-right #formalFinish:not(.formal-plan-generate) { padding-inline: 16px; color: #fff; background: #3483ed; border-color: #3483ed; }
 .formal-schedule-page .renewal-formal-action { display:inline-flex; flex:none; border-radius:4px; overflow:hidden; background:#3483ed; }
 .formal-schedule-page .renewal-formal-action #formalFinish { border-radius:4px 0 0 4px; }
 .formal-schedule-page .renewal-formal-action #formalFinish:disabled { background:#6299e1; border-color:#6299e1; color:#fff; cursor:default; }
@@ -42,6 +50,8 @@
 .renewal-launch-dialog:has(#renewalConfirmLaunch) .formal-dialog-body { min-height:120px; }
 .renewal-launch-dialog h3 { margin:0 0 18px; color:#3081ef; font-size:13px; }
 .renewal-launch-dialog .renewal-launch-success { color:#03ac57; }
+.renewal-launch-dialog .renewal-launch-error { color:#d92e42; }
+.renewal-launch-dialog button:disabled { opacity:.55; cursor:not-allowed; }
 .formal-schedule-page .formal-toolbar-right > button:hover,
 .formal-schedule-page .formal-toolbar-dropdown > button:hover { filter: brightness(.97); }
 .formal-toolbar-dropdown { position: relative; }
@@ -59,6 +69,21 @@
 .formal-teaching-header button:hover, .formal-teaching-header button[aria-expanded="true"]:not(.formal-teaching-toggle) { color: #236fc5; border-color: #b3cff3; background: #f2f8ff; }
 .formal-teaching-header #formalRefresh { border-color: #3483ed; background: #3483ed; color: #fff; }
 .formal-teaching-header #formalRefresh:hover { background: #276fcf; border-color: #276fcf; }
+.formal-teaching-header #formalMultimediaPreference {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.formal-teaching-header #formalMultimediaPreference[data-selected="true"] {
+  border-color: #3483ed;
+  background: #3483ed;
+  color: #fff;
+}
+.formal-multimedia #formalMultimediaPreference span { display: inline; width: auto; height: auto; margin: 0; color: inherit; background: transparent; }
+.formal-multimedia #formalMultimediaPreference[aria-expanded="true"] .formal-multimedia-arrow { transform: rotate(180deg); }
+.formal-multimedia .formal-toolbar-menu { left: 0; right: auto; min-width: max(110px, 100%); }
+.formal-schedule-page .formal-multimedia .formal-toolbar-menu button { text-align: center; }
+.formal-schedule-page .formal-multimedia .formal-toolbar-menu button[aria-pressed="true"] { background: #eaf3ff; color: #2476d9; }
 .formal-teaching-header .formal-teaching-toggle { width: 30px; padding: 0; border: 0; font-size: 18px; }
 .formal-teaching-toggle[aria-expanded="false"] { transform: rotate(-90deg); }
 
@@ -225,4 +250,122 @@
   .formal-audit-overview dl { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .formal-audit-overview dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .formal-audit-overview dd { margin: 0; font-size: 15px; }
+}
+
+/* Schedule result audit. */
+.formal-dialog-window.formal-schedule-audit {
+  width: min(1146px,100%); max-height: calc(100dvh - 48px); border: 0; border-radius: 6px; color: #303030;
+}
+.formal-schedule-audit > :is(header,footer) { flex-shrink: 0; border-color: #e3e3e3; padding-inline: 22px; }
+.formal-schedule-audit > header strong { font-size: 17px; }
+.formal-schedule-audit > header button { color: #626262; }
+.formal-schedule-audit > footer .primary { min-width: 80px; }
+.formal-schedule-audit .formal-dialog-body { min-height: 0; padding: 22px 20px 28px; background: #fff; color: #303030; }
+.formal-schedule-audit .formal-audit-overview { margin: 0 3px 24px; }
+.formal-schedule-audit .formal-audit-overview dl { gap: 16px; }
+.formal-schedule-audit .formal-audit-overview dl div {
+  display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 6px; min-height: 117px;
+  padding: 13px 6px; border: 1px solid #fff; border-radius: 12px;
+  background: linear-gradient(180deg,#fff 35%,#edf7fc); box-shadow: 0 1px 14px #19385b13;
+}
+.formal-schedule-audit .formal-audit-overview dt { color: #606060; font-size: 14px; text-align: center; }
+.formal-schedule-audit .formal-audit-overview dd { margin: 0; color: #303030; font-size: 36px; line-height: 1.15; }
+.formal-schedule-audit .formal-audit-course { border: 0; margin-bottom: 20px; border-radius: 10px; box-shadow: 0 1px 14px #19385b0e; }
+.formal-schedule-audit .formal-audit-course:last-child { margin-bottom: 0; }
+.formal-schedule-audit .formal-audit-course-heading { align-items: stretch; gap: 0; padding: 0; background: #fff; }
+.formal-schedule-audit .formal-audit-course-title { flex: 1 1 auto; gap: 18px; padding: 18px 19px; }
+.formal-schedule-audit .formal-audit-course-title h3 { border-color: #5657ff; color: #333; font-size: 17px; }
+.formal-schedule-audit .formal-audit-teacher { margin: 0; color: #484848; font-size: 13px; }
+.formal-schedule-audit .formal-audit-course-status {
+  align-self: flex-start; gap: 20px; padding: 10px 17px; border-radius: 0 0 0 10px; font-weight: 600;
+}
+.formal-schedule-audit .formal-audit-course-status.unmet { background: #fff5e9; color: #a64f06; }
+.formal-schedule-audit .formal-audit-course-status.met { background: #eefbe9; color: #238018; }
+.formal-schedule-audit .formal-audit-table-scroll { margin: 0 19px 19px; border: 1px solid #e8e8e8; border-radius: 6px; }
+.formal-schedule-audit .result-period-table { min-width: 580px; }
+.formal-schedule-audit .result-period-table :is(th,td) { height: 49px; padding: 9px 12px; background: #fff; color: #303030; border-top-color: #eaeaea; text-align: center; }
+.formal-schedule-audit .result-period-table th { border-top: 0; background: #f7f7f7; font-weight: 600; }
+.formal-schedule-audit .result-period-table th:first-child { width: 36%; }
+.formal-schedule-audit .result-period-table button.result-status { background: transparent; color: #1673e6; font-size: 12px; }
+.formal-schedule-audit .formal-audit-lessons { padding: 16px; border: 0; color: #303030; }
+.formal-schedule-audit .formal-audit-lessons li { background: #eef5fd; color: #626262; }
+@media (max-width: 650px) {
+  .formal-schedule-audit .formal-audit-overview dl { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .formal-schedule-audit .formal-audit-overview dl div { min-height: 80px; }
+  .formal-schedule-audit .formal-audit-overview dd { font-size: 26px; }
+  .formal-schedule-audit .formal-dialog-body { padding-inline: 10px; }
+  .formal-schedule-audit .formal-audit-table-scroll { margin-inline: 10px; }
+}
+
+.formal-dialog-backdrop:has(> .formal-conflict-drawer) { inset: 0; display: block; padding: 0; background: #fff; }
+.formal-dialog-backdrop > .formal-conflict-drawer { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.formal-conflict-drawer > header { display: flex; justify-content: flex-start; align-items: center; gap: 18px; min-height: 40px; padding: 4px 20px; }
+.formal-conflict-drawer > header > button { width: 29px; height: 29px; flex: none; background: #3284e9; color: #fff; border: 0; border-radius: 2px; font-size: 19px; line-height: 1; }
+.formal-conflict-drawer .formal-dialog-body { padding: 18px 20px; }
+.formal-conflict-drawer .result-period-table :is(th,td) { border: 1px solid #e5ebf5; text-align: center; padding: 8px 12px; }
+.formal-conflict-drawer .result-period-table th:last-child { width: 48px; }
+.formal-conflict-drawer .result-period-table thead { background: #fafbfd; }
+.formal-conflict-drawer .result-period-table tbody tr:nth-child(even) { background: #f7f8fa; }
+.formal-conflict-drawer [data-conflict-sort] { border: 1px solid #e0e6ef; border-radius: 50%; background: #fff; width: 26px; height: 26px; color: #47566b; }
+.formal-conflict-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 28px; color: #536175; font-size: 12px; }
+.formal-conflict-pagination :is(button,input,select) { height: 27px; border: 1px solid #d7dee9; border-radius: 2px; background: #fff; color: inherit; }
+.formal-conflict-pagination button { min-width: 27px; }
+.formal-conflict-pagination button[aria-current="page"] { background: #3284e9; border-color: #3284e9; color: #fff; }
+.formal-conflict-pagination select { padding-inline: 8px; }
+.formal-conflict-pagination input { width: 52px; text-align: center; }
+
+/* The calendar and its legend share the same session status colors. */
+.formal-schedule-page { --lesson-published: #3483e9; --lesson-pending: #999; --lesson-change: #ffa80a; --lesson-conflict: #ff454b; }
+.formal-schedule-page .formal-legend .published::before { background: var(--lesson-published); }
+.formal-schedule-page .formal-legend .pending::before { background: var(--lesson-pending); }
+.formal-schedule-page .formal-legend .change::before { background: var(--lesson-change); }
+.formal-schedule-page .formal-legend .conflict::before { background: var(--lesson-conflict); }
+.formal-schedule-page .formal-lesson.pending { background: #e5e5e5; border-left-color: var(--lesson-pending); }
+.formal-schedule-page .formal-lesson.published { background: var(--lesson-published); }
+.formal-schedule-page .formal-lesson.change { background: var(--lesson-change); }
+.formal-schedule-page .formal-lesson.conflict { background: var(--lesson-conflict); }
+.formal-schedule-page .formal-lesson:is(.published,.change,.conflict) { color: #fff; border-left-color: transparent; }
+.formal-schedule-page .formal-lesson:is(.published,.change,.conflict) :is(.formal-lesson-title strong,.formal-lesson-title span,.formal-lesson-meta span:not(.formal-lesson-mode),.formal-lesson-note) { color: inherit; }
+.formal-schedule-page .formal-calendar-grid :is(.formal-calendar-cell,.formal-time) { height: auto; }
+.formal-schedule-page .formal-calendar-cell:has(.formal-lesson + .formal-lesson) { display: grid; gap: 2px; }
+
+.operation-teacher-drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0; padding: 0; border: 0;
+  width: min(1310px, 78vw); max-width: 100vw; height: 100dvh; max-height: none;
+  background: #fff; color: #29384b; box-shadow: -6px 0 20px #1c2c4433;
+}
+.operation-teacher-drawer[open] { display: flex; flex-direction: column; }
+.operation-teacher-drawer::backdrop { background: #15254118; }
+.operation-teacher-drawer > header { display: flex; flex: none; align-items: center; gap: 16px; min-height: 42px; padding: 5px 18px; border-bottom: 1px solid #e9edf4; }
+.operation-teacher-drawer h2 { margin: 0; font-size: 14px; }
+.operation-teacher-drawer button { cursor: pointer; }
+.operation-teacher-drawer [data-close-teacher-drawer] { width: 29px; height: 29px; border: 0; border-radius: 3px; background: #3483ed; color: white; font-size: 18px; }
+.operation-teacher-body { min-height: 0; overflow: auto; padding: 18px; }
+.operation-teacher-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px 20px; padding-bottom: 18px; border-bottom: 1px solid #e9edf4; }
+.operation-teacher-filters > label { display: grid; grid-template-columns: 76px minmax(0,1fr); align-items: center; gap: 8px; }
+.operation-teacher-drawer :is(input:not([type="checkbox"]),select) { box-sizing: border-box; min-width: 0; min-height: 30px; border: 1px solid #d5deec; border-radius: 3px; padding: 4px 8px; font: inherit; background: white; color: inherit; }
+.operation-teacher-filters fieldset { grid-column: span 2; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.operation-teacher-filters legend { float: left; width: 84px; padding: 0; }
+.operation-teacher-filters fieldset label { display: inline-flex; align-items: center; gap: 4px; color: #246dc6; }
+.operation-teacher-actions { grid-column: 1/-1; display: flex; justify-content: flex-end; gap: 10px; }
+.operation-teacher-actions button, .operation-teacher-pagination button { min-height: 28px; padding-inline: 12px; color: #465974; background: #fff; border: 1px solid #d5deec; border-radius: 3px; }
+.operation-teacher-actions .primary, .operation-teacher-pagination [aria-current] { color: #fff; background: #3483ed; border-color: #3483ed; }
+.operation-teacher-table-wrap { margin-top: 20px; overflow: auto; }
+.operation-teacher-table-wrap table { width: 100%; min-width: 970px; border-collapse: collapse; text-align: center; font-size: 12px; }
+.operation-teacher-table-wrap :is(th,td) { padding: 10px 8px; border: 1px solid #e4eaf4; }
+.operation-teacher-table-wrap th { color: #1e2d40; background: #fbfcfe; white-space: nowrap; }
+.operation-teacher-table-wrap tbody tr:nth-child(even) { background: #fafbfd; }
+.operation-teacher-table-wrap .operation-teacher-empty { padding: 18px; color: #68768b; }
+.operation-teacher-table-wrap button { background: none; border: 0; color: #2474d4; white-space: nowrap; }
+.operation-teacher-drawer button:disabled { color: #8291a4; cursor: default; }
+.operation-teacher-pagination { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.operation-teacher-pagination [aria-current] { display: grid; place-items: center; min-width: 28px; height: 28px; }
+.operation-teacher-pagination input { width: 64px; }
+@media (max-width: 900px) {
+  .operation-teacher-drawer { width: 100vw; }
+  .operation-teacher-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 530px) {
+  .operation-teacher-filters { grid-template-columns: minmax(0,1fr); }
+  .operation-teacher-filters fieldset { grid-column: auto; }
 }

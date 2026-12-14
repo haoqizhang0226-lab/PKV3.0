@@ -281,7 +281,7 @@
   background: linear-gradient(95deg,#7848fb,#168bfb);
   color: #fff;
 }
-.flow-requirements-dialog:has(.teacher-requirements-review) { width: min(960px, 100%); }
+:not(.combined-consult-review)>.flow-requirements-dialog:has(.teacher-requirements-review) { width: min(960px, 100%); }
 .teacher-requirements-review .teacher-requirement-editor {
   padding: 14px 19px 28px;
   border: 0;
