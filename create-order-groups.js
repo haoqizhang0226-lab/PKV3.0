@@ -1,5 +1,7 @@
 (() => {
   const form = document.getElementById('createOrderForm');
+  const hidePackageOrderName = document.documentElement.classList.contains('embedded-homeroom-order') &&
+    !new URLSearchParams(location.search).has('batch-cancel-replan');
   const groups = document.getElementById('createCourseGroups');
   const courseHeading = document.querySelector('.create-course-section h2');
   courseHeading.innerHTML = '<span class="create-heading-text">课程信息</span><span class="create-course-grand-total">排课总课时: <b id="createAllNeededHours">0</b></span>';
@@ -9,15 +11,7 @@
   const initialStartDate = document.getElementById('createStartDate').value;
   const initialEndMode = document.getElementById('createEndMode').value;
   const initialRequirement = document.getElementById('createRequirement').value;
-  const packages = [
-    {name:'英联邦-英联邦学科-雅思-1V1',system:'英联邦学科',item:'雅思',stats:['100','23.25','25','25']},
-    {name:'英联邦-英联邦学科-ALEVEL-1v1',system:'英联邦学科',item:'ALEVEL',stats:['600','120.5','202.5','277']},
-    {name:'英联邦-英联邦学科-GCSE-1v1',system:'英联邦学科',item:'GCSE',stats:['120','24','31','65']},
-    {name:'英联邦-英联邦学科-IGCSE-1v1',system:'英联邦学科',item:'IGCSE',stats:['100','18','22','60']},
-    {name:'全日制-全日制学科-1v1',system:'全日制',item:'全日制',stats:['200','36','45','119']},
-    {name:'托福-托福课程-1v1',system:'托福',item:'托福',stats:['80','12','18','50']},
-    {name:'雅思-雅思课程-1v1',system:'雅思',item:'雅思',stats:['80','14','16','50']}
-  ].map(pack=>({...pack,packageLevel:'金牌'}));
+  const packages = window.prototypeCourseCatalog.orderPackages;
   const samplePurchasedPackages = {
     VA100012345:['英联邦-英联邦学科-雅思-1V1','英联邦-英联邦学科-ALEVEL-1v1'],
     VA100078710:['英联邦-英联邦学科-ALEVEL-1v1','英联邦-英联邦学科-GCSE-1v1','托福-托福课程-1v1'],
@@ -25,23 +19,6 @@
     VA100094332:['英联邦-英联邦学科-ALEVEL-1v1','全日制-全日制学科-1v1'],
     VA100073946:['英联邦-英联邦学科-ALEVEL-1v1']
   };
-  const baseCatalog = [
-    ['商务','OCR','AS','P1','线上'],['会计','EDX','AS','/','线下'],
-    ['物理','CAIE','AS','/','线下'],['化学','EDX','AS','/','线上'],
-    ['数学','CAIE','AS','/','线下'],['英语','CAIE','AS','/','线上'],
-    ['经济','AQA','AS','/','线下'],['计算机','AQA','AS','/','线上'],
-    ['写作','AQA','AS','/','线下'],['听力','AQA','AS','/','线上'],
-    ['口语','CAIE','AS','/','线下'],['阅读','CAIE','AS','/','线上'],
-    ['计算机','AQA','AS','/','线上'],['物理','AQA','AS','/','线下'],
-    ['心理','AQA','AS','/','线下'],['物理','AQA','AS','/','线上'],
-    ['商务','OCR','AS','/','线上'],['计算机','OCR','AS','/','线上'],
-    ['经济','AQA','AS','/','线上'],['计算机','AQA','AS','/','线下'],
-    ['中文','EDX','AS','/','线下'],['化学','CAIE','AS','/','线上'],
-    ['数学','EDX','IAL-AS','/','线下'],['综合','AQA','AS','/','线下'],
-    ['物理','EDX','A2','/','线上'],['化学','EDX','A2','/','线下'],
-    ['数学','CAIE','A2','/','线上'],['商务','AQA','A2','/','线下'],
-    ['经济','OCR','A2','/','线上']
-  ];
   const campusOptions = ['','舜元中心','雅仕校区','鸿寿校区','浦东校区','苏悦校区','望京校区','海淀校区','南山校区'];
   const levelOptions = ['先修/同步-B及以上','先修/同步-B及以下','备考-B及以上','不限'];
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -146,6 +123,7 @@
     if (!group.querySelector('.create-included-heading')) {
       const heading = document.createElement('div');
       heading.className = 'create-included-heading';
+      heading.classList.toggle('is-without-order-name',hidePackageOrderName);
       const title = document.createElement('span');
       title.dataset.packageOrderName = '';
       title.textContent = '排课单名称';
@@ -178,10 +156,13 @@
       const meta = packageMeta(group.dataset.selectedPackage);
       const courses = [...group.querySelectorAll('tbody tr')].map(row => row.createCourseData || {subject:row.cells[0].textContent.trim()});
       const student = document.querySelector('#createOrderForm .student-name-input').value.trim();
-      group.querySelector('[data-package-order-name]').textContent = student && meta.name && courses.length
+      const title=group.querySelector('[data-package-order-name]');
+      title.hidden=hidePackageOrderName||consultCourses.length>0;
+      title.textContent = student && meta.name && courses.length
         ? window.packageOrderAssignment.packageName({student}, {...meta,courses})
         : '排课单名称';
-      group.querySelector('[data-remove-package]').hidden = groups.querySelectorAll('[data-package-group]').length === 1;
+      const removePackage = group.querySelector('[data-remove-package]');
+      removePackage.hidden = removePackage.disabled || groups.children.length === 1;
     });
     const allHours = [...groups.querySelectorAll('.hours-stepper input')].reduce((sum,input) => sum + (Number(input.value) || 0),0);
     const grandTotal = document.getElementById('createAllNeededHours');
@@ -205,23 +186,17 @@
     return row;
   }
   function catalogFor(packageName) {
-    const item = packageMeta(packageName).item;
-    let rows = baseCatalog;
-    if (item === '托福' || item === '雅思') rows = ['听力','口语','阅读','写作'].flatMap(subject => [[subject,'--','--','/','线上'],[subject,'--','--','/','线下']]);
-    else if (item === 'GCSE' || item === 'IGCSE') rows = baseCatalog.filter(row => ['物理','化学','数学','英语','商务','经济'].includes(row[0])).map(row => [row[0],row[1],item,row[3],row[4]]);
-    else if (item === '全日制') rows = ['数学','英语','物理','化学','生物','综合'].flatMap(subject => [[subject,'--','8年级','/','线下'],[subject,'--','8年级','/','线上']]);
-    return [...new Map(rows.map(([subject,board,grade,module,mode]) => {
-      const course = {subject,board,grade,module,mode};
-      return [keyFor(course),course];
-    })).values()];
+    return window.prototypeCourseCatalog.orderCatalogFor(packageMeta(packageName).item);
   }
   function matchedConsultCourse(source,packageName) {
     const meta = packageMeta(packageName);
-    if (!packageName || source.system !== meta.system || source.item !== meta.item) return null;
+    const {consultCourseItem}=window.prototypeCourseCatalog;
+    if (!packageName || source.system !== meta.system ||
+      consultCourseItem(source.system,source.item)!==consultCourseItem(meta.system,meta.item)) return null;
     return catalogFor(packageName).find(course =>
       course.subject === (source.subject || source.name) &&
       course.board === source.board && course.grade === source.grade &&
-      course.mode === source.mode && (course.module || '/') === (source.module || '/')) || null;
+      course.mode === source.mode && (course.module || '/') === (source.module || '/')) || source;
   }
   function renderAllConsultChoices() {
     groups.querySelectorAll('[data-package-group]').forEach(renderConsultChoices);
@@ -230,22 +205,23 @@
     const panel = group.querySelector('[data-consult-import]');
     if (!panel) return;
     const packageName = group.querySelector('.course-package-line select').value;
+    const matches=consultCourses.map((source,index)=>({source,index,match:matchedConsultCourse(source,packageName)})).filter(entry=>entry.match);
     panel.hidden = !consultCourses.length || !packageName;
     if (panel.hidden) { panel.innerHTML = ''; return; }
     const rows = [...group.querySelectorAll('tbody tr')];
     const importedElsewhere = new Set([...groups.querySelectorAll('[data-package-group]')]
       .filter(other => other !== group)
       .flatMap(other => [...other.querySelectorAll('tbody tr[data-consult-course-index]')].map(row => row.dataset.consultCourseIndex)));
-    panel.innerHTML = '<div class="create-consult-import-title"><strong>售前咨单科目</strong><span>勾选后填入当前课时包的课程列表</span></div><div class="create-consult-import-list">' +
-      consultCourses.map((source,index) => {
-        const match = matchedConsultCourse(source,packageName);
+    panel.innerHTML = '<fieldset class="create-course-history"><legend>售前咨单科目</legend><div>' +
+      (matches.map(({source,index,match}) => {
         const imported = rows.some(row => row.dataset.consultCourseIndex === String(index));
         const usedInOtherPackage = importedElsewhere.has(String(index));
         const occupied = !imported && match && rows.some(row => keyFor(row.createCourseData || {}) === keyFor(match));
-        const disabled = !match || occupied || usedInOtherPackage;
-        const note = usedInOtherPackage ? '已填入其他课时包' : !match ? '当前课时包无匹配课程' : occupied ? '已在课程列表中' : imported ? '已填入' : '可填入';
-        return '<label class="create-consult-import-row' + (disabled ? ' is-disabled' : '') + '"><input type="checkbox" data-consult-course-index="' + index + '"' + (imported ? ' checked' : '') + (disabled ? ' disabled' : '') + '><span><b>' + escapeHtml(source.subject || source.name || '--') + '</b><small>' + escapeHtml([source.system,source.item,source.board,source.grade,source.module && source.module !== '/' ? source.module : '',source.mode].filter(Boolean).join(' · ')) + '</small></span><em>' + note + '</em></label>';
-      }).join('') + '</div>';
+        const disabled = occupied || usedInOtherPackage;
+        const title=[source.item,source.subject||source.name,source.board,source.grade,source.module,source.mode]
+          .filter(value=>value&&!['--','/'].includes(value)).join('-');
+        return '<label><input type="checkbox" data-consult-course-index="' + index + '"' + (imported ? ' checked' : '') + (disabled ? ' disabled' : '') + '>'+escapeHtml(title)+'</label>';
+      }).join('')||'<span>该课时包暂无咨单科目</span>') + '</div></fieldset>';
   }
   function existingKeys() {
     return new Set([...activeGroup.querySelectorAll('tbody tr')].map(row => keyFor(row.createCourseData || {
@@ -335,10 +311,17 @@
     if (!byPackage.size) groups.append(makeGroup(''));
     updateTotals();
   }
-  function setFromPackages(savedPackages, blankPackageCount = 0) {
+  function setFromPackages(savedPackages, blankPackageCount = 0, {locked = false} = {}) {
     groups.replaceChildren();
     for (const saved of savedPackages || []) {
       const group = makeGroup(saved.name||'',saved);
+      if (locked) {
+        const select = group.querySelector('.course-package-line select');
+        select.disabled = true;
+        select.setAttribute('aria-label','课时包');
+        select.previousElementSibling.textContent = '课时包';
+        group.querySelector('[data-remove-package]').disabled = true;
+      }
       for (const course of saved.courses || []) group.querySelector('tbody').append(makeRow(course));
       const score = group.querySelector('.create-package-score');
       if (score && saved.score) score.firstChild.textContent = '目前(期望)成绩：' + saved.score + ' ';
@@ -399,7 +382,7 @@
       return;
     }
     if (event.target.closest('[data-add-package-course]')) { openPicker(group); return; }
-    if (event.target.closest('[data-remove-package]')) { group.remove(); renderAllConsultChoices(); updateTotals(); return; }
+    if (event.target.closest('[data-remove-package]:enabled')) { group.remove(); renderAllConsultChoices(); updateTotals(); return; }
     if (event.target.closest('.remove-course')) { event.target.closest('tr').remove(); renderAllConsultChoices(); renderHistory(group); updateTotals(); return; }
     const step = event.target.closest('[data-hour-step]');
     if (step) {
@@ -434,8 +417,8 @@
       const alreadyImported = !!groups.querySelector('tbody tr[data-consult-course-index="' + index + '"]');
       if (event.target.checked && match && !alreadyImported && ![...group.querySelectorAll('tbody tr')].some(row => keyFor(row.createCourseData || {}) === keyFor(match))) {
         const meta = packageMeta(packageName);
-        const row = makeRow({...match,system:meta.system,item:meta.item,classType:source.classType||'1v1',package:packageName,
-          studentLevel:source.studentLevel || levelOptions[0],expectedGrade:source.expectedGrade || '',
+        const row = makeRow({...match,...source,system:meta.system,item:meta.item,classType:source.classType||'1v1',package:packageName,
+          studentLevel:source.studentLevel || levelOptions[0],expectedGrade:source.expectedGrade || source.studentResult || '',
           historicalTeacher:source.historicalTeacher || '无',campus:match.mode === '线上' ? '' : source.campus || '舜元中心',
           hours:source.hours || 0,currentTeacher:source.currentTeacher || '无',teacherDiscussed:source.teacherDiscussed || '是'});
         row.dataset.consultCourseIndex = String(index);
@@ -445,7 +428,7 @@
       }
       renderAllConsultChoices(); updateTotals(); return;
     }
-    if (event.target.matches('.course-package-line select')) {
+    if (event.target.matches('.course-package-line select:enabled')) {
       const group = event.target.closest('[data-package-group]');
       const oldName = group.dataset.selectedPackage || '';
       if (group.querySelector('tbody tr') && event.target.value !== oldName) {

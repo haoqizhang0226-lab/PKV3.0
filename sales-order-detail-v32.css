@@ -23,6 +23,13 @@
 .sales-workspace .student-card-header,.sales-workspace .order-consult-header{height:50px;min-height:50px;padding:0 20px}
 .sales-workspace .student-card-header strong,.sales-workspace .order-consult-header strong,.sales-workspace .drawer-card-title strong{font-size:17px;font-weight:700;color:#111}
 .sales-workspace .student-card-fields{padding:17px 20px 20px;overflow:auto;scrollbar-color:#c8c8c8 #fff}
+.sales-workspace .sales-one-to-one-detail .student-card { max-height:none; }
+.sales-workspace .sales-one-to-one-detail #studentFields { display:block; padding:0; overflow:visible; }
+.sales-one-to-one-detail .educator-detail-classes { display:grid; gap:10px; padding:20px 10px 0; }
+.sales-one-to-one-detail .educator-detail-class { display:grid; gap:28px; padding:12px 10px; background:#f0f6ff; border-radius:3px; }
+.sales-one-to-one-detail .educator-detail-student { display:grid; gap:26px; padding:10px 20px 26px; }
+.sales-one-to-one-detail #studentFields small { display:block; margin-bottom:5px; color:#858585; font-size:12px; font-weight:400; }
+.sales-one-to-one-detail #studentFields strong { display:block; color:#333; font-size:13px; font-weight:500; line-height:1.65; overflow-wrap:anywhere; }
 .sales-workspace .student-field{margin:0 0 16px;line-height:1.45}
 .sales-workspace .student-field-label{color:#777;font-size:13px}
 .sales-workspace .student-field-value{margin-top:7px;color:#666;font-size:14px;overflow-wrap:anywhere}
@@ -106,6 +113,3 @@ html:not(.embedded-consult) body.sales-workspace .smart-consult-course-modal{
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
-
-#salesCombinedOrderInfo[hidden]{display:none}
-#salesCombinedOrderInfo .student-field-value{overflow-wrap:anywhere}

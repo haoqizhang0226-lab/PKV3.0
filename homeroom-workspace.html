@@ -5,30 +5,48 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>班主任工作台｜智慧排课原型</title>
   <script>if(new URLSearchParams(location.search).has('embed-wecom-renewal'))document.documentElement.classList.add('embedded-wecom-renewal');</script>
-  <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs&amp;rev=99994f06251f">
-  <link rel="stylesheet" href="homeroom-workspace.css?v=plan-detail-width&amp;rev=42bc2f26a8f1">
-  <link rel="stylesheet" href="consult-package-picker.css?v=package-columns&amp;rev=8a93760c58b1">
-  <link rel="stylesheet" href="homeroom-renewal-preview.css?v=1&amp;rev=634a2f3d12b8">
-  <link rel="stylesheet" href="scheduling-drawers.css?v=plan-detail-width&amp;rev=e925ab1c49db">
-  <link rel="stylesheet" href="order-list-mode.css?v=20261124-homeroom-form&amp;rev=256336b88392">
-  <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview&amp;rev=7a57f6a3f76d">
-  <script src="course-catalog.js?v=package-columns&amp;rev=a0341065fc2f" defer></script>
-  <script src="consult-package-picker.js?v=package-columns&amp;rev=36c2470e6461" defer></script>
-  <script src="student-slot-locks.js?rev=a7511d0c6595" defer></script>
-  <script src="homeroom-workspace.js?v=renewal-preview&amp;rev=4bae38ad32cd" defer></script>
-  <script src="teacher-level-picker.js?v=1&amp;rev=dfa0c7389431" defer></script>
-  <script src="homeroom-renewal-form.js?v=renewal-plan-publish&amp;rev=f029aa1fddb9" defer></script>
-  <script src="edu-teacher-schedule-export.js?v=student-schedule&amp;rev=7fdb4ddfc1cd" defer></script>
-  <script src="homeroom-renewal-preview.js?v=1&amp;rev=e1a0899561e7" defer></script>
-  <link rel="stylesheet" href="processing-order-detail.css?v=shared-completion&amp;rev=b43d54695356">
-  <script src="processing-order-detail.js?v=combined-terminal-status&amp;rev=f9d44c827fad" defer></script>
-  <script src="order-analysis-summary.js?v=package-heading&amp;rev=9cb22961ce09" defer></script>
-  <script src="package-order-assignment.js?v=combined-terminal-status&amp;rev=e01480895c41" defer></script>
-  <script src="plan-identifiers.js?v=1&amp;rev=c2cdd2db20e1" defer></script>
-  <script src="homeroom-scheduling.js?v=renewal-plan-publish&amp;rev=5f7e6d254ea8" defer></script>
+  <!-- workbench-styles
+    <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs">
+    <link rel="stylesheet" href="homeroom-workspace.css?v=plan-list-fields">
+    <link rel="stylesheet" href="plan-course-tooltip.css">
+    <link rel="stylesheet" href="lesson-change-card.css?v=manual-replan-courses">
+    <link rel="stylesheet" href="consult-package-picker.css?v=package-columns">
+    <link rel="stylesheet" href="homeroom-renewal-preview.css?v=1">
+    <link rel="stylesheet" href="scheduling-drawers.css?v=batch-change-drawer">
+    <link rel="stylesheet" href="order-list-mode.css?v=20261124-homeroom-form">
+    <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview">
+    <link rel="stylesheet" href="processing-order-detail.css?v=combined-schedule-dates">
+    <link rel="stylesheet" href="homeroom-class-list.css?v=1">
+  -->
+  <link rel="stylesheet" data-workbench-bundle href="homeroom-workspace.bundle.css?v=combined-schedule-dates">
+  <script src="course-catalog.js?v=replan-layout" defer></script>
+  <script src="consult-package-picker.js?v=package-columns" defer></script>
+  <script src="teacher-availability-calendar.js" defer></script>
+  <script src="student-slot-locks.js?v=held-slot-capacity" defer></script>
+  <script src="lesson-change-card.js?v=manual-replan-courses" defer></script>
+  <script src="prototype-teacher-profiles.js" defer></script>
+  <script src="class-change-examples.js?v=cancel-replan-history" defer></script>
+  <script src="class-change-orders.js?v=combined-change-orders" defer></script>
+  <script src="homeroom-workspace.js?v=replan-new-order-analysis" defer></script>
+  <script src="class-remarks.js?v=20261114b" defer></script>
+  <script src="class-directory.js?v=homeroom-class-list" defer></script>
+  <script src="homeroom-class-list.js?v=1" defer></script>
+  <script src="teacher-level-picker.js?v=1" defer></script>
+  <script src="homeroom-renewal-form.js?v=homeroom-renewal-flow" defer></script>
+  <script src="教务端/teacher-schedule-export.js?v=student-schedule" defer></script>
+  <script src="homeroom-renewal-preview.js?v=1" defer></script>
+  <script src="processing-order-detail.js?v=combined-schedule-dates" defer></script>
+  <script src="self-class-order-examples.js?v=states" defer></script>
+  <script src="order-analysis-summary.js?v=change-requirement-validation" defer></script>
+  <script src="package-order-assignment.js?v=shared-one-to-one-sidebar" defer></script>
+  <script src="plan-identifiers.js?v=plan-approval-column" defer></script>
+  <script src="renewal-queue-data.js?v=transfer-status" defer></script>
+  <script src="plan-course-tooltip.js" defer></script>
+  <script src="homeroom-scheduling.js?v=educator-plan-actions" defer></script>
+  <script src="homeroom-lesson-approvals.js?v=cancel-approval-detail" defer></script>
 </head>
 <body class="prototype-doc-page homeroom-page">
-  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator.html">教务工作台</a><a class="active" aria-current="page" href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a href="wecom-sidebar.html">企微侧边栏</a><a href="business-flow.html">业务流程</a><a href="scheduling-algorithm.html">排课算法</a></nav></header>
+  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="教务端/index.html">教务工作台</a><a class="active" aria-current="page" href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a></nav></header>
 
   <div class="hr-shell">
     <aside class="hr-sidebar" aria-label="班主任工作台菜单">
@@ -38,9 +56,9 @@
       </div>
       <nav class="hr-side-menu">
         <span><i>◷</i>待办</span>
-        <span><i>⌂</i>学员课表</span>
+        <a id="hrStudentScheduleMenu" href="#student=VA100078710"><i aria-hidden="true">⌂</i>学员课表</a>
         <a id="hrStudentMenu" href="homeroom-workspace.html" aria-current="page"><i>♙</i>学员</a>
-        <span><i>▣</i>班级</span>
+        <a id="hrClassMenu" href="#classes"><i aria-hidden="true">▣</i>班级</a>
         <button type="button" id="hrServiceToggle" aria-expanded="false" aria-controls="hrServiceMenu"><i>▤</i>服务<b aria-hidden="true">⌄</b></button>
         <div id="hrServiceMenu" class="hr-service-menu" hidden>
           <span>反馈</span><span>作业</span><span>模考试卷</span><span>模考报告</span><span>学情报告</span><span>访谈记录</span>
@@ -49,7 +67,11 @@
         </div>
         <span><i>♧</i>转介绍资源</span>
         <span><i>▣</i>课消记录</span>
-        <span><i>♧</i>管理<b>⌄</b></span>
+        <button type="button" id="hrManagementToggle" aria-expanded="false" aria-controls="hrManagementMenu"><i aria-hidden="true">♧</i>管理<b aria-hidden="true">⌄</b></button>
+        <div id="hrManagementMenu" class="hr-service-menu" hidden>
+          <span>学情查询</span><a id="hrLessonApprovalsMenu" href="#lesson-approvals">课节审批</a><span>班主任管理</span>
+          <span>考试日期管理</span><span>考试信息管理</span><span>采分看板</span>
+        </div>
         <span><i>▤</i>计划</span>
         <span><i>▹</i>讲解视频</span>
         <span><i>▧</i>班课作业</span>
@@ -66,6 +88,7 @@
         <div class="hr-top-actions"><span class="hr-share">▤&nbsp; 分享反馈</span><span class="hr-share hr-share-schedule">▦&nbsp; 分享课表</span><span class="hr-header-icon" aria-label="下载">⇩</span><span class="hr-header-icon hr-notifications" aria-label="57 条通知">♧<sup>57</sup></span><span class="hr-avatar" aria-hidden="true">A</span><span>李春玲</span><span class="hr-exit">退出</span></div>
       </header>
 
+      <section id="hrSelfSchedulingPage" class="hr-self-scheduling" aria-label="班主任排课" hidden></section>
       <div class="hr-content">
         <section id="hrListPage" class="hr-panel" aria-label="学员列表">
           <nav class="hr-scope-tabs" aria-label="学员分组">
@@ -101,7 +124,67 @@
           </div>
         </section>
 
+        <section id="hrClassListPage" class="hr-panel hr-class-list" aria-label="班级列表" hidden>
+          <nav class="hr-scope-tabs" aria-label="班级范围">
+            <button type="button" data-class-scope="mine" aria-pressed="true">班级列表</button>
+            <button type="button" data-class-scope="all" aria-pressed="false">全部班级</button>
+          </nav>
+          <div class="hr-class-list-body">
+            <div class="hr-role" id="hrClassListRole">
+              <span>班主任角色</span><span>班课班主任</span>
+              <button type="button" class="hr-role-switch" role="switch" aria-label="专属班主任" aria-checked="true"></button>
+              <span>专属班主任</span>
+            </div>
+            <form class="hr-filters hr-class-filters">
+              <label>班级名称<input name="name" type="search" placeholder="请输入班级名称"></label>
+              <label>班级编号<input name="number" type="search" placeholder="请输入班级编号"></label>
+              <label>班级状态<select name="status"><option value="">请选择...</option></select></label>
+              <label>班型<select name="classType"><option value="">请选择...</option></select></label>
+              <fieldset class="hr-class-date-filter"><legend>课程时间</legend><div>
+                <input name="from" type="date" aria-label="开始日期"><span>至</span>
+                <input name="to" type="date" aria-label="结束日期">
+              </div></fieldset>
+              <div class="hr-filter-actions"><button type="reset" class="hr-button">重置</button><button type="submit" class="hr-button hr-primary">搜索</button></div>
+            </form>
+            <div class="hr-table-scroll" tabindex="0" role="region" aria-label="班级列表表格">
+              <table class="hr-table hr-class-table" aria-label="班级列表"><colgroup></colgroup><thead></thead><tbody></tbody></table>
+            </div>
+            <nav class="hr-pagination" aria-label="班级列表分页">
+              <button type="button" data-class-step="-1" aria-label="上一页">‹</button><span class="hr-page-current" aria-current="page"></span>
+              <button type="button" data-class-step="1" aria-label="下一页">›</button>
+              <select aria-label="每页条数"><option value="10">10条/页</option><option value="20">20条/页</option><option value="50">50条/页</option></select>
+              <span class="hr-class-count" role="status"></span>
+            </nav>
+          </div>
+          <dialog class="hr-service-dialog hr-class-detail-dialog" aria-labelledby="hrClassDetailTitle">
+            <header><h2 id="hrClassDetailTitle">班级信息</h2><form method="dialog"><button type="submit" class="hr-dialog-close" aria-label="关闭">×</button></form></header>
+            <div class="hr-service-dialog-body"></div>
+            <footer><form method="dialog"><button type="submit" class="hr-button">关闭</button></form></footer>
+          </dialog>
+        </section>
+
         <section id="hrSchedulingPage" class="hr-panel hr-service-panel" hidden></section>
+
+        <section id="hrLessonApprovalsPage" class="hr-panel hr-lesson-approvals" aria-label="课节审批" hidden>
+          <nav class="hr-scope-tabs" aria-label="审批类型">
+            <button type="button" data-approval-tab="attendance" aria-pressed="false">反打卡审批 <span class="hr-red-badge"></span></button>
+            <button type="button" data-approval-tab="cancel" aria-pressed="true">取消课审批 <span class="hr-red-badge"></span></button>
+            <button type="button" data-approval-tab="replan" aria-pressed="false">取消重排</button>
+          </nav>
+          <form class="hr-filters hr-approval-filters">
+            <label><span data-approval-applicant-label>申请人名称</span><input name="applicant" placeholder="请输入"></label>
+            <label><span data-approval-name-label>排课单名称</span><input name="name" placeholder="请输入"></label>
+            <label>排课单状态<select name="status"><option value="待审批">待审批</option><option value="">全部</option><option>已通过</option><option>已驳回</option></select></label>
+            <div class="hr-filter-actions"><button type="reset" class="hr-button">重置</button><button type="submit" class="hr-button hr-primary">查询</button></div>
+          </form>
+          <div class="hr-table-scroll">
+            <table class="hr-table hr-approval-table">
+              <thead><tr><th scope="col">排课单名称</th><th scope="col">发起时间</th><th scope="col">排课单类型</th><th scope="col">排课单状态</th><th scope="col">完成时间</th><th scope="col">申请人姓名</th><th scope="col">操作</th><th scope="col" aria-label="列表设置"><span class="hr-table-settings" aria-hidden="true">☷</span></th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <nav class="hr-pagination hr-approval-pagination" aria-label="审批列表分页"></nav>
+        </section>
 
         <section id="hrDetailPage" class="hr-panel hr-detail" aria-label="学员详情" hidden>
           <a class="hr-back" href="homeroom-workspace.html">‹ 返回</a>
@@ -110,7 +193,10 @@
           <div class="hr-timetable">
             <div class="hr-timetable-toolbar">
               <nav class="hr-segments" aria-label="课表课程类型"><button type="button" data-lesson-type="all" aria-pressed="true">全部</button><button type="button" data-lesson-type="regular" aria-pressed="false">正式课</button><button type="button" data-lesson-type="supervised" aria-pressed="false">督学课</button></nav>
-              <button type="button" class="hr-button hr-primary" id="hrBatchChange" aria-haspopup="dialog" aria-controls="hrBatchDialog">批量变更</button>
+              <div class="hr-timetable-actions">
+                <button type="button" class="hr-button hr-primary" id="hrBatchChange" popovertarget="hrLessonChangeMenu">批量变更</button>
+                <button type="button" class="hr-button" id="hrViewHeldSlots" aria-haspopup="dialog" aria-controls="hrHeldSlotsDialog">保留时段排课</button>
+              </div>
             </div>
             <p class="hr-lesson-status" id="hrLessonChangeStatus" role="status" hidden></p>
             <div class="hr-table-scroll"><table class="hr-table hr-lesson-table" id="hrLessonTable">
@@ -124,8 +210,8 @@
       </div>
     </main>
   </div>
-  <dialog class="hr-lesson-dialog hr-batch-dialog" id="hrBatchDialog" aria-labelledby="hrBatchTitle">
-    <header><h2 id="hrBatchTitle">批量变更</h2><button type="button" class="hr-dialog-close" data-close-batch aria-label="关闭" autofocus>×</button></header>
+  <dialog class="hr-lesson-dialog hr-batch-dialog hr-batch-drawer hr-change-surface" id="hrBatchDialog" aria-labelledby="hrBatchTitle">
+    <header><h2 id="hrBatchTitle">选择课节</h2><button type="button" class="hr-dialog-close" data-close-batch aria-label="关闭" autofocus>×</button></header>
     <nav class="hr-segments hr-batch-courses" id="hrBatchCourses" aria-label="按课程筛选"></nav>
     <div class="hr-lesson-dialog-fields hr-batch-list">
       <div class="hr-table-scroll"><table class="hr-table hr-batch-table" aria-label="可变更课节">
@@ -134,181 +220,227 @@
       </table></div>
     </div>
     <footer aria-label="批量变更操作栏">
-      <span id="hrBatchCount" aria-live="polite"></span>
-      <div class="hr-batch-footer-actions">
-        <button type="button" class="hr-button" data-close-batch>取消</button>
-        <div class="hr-batch-cancel-actions">
-          <button type="button" class="hr-button" data-batch-action="cancel" aria-haspopup="dialog" disabled>取消课节</button>
-          <button type="button" class="hr-button" data-batch-action="order" aria-haspopup="dialog" disabled>取消课节并锁定时段</button>
-        </div>
-        <button type="button" class="hr-button hr-primary" data-batch-action="time" aria-haspopup="dialog" disabled>修改上课时间／时长</button>
-        <button type="button" class="hr-button" data-batch-action="replan" aria-haspopup="dialog" disabled>重新排课</button>
-        <button type="button" class="hr-button" id="hrBatchLocation" data-batch-action="location" aria-haspopup="dialog" aria-controls="hrBatchLocationDialog" disabled>修改授课模式</button>
-        <button type="button" class="hr-button" data-batch-action="teacher" aria-haspopup="dialog" disabled>同课程换老师</button>
-        <button type="button" class="hr-button" data-batch-action="course" aria-haspopup="dialog" disabled>同体系换课程</button>
-      </div>
+      <button type="button" class="hr-button" data-close-batch>取消</button>
+      <button type="button" class="hr-button hr-primary" id="hrConfirmBatchLessons" aria-haspopup="dialog" disabled>确认</button>
     </footer>
   </dialog>
-  <dialog class="hr-lesson-dialog" id="hrBatchLocationDialog" aria-labelledby="hrBatchLocationTitle">
-    <form id="hrBatchLocationForm">
-      <header><h2 id="hrBatchLocationTitle">修改授课模式</h2><button type="button" class="hr-dialog-close" data-close-batch-location aria-label="关闭">×</button></header>
-      <div class="hr-lesson-dialog-fields">
-        <label class="hr-lesson-field">授课模式<select name="mode" required autofocus>
-          <option value="">请选择授课模式</option><option>线上</option><option>线下</option><option>OMO</option>
-        </select></label>
-        <label class="hr-lesson-field" id="hrBatchCampusField" hidden>授课校区<select name="campus" required disabled>
-          <option value="">请选择授课校区</option>
-        </select></label>
-        <div id="hrBatchLocationReasons"></div>
-        <p class="hr-room-status" id="hrBatchLocationMessage" role="alert"></p>
+  <dialog class="hr-lesson-dialog hr-approval-detail" id="hrLessonApprovalDetail" aria-labelledby="hrLessonApprovalDetailTitle">
+    <header><h2 id="hrLessonApprovalDetailTitle">审批详情</h2><form method="dialog"><button class="hr-dialog-close" aria-label="关闭">×</button></form></header>
+    <dl class="hr-lesson-dialog-fields hr-approval-fields"></dl>
+    <div class="hr-replan-approval-content" hidden></div>
+    <footer><dl class="hr-replan-approval-meta" hidden></dl><form method="dialog"><button class="hr-button">关闭</button></form></footer>
+  </dialog>
+  <dialog class="hr-lesson-dialog hr-cancel-approval-drawer" id="hrCancelApprovalDetail" aria-labelledby="hrCancelApprovalTitle">
+    <header><form method="dialog"><button class="hr-dialog-close" aria-label="关闭">×</button></form><h2 id="hrCancelApprovalTitle">变更排课单详情</h2></header>
+    <div class="hr-cancel-approval-body">
+      <section class="order-schedule-card" aria-labelledby="hrCancelApprovalClassTitle">
+        <header class="processing-order-heading"><h2 id="hrCancelApprovalClassTitle">班级信息</h2><span class="hr-cancel-approval-status"></span></header>
+        <dl class="legacy-status-grid hr-cancel-class-fields"></dl>
+      </section>
+      <div class="hr-cancel-approval-order"></div>
+    </div>
+    <footer><button type="button" class="hr-button hr-cancel-reject" data-cancel-decision="已驳回">驳回</button><button type="button" class="hr-button hr-cancel-pass" data-cancel-decision="已通过">通过</button></footer>
+  </dialog>
+  <dialog class="hr-lesson-dialog hr-batch-operation" id="hrHeldSlotsDialog" aria-labelledby="hrHeldSlotsTitle">
+    <header><h2 id="hrHeldSlotsTitle">保留时段排课</h2><button type="button" class="hr-dialog-close" data-close-held-slots aria-label="关闭">×</button></header>
+    <p id="hrHeldListMessage" class="hr-room-status" role="alert" hidden></p>
+    <div class="hr-lesson-dialog-fields hr-table-scroll">
+      <table class="hr-table hr-held-slots-table">
+        <thead><tr><th scope="col"><input type="checkbox" id="hrSelectHeldSlots" aria-label="全选保留时段"></th><th>授课老师</th><th>原课程</th><th>可排课时</th><th>保留状态</th><th>失效时间</th><th>失效倒计时</th><th>操作</th></tr></thead>
+        <tbody id="hrHeldSlotsRows"></tbody>
+      </table>
+    </div>
+    <footer><button type="button" class="hr-button" data-close-held-slots>关闭</button><button type="button" class="hr-button hr-primary" id="hrStartHeldSlotOrder" disabled>发起排课</button></footer>
+  </dialog>
+  <dialog class="hr-lesson-dialog hr-batch-operation hr-change-surface hr-held-order-dialog" id="hrHeldOrderDialog" aria-labelledby="hrHeldOrderTitle">
+    <form id="hrHeldOrderForm">
+      <header><h2 id="hrHeldOrderTitle">发起排课</h2><button type="button" class="hr-dialog-close" data-close-held-order aria-label="关闭">×</button></header>
+      <div class="hr-batch-operation-body">
+        <div id="hrHeldOrderTarget"></div>
+        <p id="hrHeldOrderMessage" class="hr-room-status" role="alert" hidden></p>
       </div>
-      <footer><button type="button" class="hr-button" data-close-batch-location>取消</button><button type="submit" class="hr-button hr-primary" id="hrSubmitBatchLocation" disabled>确认</button></footer>
+      <footer><button type="button" class="hr-button" data-close-held-order>取消</button><button type="submit" class="hr-button hr-primary" id="hrConfirmHeldOrder">确认排课</button></footer>
     </form>
   </dialog>
-  <dialog class="hr-lesson-dialog hr-batch-operation" id="hrBatchOperationDialog" aria-labelledby="hrBatchOperationTitle">
+  <dialog class="hr-lesson-dialog hr-batch-operation hr-change-surface" id="hrBatchLocationDialog" aria-labelledby="hrBatchLocationTitle">
+    <form id="hrBatchLocationForm">
+      <header><h2 id="hrBatchLocationTitle">修改信息</h2><button type="button" class="hr-dialog-close" data-close-batch-location aria-label="关闭">×</button></header>
+      <div class="hr-batch-operation-body">
+        <div id="hrBatchLocationLessons"></div>
+        <label class="hr-lesson-field hr-location-line">授课模式<select name="mode" required autofocus>
+          <option value="">请选择授课模式</option><option>线上</option><option>线下</option><option>OMO</option>
+        </select></label>
+        <label class="hr-lesson-field hr-location-line" id="hrBatchCampusField" hidden>授课校区<select name="campus" required disabled>
+          <option value="">请选择授课校区</option>
+        </select></label>
+          <div class="hr-classroom-field" id="hrBatchClassroom">
+            <div class="hr-classroom-heading">
+              <strong>教室</strong>
+              <div class="hr-room-mode" role="group" aria-label="教室分配方式">
+                <label><input type="radio" name="roomAssignmentMode" value="manual">手动选择</label>
+                <label><input type="radio" name="roomAssignmentMode" value="auto">系统分配</label>
+              </div>
+            </div>
+            <div class="hr-classroom-controls">
+              <label>校区楼栋<select name="roomBuilding" aria-label="校区楼栋"></select></label>
+              <label>教室楼层<select name="roomFloor" aria-label="教室楼层"></select></label>
+              <label>教室类型<select name="roomType" aria-label="教室类型"></select></label>
+              <label>教室名称<select name="room" aria-label="教室名称"></select></label>
+            </div>
+
+            <div class="hr-room-preferences" data-room-preferences hidden>
+              <strong>教室偏好</strong>
+              <div data-room-multimedia><input type="checkbox" name="preferMultimedia" hidden></div>
+            </div>
+
+          </div>
+        <p class="hr-room-status" id="hrBatchLocationMessage" role="alert"></p>
+      </div>
+      <footer><button type="button" class="hr-button" data-close-batch-location>取消</button><button type="submit" class="hr-button hr-primary" id="hrSubmitBatchLocation" disabled>确认修改</button></footer>
+    </form>
+  </dialog>
+  <dialog class="hr-lesson-dialog hr-batch-operation hr-change-surface" id="hrBatchOperationDialog" aria-labelledby="hrBatchOperationTitle">
     <form id="hrBatchOperationForm">
       <header><h2 id="hrBatchOperationTitle"></h2><button type="button" class="hr-dialog-close" data-close-batch-operation aria-label="关闭">×</button></header>
       <div class="hr-batch-operation-body">
-        <section class="hr-batch-ai-card">
-          <div class="hr-batch-ai-heading"><h3>本次选中的原课节</h3><span id="hrBatchOperationTotal"></span></div>
-          <div class="hr-table-scroll"><table class="hr-table" aria-label="本次选中的原课节">
-            <thead><tr id="hrBatchOperationHead"><th>课程</th><th>上课日期</th><th>原时段</th><th>时长</th><th>老师</th></tr></thead>
-            <tbody id="hrBatchOperationRows"></tbody>
-          </table></div>
-        </section>
-        <fieldset id="hrBatchAiFields" class="hr-batch-ai-card" hidden disabled>
-          <legend>排课要求</legend>
-          <label class="hr-sr-only" for="hrBatchRequirement">排课要求</label>
-          <textarea id="hrBatchRequirement" name="requirement" rows="5" maxlength="2000" required placeholder="要求应用到每节原课，例如：周二或周四 10:30–12:30"></textarea>
-        </fieldset>
-        <label class="hr-lesson-field" id="hrBatchCourseTeacherField" hidden>授课老师<select name="courseTeacher" disabled><option value="same">沿用原老师</option><option value="new">更换老师</option></select></label>
-        <fieldset id="hrBatchTargetFields" class="hr-batch-ai-card" hidden disabled>
-          <legend>目标课程</legend>
-          <label class="hr-lesson-field">新课程<select name="targetCourse" required></select></label>
-        </fieldset>
+        <div id="hrBatchOperationLessons"></div>
         <p id="hrBatchOperationNotice" class="hr-original-lesson" hidden></p>
         <div id="hrBatchOperationReasons"></div>
       </div>
-      <footer><button type="button" class="hr-button" data-close-batch-operation>返回批量变更</button><button type="submit" class="hr-button hr-primary" id="hrSubmitBatchOperation" disabled></button></footer>
+      <footer><button type="button" class="hr-button" data-close-batch-operation>取消</button><button type="button" class="hr-button" id="hrBatchManualTime" hidden>人工排课</button><button type="button" class="hr-button hr-primary" id="hrBatchSmartTime" hidden>智能排课</button><button type="submit" class="hr-button hr-primary" id="hrSubmitBatchOperation" disabled></button></footer>
     </form>
   </dialog>
   <div id="hrLessonChangeMenu" class="hr-lesson-change-menu" popover aria-label="选择变更类型">
-    <button type="button" data-lesson-change-type="cancel" autofocus>取消课节</button>
-    <button type="button" data-lesson-change-type="location">换校区/模式</button>
-    <button type="button" data-lesson-change-type="replan">取消重排</button>
-    <button type="button" data-lesson-change-type="teacher">换老师</button>
-    <button type="button" data-lesson-change-type="course">换科目</button>
+    <div class="hr-lesson-change-options">
+      <button type="button" data-lesson-change-type="cancel" aria-label="取消课节" autofocus>
+        <svg class="hr-lesson-change-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4m8-4v4M4 10h16m-10 3 4 4m0-4-4 4"/></svg>
+        <strong>取消课节</strong>
+      </button>
+      <button type="button" data-lesson-change-type="hold" aria-label="取消并保留时段">
+        <svg class="hr-lesson-change-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2M8 3v4m8-4v4M4 10h7M14 16v-2a2 2 0 0 1 4 0v2"/><rect x="12" y="16" width="8" height="5" rx="1"/></svg>
+        <strong>取消并保留时段</strong>
+      </button>
+      <button type="button" data-lesson-change-type="replan" aria-label="取消重排">
+        <svg class="hr-lesson-change-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9a8 8 0 0 0-13-3L4 9m0-5v5h5m-5 6a8 8 0 0 0 13 3l3-3m0 5v-5h-5"/></svg>
+        <strong>取消重排</strong>
+      </button>
+      <button type="button" data-lesson-change-type="location" aria-label="修改信息">
+        <svg class="hr-lesson-change-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h7m4 0h5M4 16h3m4 0h9"/><circle cx="13" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>
+        <strong>修改信息</strong>
+      </button>
+      <button type="button" data-lesson-change-type="time" aria-label="修改时间">
+        <svg class="hr-lesson-change-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 20H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2M8 3v4m8-4v4M4 10h8"/><circle cx="16" cy="16" r="5"/><path d="M16 13.5V16l1.5 1"/></svg>
+        <strong>修改时间</strong>
+      </button>
+      <button type="button" data-lesson-change-type="teacher" aria-label="换老师">
+        <svg class="hr-lesson-change-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="7.5" r="3.5"/><path d="M3 20v-1a6 6 0 0 1 6-6h2m6 1v6m-3-3h6"/></svg>
+        <strong>换老师</strong>
+      </button>
+    </div>
   </div>
-  <dialog class="hr-lesson-dialog" id="hrLessonDialog" aria-labelledby="hrLessonDialogTitle">
+  <datalist id="hrCustomLessonTimes"></datalist>
+  <dialog class="hr-lesson-dialog hr-change-surface" id="hrLessonDialog" aria-labelledby="hrLessonDialogTitle">
     <form id="hrLessonEditForm">
       <header><h2 id="hrLessonDialogTitle">变更课节</h2><button type="button" class="hr-dialog-close" data-close-lesson-edit aria-label="关闭">×</button></header>
       <div class="hr-lesson-dialog-fields">
-        <div id="hrOriginalLesson" class="hr-original-lesson"></div>
+        <div id="hrOriginalLesson"></div>
+        <p id="hrHoldLessonNotice" class="hr-original-lesson hr-hold-notice" hidden>原上课时段保留6小时，到期后自动释放。</p>
+        <div id="hrSingleReplanTarget" hidden></div>
         <input type="hidden" name="changeType">
-        <label class="hr-lesson-field" id="hrCourseTeacherField" hidden>授课老师<select name="courseTeacher" disabled><option value="same">沿用原老师</option><option value="new">更换老师</option></select></label>
-        <div id="hrTargetCourseFields" hidden>
-          <label class="hr-lesson-field">新课程<select name="targetCourse"></select></label>
-          <p class="hr-room-status" id="hrTargetBalance"></p>
+        <div class="hr-time-modes" id="hrLessonTimeMode" role="radiogroup" aria-label="排课方式" hidden>
+          <strong class="hr-schedule-mode-heading">排课方式</strong>
+          <label><input class="hr-sr-only" type="radio" name="adjustmentMode" value="manual" checked><span>人工排课</span></label>
+          <label><input class="hr-sr-only" type="radio" name="adjustmentMode" value="ai"><span>智能排课</span></label>
         </div>
-        <p id="hrNewTeacherCourseNotice" class="hr-original-lesson" hidden>换老师需要填写排课信息。排课信息页待接入。</p>
-        <fieldset class="hr-change-time" id="hrChangeTimeFields" aria-labelledby="hrLessonTimeLabel">
-          <div class="hr-time-heading">
-            <span id="hrLessonTimeLabel">上课时间</span>
-            <div class="hr-time-modes" role="radiogroup" aria-label="上课时段类型">
-              <label><input class="hr-sr-only" type="radio" name="timeMode" value="standard"><span>标准时段</span></label>
-              <label><input class="hr-sr-only" type="radio" name="timeMode" value="custom" checked><span>自定义</span></label>
-            </div>
-          </div>
-          <div class="hr-lesson-field hr-time-field">
-            <div class="hr-time-controls">
-              <input type="date" name="date" aria-label="上课日期" required>
-              <select name="standardPeriod" aria-label="标准时段" required hidden disabled>
-                <option value="">请选择标准时段</option>
-                <option>08:20-10:20</option>
-                <option>10:30-12:30</option>
-                <option>13:30-15:30</option>
-                <option>16:00-18:00</option>
-                <option>18:30-20:30</option>
-              </select>
-              <div class="hr-custom-time" id="hrCustomLessonTime">
-                <input type="time" name="startTime" aria-label="开始时间" required>
-                <span>至</span><input type="time" name="endTime" aria-label="结束时间" required>
+        <fieldset class="hr-change-time" id="hrChangeTimeFields" aria-label="人工排课">
+          <div class="hr-replan-manual-row hr-time-change-row">
+            <div class="hr-replan-direct-time">
+              <label class="hr-lesson-field hr-manual-date"><span>上课日期</span><input type="date" name="date" aria-label="上课日期" required></label>
+              <div id="hrSingleTimePeriod"></div>
+              <div class="hr-lesson-field hr-manual-duration">
+                <span id="hrLessonDurationLabel">课节时长</span>
+                <output id="hrLessonDuration" class="hr-time-duration" aria-labelledby="hrLessonDurationLabel">—</output>
               </div>
             </div>
           </div>
-          <div class="hr-duration-fields">
-            <div class="hr-lesson-field"><span>调整后时长</span><output id="hrAdjustedDuration"></output></div>
-            <div class="hr-lesson-field" id="hrRefundField" hidden><span>返还课时</span><output id="hrRefundDuration"></output></div>
-          </div>
+          <p class="hr-time-refund" id="hrRefundField" hidden>返还课时 <output id="hrRefundDuration"></output></p>
+
         </fieldset>
         <fieldset class="hr-change-time hr-batch-ai-card" id="hrReplanFields" hidden disabled>
-          <legend>排课要求</legend>
-          <textarea name="replanRequirement" aria-label="排课要求" rows="4" maxlength="2000" required placeholder="例如：周二或周四 10:30–12:30；或拆成两节，各1小时，分两天排"></textarea>
+          <legend>变更要求</legend>
+          <textarea name="replanRequirement" aria-label="变更要求" rows="4" maxlength="2000" required placeholder="请输入变更要求，例如：希望排在周二或周四10:30～12:30"></textarea>
+          <div id="hrSingleTimePreferences" hidden></div>
         </fieldset>
-        <label class="hr-lesson-field" id="hrChangeModeField">授课模式<select name="mode"><option>线上</option><option>线下</option><option>OMO</option></select></label>
+        <div id="hrSingleTimeRooms" hidden></div>
+        <label class="hr-lesson-field hr-location-line" id="hrChangeModeField">授课模式<select name="mode"><option>线上</option><option>线下</option><option>OMO</option></select></label>
         <div class="hr-location-fields" id="hrLessonLocationFields" hidden>
-          <label class="hr-lesson-field">授课校区<input name="campus" list="hrCampusOptions" placeholder="请选择或输入授课校区" autocomplete="off" disabled></label>
-          <label class="hr-lesson-field">教室<input name="room" list="hrRoomOptions" placeholder="请选择教室" autocomplete="off" disabled></label>
-          <datalist id="hrCampusOptions"><option value="舜元中心"><option value="雅仕校区"><option value="鸿寿校区"><option value="浦东校区"><option value="苏悦校区"></datalist>
-          <datalist id="hrRoomOptions"></datalist>
-          <div class="hr-room-actions" id="hrRoomActions" hidden>
-            <button type="button" class="hr-button" id="hrChooseRoom" aria-expanded="false" aria-controls="hrManualRoomField">手动选择教室</button>
-            <button type="button" class="hr-button hr-primary" id="hrMatchRoom">系统自动匹配</button>
+          <label class="hr-lesson-field hr-location-line">授课校区<select name="campus" aria-label="授课校区" disabled><option value="">请选择授课校区</option></select></label>
+          <div class="hr-classroom-field" id="hrSingleClassroom">
+            <div class="hr-classroom-heading">
+              <strong>教室</strong>
+              <div class="hr-room-mode" role="group" aria-label="教室分配方式">
+                <label><input type="radio" name="roomAssignmentMode" value="manual">手动选择</label>
+                <label><input type="radio" name="roomAssignmentMode" value="auto">系统分配</label>
+              </div>
+            </div>
+            <div class="hr-classroom-controls">
+              <label>校区楼栋<select name="roomBuilding" aria-label="校区楼栋"></select></label>
+              <label>教室楼层<select name="roomFloor" aria-label="教室楼层"></select></label>
+              <label>教室类型<select name="roomType" aria-label="教室类型"></select></label>
+              <label>教室名称<select name="room" aria-label="教室名称"></select></label>
+            </div>
+
+            <div class="hr-room-preferences" data-room-preferences hidden>
+              <strong>教室偏好</strong>
+              <div data-room-multimedia><input type="checkbox" name="preferMultimedia" hidden></div>
+            </div>
+
           </div>
-          <label class="hr-lesson-field" id="hrManualRoomField" hidden>可用教室<select id="hrManualRoom"></select></label>
-          <p class="hr-room-status" id="hrRoomStatus" role="status"></p>
         </div>
         <section class="hr-lesson-conflict" id="hrLessonConflict" hidden>
           <p id="hrLessonConflictMessage" role="alert" tabindex="-1"></p>
         </section>
-        <fieldset class="hr-change-reasons" id="hrLessonReasons" hidden disabled>
-          <legend><span aria-hidden="true">*</span> 变更原因<span class="hr-sr-only">（必填，至少选择一项）</span></legend>
-          <div class="hr-reason-group" role="group" aria-labelledby="hrTeacherReasonTitle"><span id="hrTeacherReasonTitle">老师原因</span><div class="hr-reason-options">
-            <label><input type="checkbox" name="changeReason" value="老师原因/病假">病假</label>
-            <label><input type="checkbox" name="changeReason" value="老师原因/休假">休假</label>
-            <label><input type="checkbox" name="changeReason" value="老师原因/公司活动">公司活动</label>
-            <label><input type="checkbox" name="changeReason" value="老师原因/课程冲突">课程冲突</label>
-            <label><input type="checkbox" name="changeReason" value="老师原因/原老师时间不合适">原老师时间不合适</label>
-            <label><input type="checkbox" name="changeReason" value="老师原因/授课风格与学生不符">授课风格与学生不符</label>
-            <label><input type="checkbox" name="changeReason" value="老师原因/课程内容讲完">课程内容讲完</label>
-          </div></div>
-          <div class="hr-reason-group" role="group" aria-labelledby="hrStudentReasonTitle"><span id="hrStudentReasonTitle">学生原因</span><div class="hr-reason-options">
-            <label><input type="checkbox" name="changeReason" value="学生原因/私事">私事</label>
-            <label><input type="checkbox" name="changeReason" value="学生原因/病假">病假</label>
-            <label><input type="checkbox" name="changeReason" value="学生原因/学校活动">学校活动</label>
-            <label><input type="checkbox" name="changeReason" value="学生原因/与学校上课时间冲突">与学校上课时间冲突</label>
-            <label><input type="checkbox" name="changeReason" value="学生原因/忘记上课">忘记上课</label>
-            <label><input type="checkbox" name="changeReason" value="学生原因/客诉">客诉</label>
-            <label><input type="checkbox" name="changeReason" value="学生原因/调整上课频次">调整上课频次</label>
-          </div></div>
-          <div class="hr-reason-group" role="group" aria-labelledby="hrInternalReasonTitle"><span id="hrInternalReasonTitle">内部原因</span><div class="hr-reason-options">
-            <label><input type="checkbox" name="changeReason" value="内部原因/教务">教务</label>
-            <label><input type="checkbox" name="changeReason" value="内部原因/顾问">顾问</label>
-            <label><input type="checkbox" name="changeReason" value="内部原因/班主任">班主任</label>
-            <label><input type="checkbox" name="changeReason" value="内部原因/升学规划师">升学规划师</label>
-            <label><input type="checkbox" name="changeReason" value="内部原因/系统">系统</label>
-          </div></div>
+        <fieldset class="hr-change-reasons hr-cancellation-reasons" id="hrHoldLessonReason" hidden disabled>
+          <legend>变更原因</legend>
+          <div class="hr-reason-options"><label><input type="checkbox" value="换排标签" checked disabled>换排标签</label></div>
         </fieldset>
-        <fieldset class="hr-change-reasons" id="hrCancelLessonReasons" hidden disabled>
+        <fieldset class="hr-change-reasons" id="hrTeacherChangeReasons" hidden disabled>
+          <legend><span aria-hidden="true">*</span> 变更原因</legend>
+          <div class="hr-reason-options hr-teacher-change-options">
+            <label><input type="checkbox" name="changeReason" value="原老师时间不符" checked>原老师时间不符</label>
+            <label><input type="checkbox" name="changeReason" value="新增班型课程" checked>新增班型课程</label>
+            <label><input type="checkbox" name="changeReason" value="原老师离职/转岗">原老师离职/转岗</label>
+            <label><input type="checkbox" name="changeReason" value="新增老师共同授课">新增老师共同授课</label>
+            <label><input type="checkbox" name="changeReason" value="授课校区/模式变更">授课校区/模式变更</label>
+            <label><input type="checkbox" name="changeReason" value="原老师未扩科" checked>原老师未扩科</label>
+            <label><input type="checkbox" name="changeReason" value="客诉换老师">客诉换老师</label>
+            <label><input type="checkbox" name="changeReason" value="指定老师" checked>指定老师</label>
+          </div>
+          <label class="hr-lesson-field"><span>变更要求 <b aria-hidden="true">*</b></span><textarea data-teacher-change-requirement required rows="3" maxlength="1000" placeholder="请写明具体变更内容和要求，如保留原上课时间，改由有同类课程授课经验的老师授课"></textarea></label>
+          <fieldset class="hr-specified-teacher-fields" id="hrSpecifiedLessonTeacherFields" hidden disabled>
+            <div class="hr-specified-course-list" data-specified-courses></div>
+          </fieldset>
+          <p class="hr-reason-required" data-change-reason-required role="status">请至少选择一项变更原因</p>
+        </fieldset>
+        <fieldset class="hr-change-reasons hr-cancellation-reasons" id="hrCancelLessonReasons" hidden disabled>
           <legend><span aria-hidden="true">*</span> 变更原因<span class="hr-sr-only">（必填，至少选择一项）</span></legend>
-          <div class="hr-reason-group" role="group" aria-labelledby="hrCancelObjectiveTitle"><span id="hrCancelObjectiveTitle">不可抗力客观原因</span><div class="hr-reason-options">
-            <label><input type="checkbox" name="changeReason" value="不可抗力客观原因/突发疾病">突发疾病</label>
-            <label><input type="checkbox" name="changeReason" value="不可抗力客观原因/校内安排冲突">校内安排冲突</label>
+          <div class="hr-reason-group" role="group" aria-labelledby="hrCancelObjectiveTitle"><span class="hr-cancellation-tag" id="hrCancelObjectiveTitle">不可抗力客观原因</span><div class="hr-reason-options">
+            <label><input type="checkbox" name="changeReason" value="不可抗力客观原因/突发疾病" checked>突发疾病</label>
+            <label><input type="checkbox" name="changeReason" value="不可抗力客观原因/校内安排冲突" checked>校内安排冲突</label>
             <label><input type="checkbox" name="changeReason" value="不可抗力客观原因/drop科目">drop科目</label>
             <label><input type="checkbox" name="changeReason" value="不可抗力客观原因/换排标签">换排标签</label>
           </div></div>
-          <div class="hr-reason-group" role="group" aria-labelledby="hrCancelPlanningTitle"><span id="hrCancelPlanningTitle">课时规划变动内部原因</span><div class="hr-reason-options">
+          <div class="hr-reason-group" role="group" aria-labelledby="hrCancelPlanningTitle"><span class="hr-cancellation-tag" id="hrCancelPlanningTitle">课时规划变动内部原因</span><div class="hr-reason-options">
             <label><input type="checkbox" name="changeReason" value="课时规划变动内部原因/老师无法上课">老师无法上课</label>
-            <label><input type="checkbox" name="changeReason" value="课时规划变动内部原因/无需更多课时">无需更多课时</label>
+            <label><input type="checkbox" name="changeReason" value="课时规划变动内部原因/无需更多课时" checked>无需更多课时</label>
           </div></div>
-          <div class="hr-reason-group" role="group" aria-labelledby="hrCancelCustomerTitle"><span id="hrCancelCustomerTitle">客户原因</span><div class="hr-reason-options">
+          <div class="hr-reason-group" role="group" aria-labelledby="hrCancelCustomerTitle"><span class="hr-cancellation-tag" id="hrCancelCustomerTitle">客户原因</span><div class="hr-reason-options">
             <label><input type="checkbox" name="changeReason" value="客户原因/状态不佳">状态不佳</label>
-            <label><input type="checkbox" name="changeReason" value="客户原因/个人安排冲突">个人安排冲突</label>
+            <label><input type="checkbox" name="changeReason" value="客户原因/个人安排冲突" checked>个人安排冲突</label>
             <label><input type="checkbox" name="changeReason" value="客户原因/家庭矛盾">家庭矛盾</label>
             <label><input type="checkbox" name="changeReason" value="客户原因/客诉退费">客诉退费</label>
           </div></div>
         </fieldset>
-        <p class="hr-reason-required" id="hrLessonReasonRequired" role="status" hidden>请至少选择一项变更原因</p>
       </div>
       <footer><button type="button" class="hr-button" data-close-lesson-edit>取消</button><button type="submit" class="hr-button hr-primary" id="hrSubmitLessonEdit" disabled>提交</button></footer>
     </form>

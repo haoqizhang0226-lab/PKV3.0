@@ -19,11 +19,16 @@
 }
 
 .student-timetable-preview-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 0 0 7px;
 }
 
 .student-timetable-preview-heading > .student-timetable-preview-button {
-  margin-inline-start: 8px;
+  flex: none;
+  margin-inline-start: auto;
 }
 
 .student-timetable-preview-button {

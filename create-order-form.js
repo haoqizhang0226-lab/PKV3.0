@@ -3,12 +3,15 @@
   const search = document.getElementById('createStudentSearch');
   const suggestions = document.getElementById('createStudentSuggestions');
   const details = document.getElementById('createStudentDetails');
-  const fileInput = document.getElementById('createVoucherInput');
-  const drop = document.getElementById('createVoucherDrop');
-  const fileList = document.getElementById('createVoucherList');
-  const requirementAttachmentInput = document.getElementById('createRequirementAttachmentInput');
-  const requirementAttachmentDrop = document.getElementById('createRequirementAttachmentDrop');
-  const requirementAttachmentList = document.getElementById('createRequirementAttachmentList');
+  const progress = document.getElementById('createProgress');
+  const showProgress = !document.documentElement.classList.contains('embedded-homeroom-order');
+  if(!showProgress){
+    progress.closest('label').hidden=true;
+    progress.disabled=true;
+  }
+  const imageExtensions = ['jpg','jpeg','png','bmp'];
+  const timeAttachments = {id:'createRequirementAttachment',files:[],extensions:imageExtensions,formats:'JPG、PNG、BMP'};
+  const otherAttachments = {id:'createOtherRequirementAttachment',files:[],extensions:[...imageExtensions,'pdf','doc','docx','xls','xlsx','txt'],formats:'图片、PDF、Word、Excel、TXT'};
   const sampleStudents = [
     {name:'刘大礼',number:'VA100012345',english:'Ella Du',gender:'女',grade:'12',birthday:'1998-03-13',age:'16岁',country:'英国',phone:'139****8976',wechat:'2****4',email:'13917694897@163.com',school:'上海市浦东新区建平路中心高级学习西校区'},
     {name:'授课反馈产品验收',number:'VA100078710',english:'--',gender:'男',grade:'8年级',birthday:'--',age:'--',country:'--',phone:'138****9993',wechat:'Z****2',email:'--',school:'上海市建平中学'},
@@ -19,8 +22,6 @@
   const fields = ['english','gender','grade','birthday','age','country','phone','wechat','email','school'];
   const safe = value => String(value ?? '').replace(/[&<>"']/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   let student = null;
-  let vouchers = [];
-  let requirementAttachments = [];
 
   function catalog() {
     const records = new Map(sampleStudents.map(item => [item.name + '|' + item.number,item]));
@@ -66,28 +67,28 @@
     showSuggestions();
     return false;
   }
-  function renderVouchers() {
-    fileList.innerHTML = vouchers.map((file,index) =>
-      '<span>' + safe(file.name) + '<button type="button" data-remove-voucher="' + index + '" aria-label="移除' + safe(file.name) + '">×</button></span>').join('');
+  function renderAttachments(attachment) {
+    document.getElementById(attachment.id+'List').innerHTML = attachment.files.map((file,index) =>
+      '<span>' + safe(file.name) + '<button type="button" data-remove-attachment="' + index + '" aria-label="移除' + safe(file.name) + '">×</button></span>').join('');
   }
-  function renderRequirementAttachments() {
-    requirementAttachmentList.innerHTML = requirementAttachments.map((file,index) =>
-      '<span>' + safe(file.name) + '<button type="button" data-remove-requirement-attachment="' + index + '" aria-label="移除' + safe(file.name) + '">×</button></span>').join('');
-  }
-  function addFiles(files,kind = 'voucher') {
-    const target = kind === 'requirement' ? requirementAttachments : vouchers;
-    const label = kind === 'requirement' ? '附件' : '凭证';
+  function addFiles(files,attachment) {
+    const target = attachment.files;
     for (const file of files) {
       const extension = file.name.split('.').pop()?.toLowerCase();
-      if (!['jpg','jpeg','png','bmp'].includes(extension) || file.size > 20 * 1024 * 1024) {
-        toast(label + '仅支持 JPG、PNG、BMP，单个文件不超过 20MB');
+      if (!attachment.extensions.includes(extension) || file.size > 20 * 1024 * 1024) {
+        toast('附件仅支持 ' + attachment.formats + '，单个文件不超过 20MB');
         continue;
       }
-      if (target.length >= 20) { toast('最多上传 20 个' + label + '文件'); break; }
-      if (!target.some(item => item.name === file.name && item.size === file.size)) target.push({name:file.name,size:file.size});
+      if (target.some(item => item.name === file.name && (item.size === file.size || item.size == null))) continue;
+      if (target.length >= 20) { toast('最多上传 20 个附件'); break; }
+      target.push(window.selfClassRequirementImages.capture(file));
     }
-    if (kind === 'requirement') renderRequirementAttachments();
-    else renderVouchers();
+    renderAttachments(attachment);
+  }
+  function setAttachments(attachment,files=[]) {
+    document.getElementById(attachment.id+'Input').value = '';
+    attachment.files = files.map(file=>typeof file==='string'?{name:file}:file).filter(file=>file?.name);
+    renderAttachments(attachment);
   }
   function updateCounter(input) {
     const counter = document.querySelector('[data-counter-for="' + input.id + '"]');
@@ -104,34 +105,29 @@
     form.querySelector('input[name="createFamilyRelation"][value="父母主导"]').checked = true;
     form.querySelector('#createTeacherStyles input[value="可全英文"]').checked = true;
     form.querySelector('input[name="createTeacherGender"][value="女老师"]').checked = true;
-    for (const id of ['createProgress','createOtherRequirement','createCourseNote','createExamDate']) {
+    for (const id of ['createProgress','createOtherRequirement','createExamDate']) {
       const input = document.getElementById(id);
       input.value = '';
       if (input.tagName === 'TEXTAREA') updateCounter(input);
     }
-    fileInput.value = '';
-    requirementAttachmentInput.value = '';
-    vouchers = [];
-    requirementAttachments = [];
-    renderVouchers();
-    renderRequirementAttachments();
+    setAttachments(timeAttachments);
+    setAttachments(otherAttachments);
   }
   function read() {
     const checked = selector => [...form.querySelectorAll(selector)].filter(input => input.checked).map(input => input.value);
     return {
       studentInfo:student ? {...student} : {name:search.value.trim(),number:''},
       customerNo:student?.number || '',
-      requirementAttachments:requirementAttachments.map(file => file.name),
+      requirementAttachments:[...timeAttachments.files],
       extra:{
         teacherStyles:checked('#createTeacherStyles input'),
         teacherGender:form.querySelector('input[name="createTeacherGender"]:checked')?.value || '',
-        progress:document.getElementById('createProgress').value.trim(),
+        ...(showProgress?{progress:progress.value.trim()}:{}),
         otherRequirement:document.getElementById('createOtherRequirement').value.trim(),
+        otherRequirementAttachments:[...otherAttachments.files],
         examDate:document.getElementById('createExamDate').value,
         studyPurposes:checked('#createStudyPurposes input'),
-        familyRelation:form.querySelector('input[name="createFamilyRelation"]:checked')?.value || '',
-        courseNote:document.getElementById('createCourseNote').value.trim(),
-        vouchers:vouchers.map(file => file.name)
+        familyRelation:form.querySelector('input[name="createFamilyRelation"]:checked')?.value || ''
       }
     };
   }
@@ -143,7 +139,8 @@
     renderStudent();
     window.createOrderPackages?.setStudentSelected(true,student.number);
     const extra = submission.extra || {};
-    for (const [id,value] of Object.entries({createProgress:extra.progress,createOtherRequirement:extra.otherRequirement,createCourseNote:extra.courseNote,createExamDate:extra.examDate})) {
+    const other = window.orderAnalysisSummary.otherRequirements(submission);
+    for (const [id,value] of Object.entries({createProgress:extra.progress,createOtherRequirement:other.text,createExamDate:extra.examDate})) {
       const input = document.getElementById(id);
       input.value = value || '';
       if (input.tagName === 'TEXTAREA') updateCounter(input);
@@ -155,10 +152,8 @@
       const option = [...form.querySelectorAll('input[name="' + name + '"]')].find(input => input.value === value);
       if (option) option.checked = true;
     }
-    vouchers = (extra.vouchers || []).map(name => ({name,size:0}));
-    requirementAttachments = (submission.requirementAttachments || []).map(name => ({name,size:0}));
-    renderVouchers();
-    renderRequirementAttachments();
+    setAttachments(timeAttachments,submission.requirementAttachments);
+    setAttachments(otherAttachments,extra.otherRequirementAttachments??other.attachments);
   }
   function validate() {
     if (!student || search.value.trim() !== student.name) {
@@ -170,8 +165,8 @@
     if (!form.querySelector('input[name="createTeacherGender"]:checked')) {
       toast('请选择老师性别'); form.querySelector('input[name="createTeacherGender"]')?.focus(); return false;
     }
-    if (!document.getElementById('createProgress').value.trim()) {
-      toast('请填写目前校内进度或需要听的知识点'); document.getElementById('createProgress').focus(); return false;
+    if (showProgress&&!progress.value.trim()) {
+      toast('请填写目前校内进度或需要听的知识点'); progress.focus(); return false;
     }
     return true;
   }
@@ -194,30 +189,25 @@
   document.addEventListener('click',event => {
     if (!event.target.closest('.create-student-search')) suggestions.hidden = true;
   });
-  for (const id of ['createProgress','createOtherRequirement','createCourseNote']) {
+  for (const id of ['createProgress','createOtherRequirement']) {
     const input = document.getElementById(id);
     input.addEventListener('input',() => updateCounter(input));
   }
-  fileInput.addEventListener('change',event => { addFiles(event.target.files); fileInput.value = ''; });
-  requirementAttachmentInput.addEventListener('change',event => { addFiles(event.target.files,'requirement'); requirementAttachmentInput.value = ''; });
-  drop.addEventListener('dragover',event => { event.preventDefault(); drop.classList.add('is-dragging'); });
-  drop.addEventListener('dragleave',() => drop.classList.remove('is-dragging'));
-  drop.addEventListener('drop',event => { event.preventDefault(); drop.classList.remove('is-dragging'); addFiles(event.dataTransfer.files); });
-  requirementAttachmentDrop.addEventListener('dragover',event => { event.preventDefault(); requirementAttachmentDrop.classList.add('is-dragging'); });
-  requirementAttachmentDrop.addEventListener('dragleave',() => requirementAttachmentDrop.classList.remove('is-dragging'));
-  requirementAttachmentDrop.addEventListener('drop',event => { event.preventDefault(); requirementAttachmentDrop.classList.remove('is-dragging'); addFiles(event.dataTransfer.files,'requirement'); });
-  fileList.addEventListener('click',event => {
-    const button = event.target.closest('[data-remove-voucher]');
-    if (!button) return;
-    vouchers.splice(Number(button.dataset.removeVoucher),1);
-    renderVouchers();
-  });
-  requirementAttachmentList.addEventListener('click',event => {
-    const button = event.target.closest('[data-remove-requirement-attachment]');
-    if (!button) return;
-    requirementAttachments.splice(Number(button.dataset.removeRequirementAttachment),1);
-    renderRequirementAttachments();
-  });
+  for (const attachment of [timeAttachments,otherAttachments]) {
+    const input = document.getElementById(attachment.id+'Input');
+    const drop = document.getElementById(attachment.id+'Drop');
+    const list = document.getElementById(attachment.id+'List');
+    input.addEventListener('change',() => { addFiles(input.files,attachment); input.value = ''; });
+    drop.addEventListener('dragover',event => { event.preventDefault(); drop.classList.add('is-dragging'); });
+    drop.addEventListener('dragleave',() => drop.classList.remove('is-dragging'));
+    drop.addEventListener('drop',event => { event.preventDefault(); drop.classList.remove('is-dragging'); addFiles(event.dataTransfer.files,attachment); });
+    list.addEventListener('click',event => {
+      const button = event.target.closest('[data-remove-attachment]');
+      if (!button) return;
+      attachment.files.splice(Number(button.dataset.removeAttachment),1);
+      renderAttachments(attachment);
+    });
+  }
   renderStudent();
   window.createOrderDetails = {reset,read,setFromSubmission,validate,setStudentName,selectExistingStudent,studentNumber:() => student?.number || ''};
 })();

@@ -18,7 +18,7 @@
   const tabFor=item=>item.status==='待审批'?'pending':item.result==='通过'?'approved':'rejected';
   function openDetail(item,action){
     openedId=String(item.id);
-    const params=new URLSearchParams({'approval-detail':openedId,v:'ding-approval-ui'});
+    const params=new URLSearchParams({'approval-detail':openedId,v:'teaching-approval-design'});
     if(action)params.set('action',action);
     frame.src='teaching-workspace.html?'+params;
     approval.hidden=true;
@@ -68,8 +68,8 @@
       title.className='ding-card-title';
       title.textContent=store.typeLabel(item);
       card.append(title);
-      for(const [label,value] of [['审批来源',store.sourceLabel(item)],['学生姓名',store.studentName(item)],
-        ['排课科目',item.subject],['开课日期',store.firstDate(item)],['申请人',item.applicant]]){
+      for(const [label,value] of [['审批来源',store.sourceLabel(item)],['授课老师',store.teacherLabel(item)],['排课班型',item.classType],
+        ['排课科目',item.subject],['申请人',item.applicant],['申请时间',item.appliedAt]]){
         const row=document.createElement('div');
         row.className='ding-card-row';
         const key=document.createElement('span');
@@ -121,12 +121,12 @@
   }
   field.addEventListener('change',refreshFilter);
   value.addEventListener('change',()=>{appliedFilter=value.value.toLowerCase();render();});
-  filter.addEventListener('submit',event=>{event.preventDefault();appliedFilter=query.value.trim().toLowerCase();render();});
+  filter.addEventListener('submit',event=>{event.preventDefault();appliedFilter=(value.hidden?query.value:value.value).trim().toLowerCase();render();});
   query.addEventListener('input',()=>{clear.hidden=!query.value;});
   clear.addEventListener('click',()=>{query.value='';appliedFilter='';clear.hidden=true;render();query.focus();});
   refreshFilter();
   window.addEventListener('message',event=>{
-    if(event.origin===location.origin&&event.source===frame.contentWindow&&event.data?.type==='ding-approval-close')closeDetail();
+    if(event.origin===(location.protocol==='file:'?'null':location.origin)&&event.source===frame.contentWindow&&event.data?.type==='ding-approval-close')closeDetail();
   });
   window.addEventListener('storage',event=>{if(store.watches(event.key))render();});
 })();

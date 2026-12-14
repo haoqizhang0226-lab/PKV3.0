@@ -64,7 +64,7 @@
       roundedRect(ctx, -52 + col * 38, -12 + row * 32, 20, 18, 4, '#2b74dc');
     ctx.restore();
   }
-  function drawHeader(ctx, summaries, {title = '排课方案', details = []} = {}) {
+  function drawHeader(ctx, summaries, {title = '预排方案', details = []} = {}) {
     const wash = ctx.createLinearGradient(0, 0, WIDTH, 290);
     wash.addColorStop(0, '#f1fbff'); wash.addColorStop(.55, '#ffffff'); wash.addColorStop(1, '#f8fcff');
     ctx.fillStyle = wash; ctx.fillRect(0, 0, WIDTH, 275);
@@ -101,9 +101,12 @@
     }
     return Math.max(378, 326 + rowCount * 34);
   }
-  function drawFooter(ctx, pageNumber, showNote) {
+  function drawFooter(ctx, pageNumber, {generatedAt} = {}) {
     ctx.fillStyle = '#444444'; setFont(ctx, 16);
-    if (showNote) ctx.fillText('提示文案：', LEFT, 1628);
+    if (generatedAt !== undefined) {
+      ctx.fillText('预排方案仅为参考，实际上课安排以正式课表为准', LEFT, 1628);
+      ctx.fillText(`方案生成时间：${generatedAt || '--'}`, LEFT, 1654);
+    }
     const page = `第 ${pageNumber} 页`;
     ctx.fillText(page, RIGHT - ctx.measureText(page).width, 1628);
   }
@@ -220,7 +223,7 @@
         drawWeek(ctx, weeks[weekIndex], y, Math.min(height, 1540 - y));
         y += height + 40; weekIndex++; drawn++;
       }
-      drawFooter(ctx, pages.length + 1, !options.details?.length);
+      drawFooter(ctx, pages.length + 1, options);
       pages.push(canvas.toDataURL('image/jpeg', .9).split(',')[1]);
     }
     return pages;
@@ -273,7 +276,7 @@
   }
 
   window.ConsultPreplanPdf = {
-    export({table, selectedCourses, courses, filename}) {
+    export({table, selectedCourses, courses, filename, generatedAt = ''}) {
       const lessons = readLessons(table, selectedCourses);
       if (!lessons.length) return false;
       const totals = new Map();
@@ -286,7 +289,7 @@
         count: totals.get(index).count,
         hours: formatHours(totals.get(index).hours || courses[index]?.hours)
       }));
-      downloadPages(summaries, groupWeeks(lessons), filename || '排课方案.pdf');
+      downloadPages(summaries, groupWeeks(lessons), filename || '预排方案.pdf', {generatedAt});
       return true;
     },
     exportAvailability({weekRows, teacher, course, statisticalTime}) {

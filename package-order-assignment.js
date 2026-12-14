@@ -7,6 +7,7 @@
   const packages = order => {
     const submission = order.submission;
     const valid = (submission?.packages || []).filter(pack => pack?.courses?.length);
+    if(order.attribute==='变更排课单')return order.source==='advisor'?[]:valid;
     if (valid.length) return valid;
     // Older submissions may store the selected package against each course.
     const courses = submission?.courses || [];
@@ -30,7 +31,9 @@
     return [submission.student || submission.studentInfo?.name, pack.system || first.system,
       pack.item || first.item, subjects.join('&'), (first.classType || '1v1').toUpperCase()].filter(Boolean).join('-');
   };
-  const newOrderName = name => name && (name.endsWith('-新增') ? name : name + '-新增');
+  const withOrderSuffix = (name, suffix) => name && name.replace(/-(?:新增|变更)$/u,'') + '-' + suffix;
+  const newOrderName = name => withOrderSuffix(name,'新增');
+  const changeOrderName = name => withOrderSuffix(name,'变更');
   const packageName = (submission, pack) => newOrderName(className(submission, pack));
   const packageLevel = pack => {
     const explicit = [pack?.packageLevel, pack?.level, pack?.tier].find(value => ['普通','金牌','明星'].includes(value));
@@ -41,9 +44,35 @@
     const names = packages({submission}).map(pack => [pack.system, pack.item].filter(Boolean).join('/') || pack.name);
     return [submission.student || submission.studentInfo?.name, names.filter(Boolean).join('&'), '1V1组合排课单'].filter(Boolean).join('-');
   };
+  const combinedOrderName = order => {
+    const name=combinedName(order.submission);
+    return order.attribute==='变更排课单'?changeOrderName(name):name;
+  };
+  function schedulingHandler(order) {
+    if(order.transferredToEducator)return 'educator';
+    if(order.source==='advisor')return 'educator';
+    if(order.source==='homeroom-change'){
+      const changes=order.change?.types||[];
+      return order.change?.type==='teacher'||changes.some(type=>['换老师','更换老师','变更老师'].includes(type))
+        ?'educator':'self';
+    }
+    return order.submission?.schedulingHandler;
+  }
+  function initialRouting(order) {
+    return schedulingHandler(order)==='educator'
+      ? {status:'待分配',handler:'--'}
+      : {status:'处理中',handler:order.applicant};
+  }
   const apply = (order, assignments = read()) => {
     const change = assignments[String(order.id)];
-    const record = change ? {...order, ...change} : order;
+    const record = change ? {...order, ...change,...(order.attribute==='变更排课单'&&order.status==='已完成'?{status:order.status,finished:order.finished}:{})}
+      : !order.combinedScheduleScope&&order.status==='处理中'&&(!order.handler||order.handler==='--'||order.handler===order.applicant)&&
+        schedulingHandler(order)==='educator'&&!String(order.id).startsWith('change-demo-') ? {...order,...initialRouting(order)} : order;
+    if(record.attribute==='变更排课单'){
+      const name=String(record.id).startsWith('change-demo-')?record.className:record.course;
+      const course=combined(record)?combinedOrderName(record):changeOrderName(name||record.className);
+      return course&&course!==record.course?{...record,course}:record;
+    }
     if (!isNew(record) || combined(record) || record.combinedScheduleScope || !record.course) return record;
     const [pack] = packages(record);
     const name = record.className || pack?.className || record.submission?.className || record.course.replace(/-新增$/,'');
@@ -58,6 +87,7 @@
       const details = order.suborders?.find(item => item?.packageIndex === index)
         ?? (positional?.packageIndex == null ? positional : undefined);
       const ownsStatus = details?.status != null || pack.status != null;
+      const lessons=pack.name&&order.scheduleCompletion?.lessons?.filter(lesson=>lesson.package===pack.name);
       const sources = pack.courses.map(course => ({...course, system:course.system || pack.system, item:course.item || pack.item}));
       return apply({
         ...order,
@@ -65,8 +95,10 @@
         packageIndex:index,
         combinedOrderId:order.id,
         combinedPackageCount:coursePackages.length,
-        combinedOrderName:combinedName(order.submission),
-        className:pack.className || details?.className || className(order.submission, pack),
+        combinedOrderName:combinedOrderName(order),
+        className:pack.className || details?.className || className({...order.submission,className:''},pack),
+        classNumber:details?.classNumber||details?.classNo||pack.classNumber||pack.classNo||order.classNumber||order.classNo,
+        classTeacher:details?.classTeacher||details?.homeroomTeacher||pack.classTeacher||pack.homeroomTeacher||order.classTeacher,
         course:details?.course || details?.name || (isNew(order) ? packageName(order.submission,pack) : className(order.submission,pack)),
         orderNumber:details?.orderNumber || (order.orderNumber || order.orderNo ? (order.orderNumber || order.orderNo) + '-' + (index + 1) : undefined),
         strategyAnalysis:details?.strategyAnalysis ?? order.strategyAnalysis,
@@ -74,21 +106,28 @@
         handler:details?.handler ?? pack.handler ?? (ownsStatus ? '--' : order.handler),
         finished:details?.finished ?? pack.finished ?? (ownsStatus ? '--' : order.finished),
         rejectReason:details?.rejectReason ?? pack.rejectReason ?? (ownsStatus ? '' : order.rejectReason),
-        scheduleCompletion:details?.scheduleCompletion ?? pack.scheduleCompletion,
+        scheduleCompletion:details?.scheduleCompletion??pack.scheduleCompletion??(lessons?.length?{lessons}:undefined),
+        ...(order.attribute==='变更排课单'?{
+          change:{...order.change,original:details?.change?.original??order.change?.original?.filter(lesson=>lesson.package===pack.name)??[]}
+        }:{}),
         hours:sources.reduce((total, course) => total + (Number(course.hours) || 0), 0),
         submission:{...order.submission, courses:sources, packages:[{...pack, courses:sources}]}
       }, assignments);
     });
   }
 
+  const terminal = new Set(['已完成','已驳回','已撤回','已取消','已关闭','已完结']);
   function summarize(order) {
     const assignments = read();
     const childOrders = children(order,assignments);
     const handlers = [...new Set(childOrders.map(child => child.handler).filter(name => name && name !== '--'))];
-    const terminal = new Set(['已完成','已驳回','已撤回','已取消','已关闭','已完结']);
-    const status = childOrders.length && childOrders.every(child=>terminal.has(child.status)) ? '已完结' : '处理中';
-    return {...order,course:combinedName(order.submission),childOrders,status,
-      handler:assignments[String(order.id)]?.handler||handlers.join('、')||'--'};
+    const status = childOrders.some(child=>child.status==='待分配')?'待分配':
+      childOrders.length&&childOrders.every(child=>terminal.has(child.status))?'已完结':'处理中';
+    const finished=status==='已完结'
+      ?childOrders.map(child=>child.finished).filter(date=>date&&date!=='--').sort().at(-1)||order.finished
+      :order.finished;
+    return {...order,course:combinedOrderName(order),childOrders,status,finished,
+      handler:handlers.join('、')||'--'};
   }
 
   function pending(order, assignments = read()) {
@@ -96,18 +135,65 @@
       .filter(child => child.status === '待分配');
   }
 
-  function assign(orders, packageIndex = null) {
+  const educators=[
+    {name:'李春玲',no:'VA000811'},{name:'刘敏',no:'VA000821'},{name:'周晓雯',no:'VA000822'}
+  ];
+  const educatorLabel=staff=>staff.name+'（'+staff.no+'）';
+  const findEducator=value=>educators.find(staff=>[staff.name,staff.no,educatorLabel(staff)].includes(value.trim()));
+  const educatorOptions=educators.map(staff=>'<option value="'+educatorLabel(staff)+'"></option>').join('');
+
+  function assign(orders, packageIndex = null, handler='李春玲') {
     const assignments = read();
     const targets = orders.flatMap(order => pending(order, assignments))
       .filter(child => packageIndex == null || child.packageIndex === packageIndex);
-    for (const child of targets) assignments[String(child.id)] = {handler:'李春玲', status:'处理中'};
+    for (const child of targets) assignments[String(child.id)] = {...assignments[String(child.id)],handler,status:'处理中'};
     if(packageIndex==null)for(const order of orders) {
       if(combined(order)&&targets.some(child=>String(child.combinedOrderId)===String(order.id)))
-        assignments[String(order.id)]={...assignments[String(order.id)],handler:'李春玲'};
+        assignments[String(order.id)]={...assignments[String(order.id)],handler};
     }
     if (targets.length) localStorage.setItem(storageKey, JSON.stringify(assignments));
     return targets.length;
   }
 
-  window.packageOrderAssignment = {apply, packages, combined, isChild, className, newOrderName, packageName, packageLevel, combinedName, children, summarize, pending, assign};
+  function reject(order,reason){
+    const assignments=read();
+    const current=combined(order)?summarize(order):apply(order,assignments);
+    if(!['待分配','处理中'].includes(current.status)||!reason.trim())return 0;
+    const targets=combined(order)?current.childOrders.filter(child=>!terminal.has(child.status)):[current];
+    const finished=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false});
+    for(const child of targets){
+      const id=String(child.id);
+      assignments[id]={...assignments[id],status:'已驳回',finished,rejectReason:reason.trim()};
+    }
+    if(targets.length)localStorage.setItem(storageKey,JSON.stringify(assignments));
+    return targets.length;
+  }
+
+  function transferToEducator(order,{reasons,remark}){
+    if(!Array.isArray(reasons)||!reasons.length)return false;
+    const assignments=read();
+    const targets=(combined(order)?children(order,assignments):[apply(order,assignments)])
+      .filter(child=>schedulingHandler(child)==='self'&&child.status==='处理中');
+    if(!targets.length)return false;
+    const transferredAt=new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false});
+    for(const child of targets){
+      assignments[child.id]={...assignments[child.id],status:'待分配',handler:'--',
+        transferredToEducator:true,transferredAt,transferReasons:reasons,transferRemark:remark};
+    }
+    try{localStorage.setItem(storageKey,JSON.stringify(assignments));return true;}
+    catch{return false;}
+  }
+
+  function finishSelfScheduling(targets,finished){
+    if(!targets.length)return false;
+    const assignments=read();
+    for(const {id,lessons} of targets){
+      if(assignments[id]?.status==='已完成')continue;
+      assignments[id]={...assignments[id],status:'已完成',finished,scheduleCompletion:{lessons}};
+    }
+    try{localStorage.setItem(storageKey,JSON.stringify(assignments));return true;}
+    catch{return false;}
+  }
+
+  window.packageOrderAssignment = {transferToEducator,finishSelfScheduling,apply, packages, combined, isChild, className, newOrderName, changeOrderName, packageName, packageLevel, combinedName, combinedOrderName, children, summarize, pending, assign,reject,findEducator,educatorOptions,schedulingHandler,initialRouting};
 })();

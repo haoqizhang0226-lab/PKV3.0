@@ -1,5 +1,22 @@
 window.planIdentifiers = (() => {
   const statuses = ['待提交','处理中','待确认','已完结','待分配','教务处理中','教务已完结','教务已驳回'];
+  const progressOptions = ['处理中','已完结','教务待分配','教务处理中','教务已完结','教务已驳回'];
+  const approvalOptions = ['--','审批中','审批通过','审批驳回'];
+
+  function listProgress(status,transferred) {
+    if(status==='待分配'||status==='教务待分配')return '教务待分配';
+    if(['已关闭','教务已关闭','教务已驳回','已驳回','已撤回'].includes(status))return '教务已驳回';
+    if(status==='已完结'||status==='已完成'||status==='教务已完结'){
+      return transferred||status==='教务已完结'?'教务已完结':'已完结';
+    }
+    return transferred||status==='教务处理中'?'教务处理中':'处理中';
+  }
+  const customerInfo = (name,number) => `${name||'--'}（${number||'未入库'}）`;
+  const courseSummary = groups => ({
+    courseGroups:groups,
+    course:groups.flatMap(group=>group.courses).join('、')||'--',
+    courseTitle:groups.map(group=>`${group.name}\n${group.courses.join('、')}`).join('\n\n')||'--'
+  });
   const timestamp = () => new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai'});
   const date = item => String(item.created||'').match(/^\d{4}[-./]\d{2}[-./]\d{2}/)?.[0].replace(/[-./]/g,'')
     || String(item.id||'').match(/^ZD(\d{8})/)?.[1] || timestamp().slice(0,10).replace(/-/g,'');
@@ -58,5 +75,5 @@ window.planIdentifiers = (() => {
     if(records.some(record=>record.result!=='通过'))return '审批中';
     return '审批通过';
   }
-  return {statuses,timestamp,normalize,allocate,name,approvalResult};
+  return {statuses,progressOptions,approvalOptions,listProgress,customerInfo,courseSummary,timestamp,normalize,allocate,name,approvalResult};
 })();

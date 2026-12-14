@@ -22,6 +22,9 @@
 .ai-precheck-detail-row{display:grid;grid-template-columns:95px 17px minmax(0,1fr);align-items:start;min-width:0;color:#434950;font-size:13px;line-height:1.9}
 .ai-precheck-detail-row.long-label{grid-template-columns:205px 17px minmax(0,1fr)}
 .ai-precheck-detail-label{color:#737b83}
+.ai-precheck-detail-list .requirement-history{padding:0;color:#434950;font-size:13px;line-height:1.9}
+.ai-precheck-detail-list .requirement-history-title{color:#737b83;font-weight:400;font-size:inherit}
+.ai-precheck-detail-list .requirement-history-entry{color:inherit}
 .ai-precheck-detail-colon{color:#59616a}
 .ai-precheck-detail-value{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .ai-precheck-detail-value.multiline{line-height:1.85}
@@ -68,3 +71,37 @@
 .sales-workspace .ai-precheck-category .ai-precheck-upload{margin-top:14px}
 .ai-precheck-history-hint{margin:14px 20px;color:#96a5b6;font-size:11px;line-height:1.6}
 @media(max-width:800px){.sales-workspace .ai-precheck-left{padding:12px}.ai-precheck-readonly-card{padding:0 15px 16px}.ai-precheck-readonly-card h2{margin:0 -15px 15px;padding:0 15px}.ai-precheck-student-summary{grid-template-columns:1fr}.ai-precheck-detail-pair{grid-template-columns:1fr}.ai-precheck-detail-row,.ai-precheck-detail-row.half{grid-template-columns:125px 17px minmax(0,1fr)}.ai-precheck-category{margin:0 12px 12px}}
+.analysis-review-frame{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent}
+.analysis-review-frame iframe{display:block;width:100%;height:100%;border:0}
+#aiPrecheckSuccessHeading{justify-content:flex-start;margin:16px 0 10px;padding:0;border:0;gap:8px;flex-wrap:wrap}
+#aiPrecheckSuccessHeading button{margin-inline-start:auto}
+.ai-precheck-result-heading .analysis-followup-label{margin-inline-start:auto}
+#aiPrecheckSuccessHeading h2{font-size:15px}
+#aiPrecheckSuccessHeading [data-status="已通过"]{padding:3px 10px;border-radius:4px;background:#eef9f2;color:#237846;font-size:12px}
+#aiPrecheckSuccessHeading [data-status="已通过"]::before{content:none}
+.analysis-followup{margin:15px 18px}
+.analysis-followup>h3,.analysis-followup-dates>h4{margin:0 0 8px;color:#20344f;font-size:13px}
+.analysis-followup-guidance{position:relative;margin:0 0 16px;padding:16px 96px 16px 15px;border:1px solid #d7ebf4;border-radius:7px;background:linear-gradient(115deg,#f0f8fd,#eafafa);color:#37596c;font-size:12px;line-height:1.75}
+.analysis-followup-guidance ol{margin:0;padding-left:23px}
+.analysis-followup-guidance li+li{margin-top:4px}
+.analysis-followup-guidance>span{position:absolute;right:16px;bottom:11px;padding:0 5px;border:1px dashed #bbd4ea;color:#c9e3f6;font-size:30px;font-weight:800;letter-spacing:-2px;line-height:1.55}
+.analysis-followup .analysis-followup-reply{margin:0;padding:13px;border:1px solid #dce6f2;border-radius:6px;background:#fff}
+.analysis-followup textarea{display:block;box-sizing:border-box;width:100%;min-height:86px;padding:11px 10px;border:1px solid #d5e0ec;border-radius:4px;color:#354b65;font:inherit;resize:vertical}
+.analysis-followup .analysis-followup-count{display:block;position:static;margin:4px 0 0;padding:0;color:#8d9fb5;font-size:10px;text-align:right}
+.analysis-followup .ai-precheck-upload{margin:12px 0 0;min-height:48px}
+.analysis-followup-dates{margin-top:10px}
+.analysis-followup-dates .educator-analysis-dates{margin-top:0}
+.analysis-followup-dates :is(input,select){box-sizing:border-box;width:100%;min-width:0;height:32px;padding:0 8px;border:1px solid #d5e0ec;border-radius:4px;background:#fff;color:#233b57;font:inherit}
+.analysis-followup #aiPrecheckReplyError{margin:8px 0;color:#d45050;font-size:12px}
+.sales-workspace #aiPrecheckResultHeading{margin:0;padding:0 18px;justify-content:flex-start}
+:is(#aiPrecheckResultHeading,.smart-consult-issue-heading,.educator-analysis-title)>[data-status="待补充"]{padding:3px 9px;border:1px solid #f5d7ae;border-radius:4px;background:#fff6e9;color:#a95008;font-size:12px}
+:is(#aiPrecheckResultHeading,.smart-consult-issue-heading,.educator-analysis-title)>:is([data-status="待分析"],[data-status="修改要求重新分析"]){padding:3px 9px;border:1px solid #dce1e8;border-radius:4px;background:#f3f4f6;color:#667085;font-size:12px}
+:is(#aiPrecheckResultHeading,.smart-consult-issue-heading)>[data-status="已通过"]{padding:3px 9px;border:1px solid #c4e7d1;border-radius:4px;background:#eef9f2;color:#237846;font-size:12px}
+.sales-workspace #aiPrecheckResultHeading>span::before{content:none}
+.smart-consult-issue-result>.analysis-followup{margin-inline:0}
+.ai-precheck-drawer[data-mode="success"] .analysis-followup-dates,
+.ai-precheck-drawer[data-mode="loading"] .analysis-followup-dates{display:none}
+.ai-precheck-drawer[data-mode="success"] .ai-precheck-header,
+.ai-precheck-drawer[data-mode="success"] .ai-precheck-footer{display:flex}
+.ai-precheck-drawer:not([data-mode="success"]) #closeAiPrecheckSuccess,
+.ai-precheck-drawer[data-mode="success"] .ai-precheck-footer>button:not(#closeAiPrecheckSuccess){display:none}

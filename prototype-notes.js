@@ -101,15 +101,13 @@
     status.textContent = '正在读取…';
     const version = ++requestVersion;
     try {
-      const response = await fetch('/__prototype_notes?key=' + encodeURIComponent(key),{cache:'no-store'});
-      if (!response.ok) throw new Error('读取失败');
-      const record = await response.json();
+      const record = {text:localStorage.getItem('scheduling-prototype-notes:'+key)};
       if (version !== requestVersion) return;
       currentHtml = decode(record.text || '');
       if (!drafts.has(key)) editor.innerHTML = currentHtml || emptyList;
       status.textContent = drafts.has(key) ? '未保存' : '';
     } catch {
-      if (version === requestVersion) status.textContent = '读取失败，请检查本地预览服务';
+      if (version === requestVersion) status.textContent = '读取失败，请检查浏览器存储';
     }
   }
   editor.addEventListener('input',() => {
@@ -212,9 +210,7 @@
     save.disabled = true;
     status.textContent = '正在保存…';
     try {
-      const response = await fetch('/__prototype_notes?key=' + encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text})});
-      if (!response.ok) throw new Error('保存失败');
-      await response.json();
+      localStorage.setItem('scheduling-prototype-notes:'+key,text);
       const unchanged = key === currentKey ? editor.innerHTML === beforeSave : drafts.get(key) === beforeSave;
       if (unchanged) drafts.delete(key);
       if (key === currentKey) {

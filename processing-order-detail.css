@@ -35,6 +35,54 @@
 .order-schedule-card .educator-completed-stamp span{min-width:106px;padding:5px 0;border:3px double #91c56b;background:#fbfff7;text-align:center;font-size:14px;font-weight:700}
 .order-schedule-card .educator-schedule-completion{padding:0 17px 17px}
 .order-schedule-card .educator-schedule-completion h3{margin:0 0 14px;color:#1c293d;font-size:14px;font-weight:700}
+.sales-order-change-body{display:grid;gap:14px;padding:10px 17px 22px;font-size:12px}
+.sales-order-change-body h3,.sales-order-change-body small{display:block;margin:0 0 6px;color:#607088;font-size:12px;font-weight:500}
+.sales-order-change-body strong{white-space:pre-wrap;overflow-wrap:anywhere}
+.sales-order-change-body section>div+div{margin-top:8px}
+.sales-order-change-table{overflow:auto}
+.sales-order-change-table table{width:100%;min-width:650px;border-collapse:collapse}
+.sales-order-change-table :is(th,td){padding:10px 8px;border:1px solid #e5eaf2;text-align:center}
+.sales-order-change-table th{background:#f7f9fc}
+.sales-order-change-table tbody tr:nth-child(even){background:#f8f8f8}
+.sales-order-change-students{margin-bottom:16px}
+.sales-order-change-students>.legacy-card-title,.sales-order-change-detail>.legacy-card-title{position:relative}
+.sales-order-change-table td:has(.class-change-medal) .processing-course-teacher{display:inline;color:#6500c2}
+.class-change-medal{display:inline-grid;place-items:center;width:18px;height:18px;margin-right:4px;border-radius:50%;background:#4c08a9;color:#fff;font-size:9px}
+.sales-order-change-body .requirement-history{display:block;padding:0}
+.sales-order-change-body .requirement-history-title{display:block;margin-bottom:6px;color:#607088}
+.sales-order-change-tags{display:flex;flex-wrap:wrap;gap:6px}
+.sales-order-change-tags span{padding:3px 7px;border:1px solid #dce9ff;border-radius:3px;background:#eff5ff;color:#2268bd}
+.change-student-tier{display:inline-block;margin-right:3px;padding:1px 4px;border-radius:2px;background:#1d2940;color:#fff;font-size:9px;vertical-align:middle}
+.styled-change-detail,.is-styled-change-layout .sales-order-change-students{box-shadow:0 3px 12px #233b5a14}
+.styled-change-detail .legacy-status-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;padding:17px 18px 24px}
+.styled-change-detail .legacy-status-grid dt{margin:0;color:#626d7a}
+.styled-change-detail .legacy-status-grid dd{color:#182840}
+.change-detail-with-students .legacy-status-grid dd{margin-top:7px}
+.styled-change-detail .sales-order-change-body{gap:14px;padding:5px 18px 18px}
+.styled-change-detail .sales-order-change-body h3{margin:0}
+.styled-change-detail .sales-order-change-table table{table-layout:fixed}
+.styled-change-detail .sales-order-change-table :is(th,td){font-size:11px}
+.styled-change-detail .sales-order-change-table th{height:36px;padding:8px 5px;color:#151b26;background:#fff}
+.styled-change-detail .sales-order-change-table td{height:42px;padding:7px 5px}
+.styled-change-detail col{width:11.5%}
+.styled-change-detail col:nth-child(3){width:8.5%}
+.styled-change-detail col:nth-child(4),.styled-change-detail col:nth-child(5){width:22.75%}
+.change-star-course{color:#6500c2}
+.styled-change-detail .requirement-history{margin-top:4px}
+.styled-change-detail .requirement-history-entries{font-weight:600}
+.styled-change-detail .sales-order-change-body section h3{margin:0 0 8px;font-weight:600}
+.styled-change-detail .sales-order-change-body section+section{margin-top:8px}
+.styled-change-detail .sales-order-change-body section:last-child{margin-top:16px}
+.change-detail-with-students .sales-order-change-body :is(.requirement-history,.change-credential){display:grid;grid-template-columns:90px minmax(0,1fr);align-items:start;gap:8px}
+.change-detail-with-students .sales-order-change-body .change-credential h3{margin:0;font-weight:500}
+.is-styled-change-layout .sales-order-change-students .sales-order-change-body{padding:17px 18px}
+.is-styled-change-layout .sales-order-change-students .sales-order-change-table th{background:#fff}
+@media(max-width:1040px){
+  .styled-change-detail .legacy-status-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:700px){
+  .styled-change-detail .legacy-status-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .order-schedule-card .educator-completion-dates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 12px;margin:0 0 22px}
 .order-schedule-card .educator-completion-dates div{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px}
 .order-schedule-card .educator-completion-dates dd{margin:0}
@@ -47,3 +95,183 @@
 .order-schedule-card .educator-completed-courses,.order-schedule-card .educator-completion-remarks{margin-top:17px}
 @media(max-width:850px){.order-schedule-card .educator-completion-dates{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .order-schedule-card .educator-completion-notes{display:grid;gap:12px;margin:0 0 12px}
+
+.one-to-one-order-detail,.self-class-change-layout {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.self-class-change-layout .sales-order-change-students {
+  margin-bottom: 0;
+}
+.self-class-change-layout .self-class-status-stamp[data-status="已驳回"] {
+  color: #a23d3d;
+}
+.one-to-one-order-detail .processing-order-stamp[data-status="已完成"],
+.one-to-one-order-detail .processing-order-stamp[data-status="已完结"] {
+  border-color: #89bf68;
+  color: #427a2a;
+}
+.one-to-one-order-detail .processing-order-stamp[data-status="已驳回"] {
+  border-color: #dd9191;
+  color: #a23d3d;
+}
+.order-change-card .sales-order-change-body {
+  padding: 16px 17px 18px;
+}
+.order-change-card .legacy-status-grid + .sales-order-change-body {
+  padding-top: 0;
+}
+.one-to-one-order-detail .order-schedule-card .one-to-one-schedule-body {
+  padding: 16px 17px 17px;
+}
+.one-to-one-order-detail .educator-completion-dates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+.one-to-one-detail-fields {
+  --detail-label-width: 152px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 16px 17px 18px;
+  color: #293950;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.one-to-one-detail-fields > :is(.one-to-one-detail-field, .requirement-history) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: var(--detail-label-width) 1em minmax(0, 1fr);
+  align-items: start;
+  gap: 0;
+  padding: 0;
+  font: inherit;
+}
+.one-to-one-detail-fields > .one-to-one-detail-field.is-compact {
+  grid-column: auto;
+}
+.one-to-one-detail-fields :is(.one-to-one-detail-label, .requirement-history-title) {
+  color: #607088;
+  font: inherit;
+}
+.one-to-one-detail-fields .requirement-history-title {
+  grid-column: 1;
+  grid-row: 1;
+}
+.one-to-one-detail-fields > .requirement-history::after {
+  content: "：";
+  grid-column: 2;
+  grid-row: 1;
+}
+.one-to-one-detail-fields .requirement-history-entries {
+  grid-column: 3;
+  grid-row: 1;
+}
+.one-to-one-detail-fields :is(.one-to-one-detail-value, .requirement-history-entry) {
+  color: inherit;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.one-to-one-package-group + .one-to-one-package-group {
+  margin-top: 18px;
+}
+.one-to-one-order-detail .one-to-one-package-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 10px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: #eff6ff;
+  color: #233b57;
+  font-size: 12px;
+}
+.one-to-one-schedule-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 10px;
+}
+.one-to-one-order-detail .one-to-one-schedule-heading .one-to-one-package-heading {
+  margin: 0;
+}
+.order-schedule-card .one-to-one-schedule-heading .educator-completion-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+}
+.one-to-one-package-heading > span {
+  color: #2472d6;
+}
+.one-to-one-package-heading .combined-suborder-link {
+  color: #2472d6;
+}
+.processing-order-detail .one-to-one-package-group {
+  margin: 0 17px 17px;
+}
+.one-to-one-package-group .processing-course-scroll {
+  margin: 0;
+}
+.one-to-one-package-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 40px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid #e5eaf2;
+  border-top: 0;
+  border-radius: 0 0 5px 5px;
+  background: #f2f7fc;
+  color: #485462;
+  font-size: 12px;
+}
+.one-to-one-package-status > div {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.one-to-one-package-status dt::after {
+  content: "：";
+}
+.one-to-one-package-status dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.one-to-one-package-status dd[data-status] { font-weight: 600; }
+.one-to-one-package-status dd[data-status="处理中"] { color: #2480df; }
+.one-to-one-package-status dd[data-status="待分配"] { color: #b8660a; }
+.one-to-one-package-status dd[data-status="已驳回"] { color: #707984; }
+.one-to-one-package-status dd[data-status="已完成"] { color: #427a2a; }
+.order-combination-reference { padding:10px 14px; background:#f5f7fb; border-radius:4px; color:#607088; }
+.order-combination-reference small { display:block; font-size:12px; }
+.order-combination-reference strong { display:block; margin-top:4px; color:#43546d; font-size:12px; font-weight:500; line-height:1.55; overflow-wrap:anywhere; }
+.transfer-record-card { min-width:0; margin:0; background:#fff; border:1px solid #e4e9f1; border-radius:5px; }
+.transfer-record-card h3 { margin:0; padding:12px 16px; border-bottom:1px solid #e7ecf3; color:#182840; font-size:14px; font-weight:600; }
+.transfer-record-card dl { display:grid; gap:12px; margin:0; padding:12px 16px; font-size:12px; }
+.transfer-record-card dl + dl { border-top:1px solid #e7ecf3; }
+.transfer-record-card dt { color:#607088; }
+.transfer-record-card dd { margin:4px 0 0; color:#293950; overflow-wrap:anywhere; white-space:pre-wrap; }
+.transfer-record-card dd small { display:block; margin-top:4px; color:#607088; }
+.smart-consult-view-sidebar .transfer-record-card { margin-bottom:12px; }
+.one-to-one-detail-attachment {
+  color: #2d78cb;
+}
+@media (max-width: 800px) {
+  .one-to-one-detail-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .one-to-one-detail-fields {
+    --detail-label-width: 112px;
+  }
+}

@@ -148,7 +148,9 @@
 .smart-consult-drawer-foot:empty{display:none}
 .smart-consult-drawer-foot button{height:34px;min-width:76px;padding:0 13px;border:1px solid #c9d9ed;border-radius:4px;background:#fff;color:#4c6a91;font-size:12px;cursor:pointer}
 .smart-consult-drawer-foot button.primary{border-color:#337ff0;background:#337ff0;color:#fff}
-.smart-consult-drawer-foot button.transfer-button{border-color:#8db8f0;background:#f5f9ff;color:#2473cf}
+.smart-consult-drawer-foot button.consult-danger{border-color:#e8a3a8;color:#c52f3e}
+.smart-consult-drawer-foot button.consult-danger:hover{background:#fff1f2}
+.smart-consult-drawer-foot button.transfer-button{border-color:#337ff0;background:#fff;color:#2473cf}
 @media(max-width:850px){.smart-consult-filters{align-items:flex-start;flex-direction:column}.smart-consult-filter-actions{margin-left:0}.smart-consult-date input{width:125px}.smart-consult-drawer{width:100vw}.smart-consult-course-top{flex-wrap:wrap}.smart-consult-course-filters{grid-template-columns:repeat(2,1fr)}}
 
 .smart-consult-form [hidden]{display:none!important}
@@ -205,6 +207,11 @@
 .smart-consult-preplan-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:17px}
 .smart-consult-preplan-heading h4{margin:0}
 .smart-consult-detail-preplan>h4{margin:0 0 12px}
+.smart-consult-preplan-approval{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 12px;padding:12px 14px;border:1px solid #d6e7ff;border-radius:5px;background:#f5f9ff;color:#315f98;font-size:13px}
+.smart-consult-preplan-approval.is-rejected{border-color:#f1d7d9;background:#fff7f8;color:#b82e3d}
+.smart-consult-preplan-approval button{min-height:29px;padding:4px 10px;border:1px solid #b6d2f6;border-radius:4px;background:#fff;color:#2465b9;font:inherit;cursor:pointer}
+.smart-consult-preplan-table .smart-consult-preplan-approval-cell{height:110px}
+.smart-consult-preplan-approval-cell .smart-consult-preplan-approval{justify-content:center;margin:0;border:0;background:transparent}
 .smart-consult-preplan-heading .smart-consult-preplan-actions{margin:0 0 0 auto;flex:none}
 .smart-consult-preplan-options{display:flex;flex:1 1 auto;flex-wrap:wrap;gap:8px}
 .smart-consult-preplan-options button{padding:6px 11px;border:1px solid #d5e3f5;border-radius:18px;background:#fff;color:#41658e;font:inherit;font-size:12px;cursor:pointer}
@@ -254,6 +261,13 @@
 .smart-consult-urgent-dialog h2{margin:0;font-size:17px}
 .smart-consult-urgent-dialog p{margin:14px 0 22px;font-size:14px;line-height:1.65}
 .smart-consult-urgent-dialog footer{display:flex;justify-content:flex-end;gap:10px}
+.smart-consult-formal-options{display:grid;gap:6px;max-height:45vh;overflow:auto;margin:16px 0}
+.consult-reject-dialog form{margin-top:16px}
+.consult-reject-dialog label{display:block;margin-bottom:8px;font-size:13px}
+.consult-reject-dialog textarea{width:100%;padding:8px 10px;border:1px solid #c9d9ed;border-radius:4px;font:inherit;resize:vertical}
+.consult-reject-dialog #consultRejectError{margin:6px 0;color:#c52f3e;font-size:12px}
+.consult-reject-dialog footer{margin-top:16px}
+.consult-reject-dialog button.consult-danger{border-color:#c52f3e;background:#c52f3e;color:#fff}
 .smart-consult-create-form .smart-consult-customer-grid{display:block;margin:0 18px}
 .smart-consult-create-form .smart-consult-basic-type{margin:0 18px 18px}
 .smart-consult-create-form .smart-consult-customer-field{width:100%}
@@ -345,3 +359,6 @@
 .smart-consult-form-table.create-columns th:nth-child(8) { width: 17%; }
 .smart-consult-form-table.create-columns th:nth-child(9) { width: 9%; }
 .smart-consult-form-table select:disabled,.smart-consult-create-form .smart-consult-form-table select:disabled{background:#f4f6fa;color:#9ca9ba;cursor:not-allowed}
+.smart-consult-issue-heading>[data-status="已通过"]{border-color:#c4e7d1;color:#237846;background:#eef9f2}
+.smart-consult-issue-result .smart-consult-issue-heading{justify-content:flex-start}
+.smart-consult-issue-heading :is(.analysis-followup-label,#consultAnalysisReview){margin-inline-start:auto}

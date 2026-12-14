@@ -31,6 +31,26 @@
 
 #listPanel .list-toolbar { height: auto; min-height: 65px; padding-block: 8px; }
 
+#listPanel > .filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 18px;
+  padding-block: 14px;
+}
+#listPanel .order-filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+#listPanel .filter-actions {
+  justify-self: end;
+  margin-left: 0;
+}
+@media (max-width: 760px) {
+  #listPanel > .filters { grid-template-columns: minmax(0, 1fr); }
+}
+
 .order-origin-badge {
   display: inline-block;
   margin-right: 5px;
@@ -87,6 +107,10 @@
 #createOrderForm[data-handler="self"] .create-course-table :is(th, td):nth-child(12),
 #createOrderForm[data-handler="self"] .create-course-table col:nth-child(11),
 #createOrderForm[data-handler="self"] .create-course-table col:nth-child(12) { display: none !important; }
+.create-order-footer .create-self-apply,
+#createOrderForm[data-batch-replan] .create-order-footer button[type="submit"]:not(.create-submit-primary) { display: none; }
+#createOrderForm:is([data-handler="self"],[data-batch-replan]) .create-order-footer .create-self-apply { display: inline-block; }
+#createOrderForm[data-batch-replan] .create-student-section { display: none; }
 .create-course-history { margin: 14px 0 8px; padding: 0; border: 0; }
 .create-course-history legend { margin-bottom: 8px; }
 .create-course-history > div { display: flex; flex-wrap: wrap; gap: 8px 14px; }
@@ -140,3 +164,5 @@
   line-height: 1.75;
 }
 .homeroom-analysis-result li + li { margin-top: 5px; }
+
+#createOrderForm[data-batch-replan] .create-self-apply:disabled { border-color: #dfe5ee; background: #f1f4f8; color: #98a7ba; cursor: not-allowed; }

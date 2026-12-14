@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>选择授课老师 · Demo</title>
-<link rel="stylesheet" href="edu-end-mode-demo.css?rev=a11693595d6a">
+<link rel="stylesheet" href="教务端/end-mode-demo.css">
 <style>
 :root{font-family:"Microsoft YaHei",Arial,sans-serif;color:#333;background:#fff;font-size:14px;--blue:#3285ed;--panel:#f3f8fd;--green:#339600;--purple:#5444a8}
 *{box-sizing:border-box}
@@ -140,7 +140,7 @@ dialog footer{justify-content:flex-end;border-bottom:0;border-top:1px solid #e7e
     <div class="top-actions"><button class="outline" data-action="requirements">查看老师要求</button><button class="outline" data-action="strategy">查看排课策略</button><button class="outline" data-action="request">查看排课要求</button></div>
   </header>
   <div class="work"><div class="pane left" aria-label="候选老师"></div><aside class="pane right" aria-labelledby="selected-heading"><header class="aside-heading"><h2 class="aside-title" id="selected-heading">已选授课老师</h2><span class="selected-count" role="status"></span></header><div class="chosen-list"></div></aside></div>
-  <footer class="foot"><button class="outline" data-action="transfer">无合适方案，转教务</button><button class="primary" data-action="generate">生成排课方案</button></footer>
+  <footer class="foot"><button class="outline" data-action="transfer">转教务处理</button><button class="primary" data-action="generate">生成排课方案</button></footer>
 </main>
 <dialog aria-labelledby="dialog-title"><header><h2 id="dialog-title"></h2><button class="outline" data-action="dismiss" aria-label="关闭弹窗">×</button></header><div class="dialog-body"></div><footer></footer></dialog>
 <div class="float" hidden></div>
@@ -219,7 +219,7 @@ function card(course,id,{right=false,coverage}={}){
 function candidateNotice(course,count){
   if(count>=4)return '';
   return `<article class="card empty"><div class="illustration" aria-hidden="true"><i></i></div><div><h3>${count?'当前可用老师较少':'当前暂无可用老师'}</h3>
-    <p>可修改老师要求、排课要求后，重新匹配</p><div class="empty-actions"><button class="link" data-action="edit-req">修改老师要求</button><button class="link" data-action="edit-request">修改排课要求</button></div></div></article>`;
+    <p>可修改时间要求、老师要求后重新推荐</p><div class="empty-actions"><button class="link" data-action="edit-req">修改老师要求</button><button class="link" data-action="edit-request">修改时间要求</button></div></div></article>`;
 }
 function leftCourse(course){
   const open=state.expanded.has(course.id), candidates=pool(course);

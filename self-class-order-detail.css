@@ -1,0 +1,49 @@
+.self-class-detail .self-class-detail-class-fields,#orderPage .educator-detail-classes.self-class-detail-class-fields{display:grid;gap:15px;padding:16px 18px 28px}
+.self-class-detail-class-fields .self-class-detail-side-field small{display:block;margin-bottom:5px;color:#777;font-size:12px}
+.self-class-detail-class-fields .self-class-detail-side-field strong{display:block;color:#242424;font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap}
+.self-class-detail .self-class-detail-content{display:grid;gap:12px}
+.self-class-detail .self-class-detail-card{min-width:0;background:#fff;border-radius:4px;box-shadow:0 2px 10px #233b5a12}
+.self-class-detail .self-class-detail-card>header{position:relative;min-height:50px;display:flex;align-items:center;gap:7px;padding:0 18px;border-bottom:1px solid #e8ebf1;color:#202020;font-size:15px;font-weight:600}
+.self-class-detail .self-class-detail-card>header em{padding:2px 7px;border-radius:10px;background:#f1a922;color:#fff;font-size:11px;font-style:normal;font-weight:500}
+.self-class-detail .self-class-detail-card>header em[data-level="明星"]{background:#480578}
+.self-class-detail .self-class-detail-card>header em span{margin-right:3px}
+.self-class-status-stamp{position:absolute;right:24px;top:0;display:grid;place-items:center;width:106px;height:54px;overflow:hidden;color:#d2983a;pointer-events:none}
+.self-class-status-stamp[data-status="已完成"]{color:#70a949}
+.self-class-status-stamp::before{position:absolute;top:-42px;width:94px;height:86px;border:4px double currentColor;border-radius:50%;opacity:.55;transform:rotate(22deg);content:""}
+.self-class-status-stamp>span{position:relative;top:-7px;width:95px;padding:2px 0;border:3px double currentColor;background:#fff9;color:inherit;font-size:15px;text-align:center;transform:rotate(22deg)}
+.self-class-detail .self-class-detail-card-body{padding:18px}
+.self-class-detail .self-class-detail-course-meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.self-class-detail .self-class-detail-course-meta small{display:block;margin-bottom:5px;color:#777;font-size:12px}
+.self-class-detail .self-class-detail-course-meta strong{color:#202020;font-size:13px;font-weight:600}
+.self-class-detail .self-class-detail-card h3{margin:0 0 14px;color:#202020;font-size:13px}
+.self-class-detail .self-class-detail-table-scroll{overflow-x:auto}
+.self-class-detail-table-scroll table{width:100%;min-width:800px;border-collapse:collapse;table-layout:fixed}
+.self-class-detail-table-scroll :is(th,td){height:38px;padding:7px 8px;border:1px solid #e4eaf2;text-align:center;color:#343434;font-size:11px;font-weight:400;white-space:nowrap}
+.self-class-detail-table-scroll th{background:#fff;color:#151515;font-weight:600}
+.self-class-detail-table-scroll tbody tr:nth-child(even){background:#fafafa}
+.self-class-detail .self-class-detail-facts{display:grid;gap:0;padding:12px 18px 10px}
+.self-class-detail .self-class-detail-fact-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.self-class-detail .self-class-completion-table{margin:5px 0 16px}
+.self-class-completion-table td{height:43px}
+.self-class-completion-table :is(th,td):nth-child(1){width:12%}
+.self-class-completion-table :is(th,td):nth-child(2){width:16%}
+.self-class-completion-table :is(th,td):nth-child(3){width:26%}
+.self-class-detail .self-class-detail-fact{display:flex;align-items:flex-start;min-width:0;gap:9px;min-height:30px;padding:4px 0;color:#777;font-size:12px;line-height:1.65}
+.self-class-detail .self-class-detail-fact>span{flex:none}
+.self-class-detail .self-class-detail-fact>b{font-weight:400}
+.self-class-detail .self-class-detail-fact>strong{min-width:0;color:#242424;font-weight:600;white-space:pre-wrap;overflow-wrap:anywhere}
+.self-class-detail .self-class-detail-fact>span{width:66px}
+.self-class-detail .self-class-detail-facts .requirement-history{grid-template-columns:91px minmax(0,1fr);gap:9px;padding:4px 0}
+.self-class-detail .self-class-detail-requirements .self-class-detail-fact>span{width:152px;max-width:45%}
+.self-class-detail .self-class-detail-requirements .requirement-history{grid-template-columns:min(176px,47%) minmax(0,1fr)}
+.self-class-detail .self-class-detail-facts .requirement-history-title{font-size:12px;color:#777;font-weight:400}
+.self-class-detail .self-class-detail-facts .requirement-history-title:after{content:"：";float:right}
+.self-class-detail .self-class-detail-facts .requirement-history-entry{font-size:12px;font-weight:600}
+@media(max-width:1000px){.self-class-detail .self-class-detail-course-meta{grid-template-columns:repeat(2,minmax(0,1fr))}.self-class-detail .self-class-detail-fact-row{grid-template-columns:1fr}}
+.sales-workspace .order-drawer.self-class-detail .order-drawer-body{display:grid;grid-template-columns:252px minmax(0,1fr);gap:18px}
+.sales-workspace .order-drawer.self-class-detail .order-drawer-side{width:auto;min-width:0}
+.sales-workspace .order-drawer.self-class-detail .student-card{max-height:none;box-shadow:0 2px 10px #233b5a12}
+.sales-workspace .order-drawer.self-class-detail .student-card-header{padding-inline:18px}
+.sales-workspace .order-drawer.self-class-detail .student-card-header strong{font-size:15px;font-weight:600}
+@media(max-width:1000px){.sales-workspace .order-drawer.self-class-detail .order-drawer-body{grid-template-columns:210px minmax(0,1fr);gap:12px}}
+@media(max-width:700px){.sales-workspace .order-drawer.self-class-detail .order-drawer-body{grid-template-columns:minmax(0,1fr)}}

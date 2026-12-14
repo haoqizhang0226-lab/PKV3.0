@@ -36,7 +36,7 @@
 <footer class="bottom"><p class="alert" id="status" role="status"></p><div class="actions" id="actions"></div></footer>
 </div>
 <script>
-const modes={frequency:'按频次排课',count:'按课节数排课',remaining:'排完剩余课程'};
+const modes={frequency:'按频次排课',count:'按课节数排课',remaining:'排完剩余课时'};
 const scopeNames={all:'全部空闲时段可排',specified:'指定范围内空闲时段可排'};
 const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
 const ruleGroups={range:'指定范围',fixed:'固定时段',preferred:'优先时段',blocked:'不可排时段'};
@@ -54,7 +54,7 @@ const opts=(values,selected)=>Object.entries(values).map(([key,name])=>`<option 
 const limits=Object.fromEntries([['','无特殊要求'],...Array.from({length:10},(_,i)=>[String(i+1),` ${i+1} 节`])]);
 const dateText=value=>value?value.replaceAll('-','.'):'待填写';
 const phaseDates=s=>s.mode==='remaining'&&!s.end?`${dateText(s.start)} 起`:`${dateText(s.start)} 至 ${dateText(s.end)}`;
-const target=s=>s.mode==='remaining'?'排完剩余课程':s.mode==='count'?`${s.count||'—'} 节`:`${s.period==='week'?'每周':'每两周'} ${s.min===s.max?s.min:s.min+'–'+s.max} 节`;
+const target=s=>s.mode==='remaining'?'排完剩余课时':s.mode==='count'?`${s.count||'—'} 节`:`${s.period==='week'?'每周':'每两周'} ${s.min===s.max?s.min:s.min+'–'+s.max} 节`;
 const field=(label,content,wide=false)=>`<div class="field ${wide?'wide':''}"><span class="field-label">${label}</span>${content}</div>`;
 const value=text=>`<strong>${esc(text)}</strong>`;
 const input=(key,label,type,val,min='')=>`<input data-field="${key}" aria-label="${label}" type="${type}" value="${esc(val)}" ${min!==''?`min="${min}" max="99"`:''}>`;
@@ -146,7 +146,7 @@ function errors(item){
       fixedCount+=Number(s.count);
       if(fixedCount>item.total)return fail('各阶段指定课节数合计超过课程总节数');
     }
-    if(s.mode==='remaining'&&index!==item.phases.length-1)return fail('排完剩余课程须放在最后一条策略');
+    if(s.mode==='remaining'&&index!==item.phases.length-1)return fail('排完剩余课时须放在最后一条策略');
     const range=s.rules.filter(r=>r.type==='range');
     if(s.scope==='specified'&&!range.length)return fail('请至少添加一个可排范围');
     for(const r of s.rules){

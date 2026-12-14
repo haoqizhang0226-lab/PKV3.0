@@ -10,6 +10,7 @@
   window.studentSlotLocks = {
     forLesson(student, lesson) { return read()[`${student}:${lesson}`]; },
     active() { return Object.values(read()).filter(active); },
+    listFor(student) { return Object.values(read()).filter(lock=>lock.student===student); },
     sameTeacher(left, right) {
       const a = teacherIdentity(left), b = teacherIdentity(right);
       return Boolean(a && b && (a[2] && b[2] ? a[2] === b[2] : a[1].trim() === b[1].trim()));
@@ -17,13 +18,20 @@
     lock(student, lesson) {
       const locks = read();
       const id = `${student}:${lesson.id}`;
-      locks[id] = {id, student, teacher:lesson.teacher, date:lesson.date, time:lesson.time, expiresAt:Date.now() + 6 * 60 * 60 * 1000};
+      locks[id] = {id,student,course:lesson.course,campus:lesson.campus||lesson.roomCampus,teacher:lesson.teacher,date:lesson.date,time:lesson.time,expiresAt:Date.now() + 6 * 60 * 60 * 1000};
       localStorage.setItem(key, JSON.stringify(locks));
     },
-    consume(student, ids) {
+    consume(student, ids, partial = null) {
       const locks = read();
       if (ids.some(id => locks[id]?.student !== student || !active(locks[id]))) return false;
-      ids.forEach(id => { locks[id].used = true; });
+      if(partial){
+        const [start,end]=locks[partial.id]?.time.split('-')||[];
+        if(!ids.includes(partial.id)||!(start<partial.end&&partial.end<end))return false;
+      }
+      ids.forEach(id => {
+        if(id===partial?.id)locks[id].time=partial.end+'-'+locks[id].time.split('-')[1];
+        else { locks[id].used=true; locks[id].usedAt=Date.now(); }
+      });
       localStorage.setItem(key, JSON.stringify(locks));
       return true;
     }

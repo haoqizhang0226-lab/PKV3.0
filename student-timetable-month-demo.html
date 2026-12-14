@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>速览学生课表 Demo</title>
-  <link rel="stylesheet" href="teacher-availability-calendar.css?rev=6a4aa8dc59ce">
+  <link rel="stylesheet" href="teacher-availability-calendar.css">
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#eef3f8;color:#23334b;font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
@@ -20,6 +20,10 @@
     .preview-header,.preview-footer{display:flex;align-items:center;justify-content:space-between;padding:4px 18px}
     .preview-header{border-bottom:1px solid #e1e9f3}
     .preview-header h1{margin:0;font-size:16px;line-height:22px}
+    .preview-header-actions,.preview-zoom{display:flex;align-items:center;gap:8px}
+    .preview-header-actions{gap:14px}
+    .preview-zoom{color:#526784;font-size:12px;white-space:nowrap}
+    .preview-zoom input{width:clamp(58px,12vw,110px);margin:0;accent-color:#307ee8;cursor:ew-resize}
     .preview-x{width:26px;height:26px;padding:0;border:0;background:transparent;border-radius:4px;color:#62758e;font-size:20px;line-height:1}
     .preview-x:hover{background:#edf3fa}
     .preview-content{flex:1;min-height:0;display:flex;flex-direction:column;padding:4px 16px}
@@ -38,7 +42,8 @@
     .course-physics{--accent:#42a26a;--tint:#e7f6ea;--ink:#28633f}
     .course-business{--accent:#cc812c;--tint:#fff0d9;--ink:#87531c}
     .course-chemistry{--accent:#8962d7;--tint:#f0e9fc;--ink:#614391}
-    .preview-grid{display:flex;flex:1;flex-direction:column;min-height:0}
+    .preview-grid{display:flex;flex:1;flex-direction:column;min-height:0;min-width:0}
+    .preview-period-totals{display:flex;flex-wrap:wrap;gap:4px}
     .preview-grid.teacher-availability-calendar .availability-scroll{flex:1;max-height:none;min-height:0;overscroll-behavior:contain}
     .preview-grid .availability-table{height:calc(100% - 2px)}
     .preview-grid .availability-table :is(thead,.availability-date-row,.daily-total-row){height:1px}
@@ -59,7 +64,31 @@
     .preview-grid .availability-table .daily-total-row td{padding:0 5px;border-top:0}
     .preview-grid .availability-table .daily-total-row .outside-month{background:#f5f8fb}
     .daily-total{text-align:center;color:#596b82;font-size:11px;line-height:12px;font-variant-numeric:tabular-nums}
+    .preview-grid.is-compact .availability-table{min-width:0}
+    .preview-grid.is-compact .availability-table thead th{padding-inline:0}
+    .preview-grid.is-compact .availability-table :is(.availability-date-row,.daily-total-row) td{padding-inline:3px}
+    .preview-grid.is-compact .availability-date{font-size:11px;line-height:12px;white-space:nowrap}
+    .preview-grid.is-compact .availability-table .month-start{background:#e9f2fe}
+    .preview-grid.is-compact .availability-table .month-start time{color:#195a9c;font-weight:700}
+    .preview-grid.is-compact .availability-table .availability-time-row td{height:6px;padding-inline:1px}
+    .preview-grid.is-compact .availability-slot{width:6px;height:6px;margin:0 auto;padding:0;border-radius:1px;background:var(--accent)}
+    .preview-grid.is-compact .availability-slot time{display:none}
+    .preview-grid.is-compact .daily-total{line-height:10px}
+    .preview-grid.is-compact .weekly-column{width:60px}
+    .preview-grid.is-compact .week-total strong{font-size:14px}
+    .preview-grid.is-detail .availability-table{min-width:820px}
+    .preview-grid.is-detail .availability-table .availability-time-row td{padding:2px 3px}
+    .preview-lesson-detail{display:grid;gap:4px;padding:6px 8px;border-inline-start:3px solid var(--accent);border-radius:3px;background:var(--tint);color:#23334b;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+    .preview-lesson-detail .lesson-time{color:var(--ink);font-size:13px;font-weight:700;white-space:nowrap}
+    .preview-lesson-detail .lesson-course{color:var(--ink);font-weight:600}
+    .preview-lesson-detail .lesson-hours{font-variant-numeric:tabular-nums}
     .preview-footer{justify-content:flex-end;border-top:1px solid #e1e9f3}
+    @media(max-width:560px){
+      .preview-grid.is-compact .availability-table thead th,.preview-grid.is-compact .daily-total{font-size:9px}
+      .preview-grid.is-compact .availability-date{line-height:11px}
+      .preview-grid.is-compact .daily-total{line-height:9px}
+      .preview-grid.is-compact .weekly-column{width:38px}
+    }
     @media(max-width:600px){.preview-dialog{width:calc(100% - 16px);max-height:calc(100dvh - 16px)}.preview-layout{max-height:calc(100dvh - 16px)}.preview-content{padding-inline:10px}.preview-legend{gap:5px 11px}}
     .embedded-timetable body{background:#fff}
     .embedded-timetable main{display:none}
@@ -71,7 +100,18 @@
   <main><button type="button" class="preview-launch" id="openPreview">打开速览学生课表</button></main>
   <dialog class="preview-dialog" id="studentPreview" aria-labelledby="previewTitle">
     <div class="preview-layout">
-      <header class="preview-header"><h1 id="previewTitle">速览学生课表</h1><button type="button" class="preview-x" data-close aria-label="关闭预览">×</button></header>
+      <header class="preview-header">
+        <h1 id="previewTitle">速览学生课表</h1>
+        <div class="preview-header-actions">
+          <div class="preview-zoom">
+            <span aria-hidden="true">缩小</span>
+            <input type="range" id="calendarZoom" min="1" max="3" step="1" value="2" list="zoomLevels" aria-label="课表缩放" aria-valuetext="时段色块">
+            <datalist id="zoomLevels"><option value="1"></option><option value="2"></option><option value="3"></option></datalist>
+            <span aria-hidden="true">放大</span>
+          </div>
+          <button type="button" class="preview-x" data-close aria-label="关闭预览">×</button>
+        </div>
+      </header>
       <div class="preview-content">
         <div class="preview-meta">
           <div class="preview-month-summary">
@@ -80,24 +120,28 @@
               <h2 class="preview-month" id="previewMonth" aria-live="polite"></h2>
               <button type="button" id="nextMonth" aria-label="下个月">›</button>
             </div>
-            <span class="preview-month-total">本月共 <strong id="monthLessonCount"></strong> 节课</span>
+            <span class="preview-month-total" id="singleMonthTotal">本月共 <strong id="monthLessonCount"></strong> 节课</span>
+            <div class="preview-period-totals" id="periodTotals" role="group" aria-label="各月课节统计" hidden></div>
           </div>
           <ul class="preview-legend" id="courseLegend" aria-label="课程图例"></ul>
         </div>
-        <div class="preview-grid teacher-availability-calendar"><div class="availability-scroll" role="region" aria-label="整月课表" tabindex="0"><table class="availability-table" id="studentCalendar" aria-labelledby="previewMonth"></table></div></div>
+        <section class="preview-grid teacher-availability-calendar" id="previewCalendarGrid">
+          <div class="availability-scroll" role="region" aria-label="学生课表" tabindex="0"><table class="availability-table" id="studentCalendar" aria-labelledby="previewMonth"></table></div>
+        </section>
       </div>
       <footer class="preview-footer"><button type="button" class="preview-close" data-close>关闭</button></footer>
     </div>
   </dialog>
-  <script src="teacher-availability-calendar.js?rev=8a1490603fec"></script>
+  <script src="teacher-availability-calendar.js"></script>
   <script>
     (() => {
       const {standardSlots}=window.teacherAvailabilityCalendar;
+      const student='授课反馈产品验收';
       const courses={
-        math:'ALEVEL-数学-CAIE-线上',
-        physics:'ALEVEL-物理-AQA-线下',
-        business:'ALEVEL-商务-OCR-线上',
-        chemistry:'ALEVEL-化学-CAIE-线上'
+        math:{name:'ALEVEL-数学-CAIE-线上',subject:'数学',classroom:'线上教室',level:'明星课程',teacher:'李春玲',totalHours:30},
+        physics:{name:'ALEVEL-物理-AQA-线下',subject:'物理',classroom:'鸿寿校区',level:'金牌课程',teacher:'常竞文',totalHours:28},
+        business:{name:'ALEVEL-商务-OCR-线上',subject:'商务',classroom:'线上教室',level:'普通课程',teacher:'林孝天',totalHours:24},
+        chemistry:{name:'ALEVEL-化学-CAIE-线上',subject:'化学',classroom:'线上教室',level:'金牌课程',teacher:'王紫',totalHours:24}
       };
       const december=[
         [1,1,'math'],[2,4,'physics'],[3,1,'business'],[5,0,'chemistry'],[5,2,'math'],
@@ -113,53 +157,79 @@
       };
       const weekdays=['周日','周一','周二','周三','周四','周五','周六'];
       const selectedMonth=new Date(Date.UTC(2026,11,1));
-      const calendar=document.getElementById('studentCalendar');
-      document.getElementById('courseLegend').innerHTML=Object.entries(courses).map(([id,name])=>
+      const byId=id=>document.getElementById(id);
+      const calendar=byId('studentCalendar');
+      const zoom=byId('calendarZoom');
+      const monthLabel=date=>date.getUTCFullYear()+' 年 '+(date.getUTCMonth()+1)+' 月';
+      const monthAfter=date=>new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1));
+      byId('courseLegend').innerHTML=Object.entries(courses).map(([id,{name}])=>
         '<li class="course-'+id+'"><span class="preview-swatch" aria-hidden="true"></span>'+name+'</li>').join('');
-      function renderMonth(){
-        const month=selectedMonth.toISOString().slice(0,7);
-        document.getElementById('previewMonth').textContent=selectedMonth.getUTCFullYear()+' 年 '+(selectedMonth.getUTCMonth()+1)+' 月';
-        const dateOf=day=>month+'-'+String(day).padStart(2,'0');
-        const lessons=lessonsByMonth[month]||[];
-        const lessonBySlot=new Map(lessons.map(([day,slot,course])=>[dateOf(day)+'|'+standardSlots[slot],course]));
+      function lessonMarkup(courseId,date,time,detailed){
+        const course=courses[courseId];
+        if(detailed){
+          const [start,end]=time.split('-').map(value=>{
+            const [hours,minutes]=value.split(':').map(Number);
+            return hours*60+minutes;
+          });
+          const duration=((end-start)/60).toFixed(2);
+          const className=student+'-英联邦学科-ALEVEL-'+course.subject+'-1V1';
+          return '<article class="preview-lesson-detail course-'+courseId+'" aria-label="'+course.name+' '+date+' '+time+'">'+
+            '<time class="lesson-time" datetime="'+date+'T'+time.split('-')[0]+'">'+time+'</time>'+
+            '<span>'+className+'</span><span>'+course.classroom+'</span>'+
+            '<span class="lesson-course">'+course.level+' · '+course.name+'</span>'+
+            '<span>授课老师 '+course.teacher+'</span><span>学生 '+student+'</span>'+
+            '<span class="lesson-hours">'+duration+' / '+course.totalHours.toFixed(2)+' 课时</span></article>';
+        }
+        const label=course.name+' '+date+' '+time;
+        return '<span class="availability-slot course-'+courseId+'" title="'+label+'" role="img" aria-label="'+label+'"><time>'+time+'</time></span>';
+      }
+      function renderCalendar(months,detailed){
+        const firstDay=months[0];
+        const end=monthAfter(months.at(-1));
+        const lessonBySlot=new Map();
+        const monthTotals=months.map(date=>{
+          const month=date.toISOString().slice(0,7);
+          const initialSize=lessonBySlot.size;
+          for(const [day,slot,course] of lessonsByMonth[month]||[]){
+            const lessonDate=month+'-'+String(day).padStart(2,'0');
+            lessonBySlot.set(lessonDate+'|'+standardSlots[slot],course);
+          }
+          return lessonBySlot.size-initialSize;
+        });
         const dailyCounts=new Map();
         for(const key of lessonBySlot.keys()){
           const date=key.split('|')[0];
           dailyCounts.set(date,(dailyCounts.get(date)||0)+1);
         }
-        document.getElementById('monthLessonCount').textContent=lessonBySlot.size;
-        const firstDay=new Date(month+'-01T00:00:00Z');
-        const nextMonth=new Date(firstDay);
-        nextMonth.setUTCMonth(nextMonth.getUTCMonth()+1);
-        const daysInMonth=(nextMonth-firstDay)/86400000;
+        const totalDays=(end-firstDay)/86400000;
         const firstWeekday=firstDay.getUTCDay();
-        const weekCount=Math.ceil((firstWeekday+daysInMonth)/7);
+        const weekCount=Math.ceil((firstWeekday+totalDays)/7);
         const weeks=Array.from({length:weekCount},(_,week)=>Array.from({length:7},(_,weekday)=>{
           const current=new Date(firstDay);
           current.setUTCDate(1-firstWeekday+week*7+weekday);
           const date=current.toISOString().slice(0,10);
-          return {date,inMonth:date.startsWith(month+'-')};
+          return {date,inRange:current>=firstDay&&current<end};
         }));
         calendar.innerHTML='<thead><tr>'+weekdays.map(day=>'<th scope="col">'+day+'</th>').join('')+'<th scope="col" class="weekly-column">周合计</th></tr></thead>'+
           weeks.map(week=>{
             const headers=week.map((day,index)=>{
-              const style=day.inMonth?(index===0||index===6?'weekend':''):'outside-month';
-              const label=day.date.endsWith('-01')?day.date.slice(5):day.date.slice(-2);
+              const monthStart=day.inRange&&day.date.endsWith('-01');
+              const style=!day.inRange?'outside-month':monthStart?'month-start':index===0||index===6?'weekend':'';
+              const label=monthStart?day.date.slice(5):day.date.slice(-2);
               return '<td class="'+style+'"><time datetime="'+day.date+'" title="'+day.date+'" class="availability-date">'+label+'</time></td>';
             }).join('');
             const weekCount=week.reduce((sum,day)=>sum+(dailyCounts.get(day?.date)||0),0);
             const totals=week.map(day=>{
-              if(!day.inMonth)return '<td class="outside-month"></td>';
+              if(!day.inRange)return '<td class="outside-month"></td>';
               const count=dailyCounts.get(day.date)||0;
               return '<td><div class="daily-total" title="'+day.date+' 共 '+count+' 节课">'+count+'节</div></td>';
             }).join('');
             const rows=standardSlots.map(time=>{
               const cells=week.map(day=>{
-                if(!day.inMonth)return '<td class="outside-month"></td>';
+                if(!day.inRange)return '<td class="outside-month"></td>';
                 const course=lessonBySlot.get(day.date+'|'+time);
                 if(!course)return '<td></td>';
-                const label=courses[course]+' '+day.date+' '+time;
-                return '<td><span class="availability-slot course-'+course+'" title="'+label+'" aria-label="'+label+'"><time>'+time+'</time></span></td>';
+                return '<td>'+lessonMarkup(course,day.date,time,detailed)+'</td>';
               }).join('');
               return '<tr class="availability-time-row" data-time="'+time+'" aria-label="'+time+'">'+cells+'</tr>';
             }).join('');
@@ -168,14 +238,34 @@
               rows+'<tr class="daily-total-row">'+totals+'</tr></tbody>';
           }).join('');
         calendar.parentElement.scrollTop=0;
+        return monthTotals;
+      }
+      function renderCalendars(){
+        const compact=zoom.value==='1';
+        const detailed=zoom.value==='3';
+        const months=compact?[selectedMonth,monthAfter(selectedMonth)]:[selectedMonth];
+        const grid=byId('previewCalendarGrid');
+        grid.classList.toggle('is-compact',compact);
+        grid.classList.toggle('is-detail',detailed);
+        const counts=renderCalendar(months,detailed);
+        zoom.setAttribute('aria-valuetext',['小色块','时段色块','课节详情'][Number(zoom.value)-1]);
+        byId('previewMonth').textContent=months.map(monthLabel).join(' – ');
+        byId('singleMonthTotal').hidden=compact;
+        byId('monthLessonCount').textContent=counts[0];
+        const totals=byId('periodTotals');
+        totals.hidden=!compact;
+        totals.innerHTML=compact?months.map((date,index)=>
+          '<span class="preview-month-total">'+(date.getUTCMonth()+1)+'月 <strong>'+counts[index]+'</strong> 节课</span>'
+        ).join(''):'';
       }
       function changeMonth(offset){
         selectedMonth.setUTCMonth(selectedMonth.getUTCMonth()+offset);
-        renderMonth();
+        renderCalendars();
       }
-      document.getElementById('previousMonth').addEventListener('click',()=>changeMonth(-1));
-      document.getElementById('nextMonth').addEventListener('click',()=>changeMonth(1));
-      renderMonth();
+      zoom.addEventListener('input',renderCalendars);
+      byId('previousMonth').addEventListener('click',()=>changeMonth(-1));
+      byId('nextMonth').addEventListener('click',()=>changeMonth(1));
+      renderCalendars();
       const dialog=document.getElementById('studentPreview');
       const launcher=document.getElementById('openPreview');
       const embedded=window.parent!==window&&new URLSearchParams(location.search).has('embedded');

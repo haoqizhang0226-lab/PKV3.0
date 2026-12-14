@@ -5,31 +5,37 @@ html.embedded-consult .sales-only { display: none !important; }
 #consultTypeFilter { width: 118px; }
 #consultNumberFilter { width: 190px; }
 #consultCustomerFilter { width: 220px; }
+#consultCourseFilter { width: 190px; }
+#consultProgressFilter,#consultApprovalFilter { width: 132px; }
 #consultInitiatorFilter,
 #consultHandlerFilter { width: 146px; }
 
+.smart-consult-queue-toolbar { display:flex; align-items:center; gap:12px; margin-top:14px; border-bottom:1px solid #dce5f1; }
+.smart-consult-queue-toolbar .smart-consult-tabs { flex:1; margin-top:0; border-bottom:0; flex-wrap:wrap; }
+.smart-consult-queue-toolbar #consultAssign { margin-left:auto; }
+.smart-consult-renewal-queue-dialog { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; background:#f7f8fb; }
+.smart-consult-renewal-queue-dialog iframe { display:block; width:100%; height:100%; border:0; }
 .smart-consult-tabs { display: flex; align-items: stretch; gap: 0; margin-top: 14px; border-bottom: 1px solid #dce5f1; }
 .smart-consult-tabs button { position: relative; min-width: 75px; height: 40px; padding: 0 17px; border: 0; background: transparent; color: #273851; font-size: 14px; cursor: pointer; }
 .smart-consult-tabs button:hover { color: #287bf2; }
 .smart-consult-tabs button.active { color: #287bf2; }
 .smart-consult-tabs button.active::after { position: absolute; right: 0; bottom: -1px; left: 0; height: 2px; background: #3183f7; content: ''; }
 
-.smart-consult-table { min-width: 2510px; }
+.smart-consult-table { min-width: 1980px; }
 .smart-consult-panel .smart-consult-table thead th { width: auto; }
 .smart-consult-table thead th.consult-select-column { width: 44px; }
 .smart-consult-table thead th.consult-number-column { width: 158px; }
-.smart-consult-table thead th.consult-customer-name-column { width: 132px; }
-.smart-consult-table thead th.consult-customer-number-column { width: 128px; }
+.smart-consult-table thead th.consult-customer-column { width: 205px; }
 .smart-consult-table thead th.consult-plan-column { width: 295px; }
 .smart-consult-table thead th.consult-type-column { width: 88px; }
-.smart-consult-table thead th.consult-package-column { width: 210px; }
-.smart-consult-table thead th.consult-approval-column { width: 106px; }
-.smart-consult-table thead th.consult-transfer-time-column { width: 150px; }
-.smart-consult-table :is(.consult-approval-column,.consult-transfer-time-column) { white-space: nowrap; }
-.consult-number-link { padding: 0; border: 0; background: none; color: #2d7edf; font: inherit; cursor: pointer; }
-.consult-number-link:hover { text-decoration: underline; }
-.consult-number-link:focus-visible { outline: 2px solid #337ff0; outline-offset: 3px; }
-.smart-consult-table td:is(.consult-type-column,.consult-number-column,.consult-customer-number-column) { white-space: nowrap; }
+.smart-consult-table thead th.consult-course-column { width: 250px; }
+.smart-consult-table thead th.consult-action-column { width: 120px; }
+.consult-action-column { white-space: nowrap; }
+.consult-action-column button { padding: 0; border: 0; background: none; color: #2d7edf; font: inherit; cursor: pointer; }
+.consult-action-column button + button { margin-inline-start: 12px; }
+.consult-action-column button:hover { text-decoration: underline; }
+.consult-action-column button:focus-visible { outline: 2px solid #337ff0; outline-offset: 3px; }
+.smart-consult-table td:is(.consult-type-column,.consult-number-column) { white-space: nowrap; }
 .smart-consult-table .consult-status-column { color: #111; }
 .smart-consult-plan-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .smart-consult-customer-field input[readonly] { background:#f4f6fa; color:#7b8798; cursor:not-allowed; }
@@ -69,7 +75,7 @@ html.embedded-consult .sales-only { display: none !important; }
 .smart-consult-toolbar { gap: 10px; align-items: center; }
 .smart-consult-toolbar #consultAssign { min-width: 76px; height: 35px; color: #287cf3; border-color: #a9caf7; }
 .smart-consult-toolbar #consultAssign:disabled { color: #a6b1c0; border-color: #dde5ef; background: #f5f7fa; cursor: not-allowed; }
-.smart-consult-table.assignment-mode { min-width: 2580px; }
+.smart-consult-table.assignment-mode { min-width: 2274px; }
 .smart-consult-table .consult-select-column { text-align: center; }
 .smart-consult-table .consult-select-column input[type=checkbox] { width: 14px; height: 14px; margin: 0; cursor: pointer; accent-color: #287cf3; }
 .smart-consult-table .consult-select-column input[type=checkbox]:disabled { cursor: not-allowed; }
@@ -82,3 +88,9 @@ html.embedded-consult .sales-only { display: none !important; }
 .smart-consult-foot-spacer { flex: 1; }
 .smart-consult-drawer-foot button.danger { border-color: #e7acac; background: #fff; color: #c04b4b; }
 .smart-consult-drawer-foot button.danger:hover { background: #fff4f4; }
+.smart-consult-transfer-reasons { margin: 0; padding: 0; border: 0; }
+.smart-consult-transfer-reasons legend { padding: 0; color: #52647e; }
+.smart-consult-transfer-reasons > div { display: grid; gap: 10px; margin-top: 12px; }
+.smart-consult-transfer-reasons > div > label { display: flex; align-items: center; gap: 8px; color: #263b59; cursor: pointer; }
+.smart-consult-transfer-reasons input { margin: 0; accent-color: #287cf3; }
+.smart-consult-transfer-reasons [role="alert"] { margin: 8px 0 0; color: #b42318; }

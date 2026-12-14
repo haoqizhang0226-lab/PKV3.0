@@ -18,6 +18,30 @@
 .requirement-history .requirement-history-entry p { margin:0; white-space:pre-wrap; }
 .requirement-history .requirement-history-entry p:not(:first-child) { margin-top:4px; }
 .requirement-history .requirement-history-files { color:#2d78cb; font-size:12px; }
+.self-class-requirement-images { display:flex; flex-wrap:wrap; gap:8px; }
+.self-class-requirement-image:not([hidden]) { display:block; max-width:min(280px, 100%); max-height:200px; margin-top:6px; border:1px solid #dce5f2; border-radius:4px; object-fit:contain; }
+#createConsultTimeSupplements:not([hidden]) { display:grid; gap:12px; }
+.requirement-supplement-editor { display:grid; justify-items:start; gap:6px; min-width:0; }
+.requirement-supplement-editor textarea { box-sizing:border-box; width:100%; min-height:68px; padding:8px 10px; border:1px solid #d6e0ed; border-radius:4px; background:#fff; color:#263b59; font:inherit; resize:vertical; }
+.requirement-supplement-editor .requirement-history-files { color:#2d78cb; font-size:12px; }
+:is(dialog.assignment-dialog,.smart-consult-associate-modal.assignment-dialog){box-sizing:border-box;width:min(360px,calc(100vw - 32px));padding:0;border:0;border-radius:3px;background:#fff;color:#3c424b;box-shadow:0 6px 22px #15234140;font-size:13px}
+dialog.assignment-dialog::backdrop{background:#0008}
+.assignment-dialog :is(header,footer){display:flex;align-items:center;gap:16px;padding:10px 18px}
+.assignment-dialog header{justify-content:space-between;border-bottom:1px solid #e5e8ed}
+.assignment-dialog header :is(h2,strong){margin:0;font-size:15px;font-weight:700}
+.assignment-dialog header button{padding:0;border:0;background:none;color:#8b929c;font-size:24px;line-height:1;cursor:pointer}
+.assignment-dialog footer{justify-content:flex-end;border-top:1px solid #e5e8ed}
+.assignment-dialog footer button{height:30px;min-width:54px;padding:0 12px;border:1px solid #d4dbe6;border-radius:3px;background:#fff;color:#3c424b;cursor:pointer}
+.assignment-dialog footer .primary{border-color:#3485ed;background:#3485ed;color:#fff}
+.assignment-dialog-body{display:grid;gap:15px;padding:16px 18px}
+.assignment-dialog-body p{margin:0}
+.assignment-dialog-field{display:flex;align-items:center;gap:8px;min-width:0}
+.assignment-dialog-field>span{flex:none}
+.assignment-dialog-field em{color:#e04655;font-style:normal}
+.assignment-dialog-field input{box-sizing:border-box;width:min(198px,65%);height:30px;padding:4px 10px;border:1px solid #d4dbe6;border-radius:3px;font:inherit}
+.assignment-dialog-field input::placeholder{color:#abb4c3}
+.ai-date-guidance{color:#365e60;font-size:13px}
+.ai-date-guidance ol{margin:0 0 10px;padding:8px 12px 8px 30px;border:1px solid #e0f4f0;border-radius:4px;background:#f1fbfa;line-height:1.65}
 .teacher-level-menu { position:relative; min-width:0; width:100%; }
 .teacher-level-menu > summary {
   display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:35px;
@@ -141,7 +165,6 @@ body.educator-workspace .educator-drawer-frame:not([hidden]) {
   min-height: 0;
 }
 
-dialog.hr-batch-dialog.hr-lesson-dialog,
 dialog.hr-order-form-dialog:is(.hr-change-frame-dialog, .hr-scheduling-active),
 dialog.hr-service-dialog:has(> .hr-renewal-schedule-frame) {
   inset: var(--scheduling-drawer-top) 0 0 var(--scheduling-drawer-left);
@@ -150,8 +173,14 @@ dialog.hr-service-dialog:has(> .hr-renewal-schedule-frame) {
   max-width: none;
   max-height: none;
 }
-:is(.hr-batch-dialog.hr-lesson-dialog, .hr-order-form-dialog.hr-change-frame-dialog, .hr-order-form-dialog.hr-scheduling-active, .hr-service-dialog:has(> .hr-renewal-schedule-frame))::backdrop {
+:is(.hr-order-form-dialog.hr-change-frame-dialog, .hr-order-form-dialog.hr-scheduling-active, .hr-service-dialog:has(> .hr-renewal-schedule-frame))::backdrop {
   background: transparent;
+}
+dialog.hr-order-form-dialog.hr-change-frame-dialog.hr-batch-change-frame {
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(1020px, calc(100vw - 40px));
+  height: 100dvh;
 }
 .hr-batch-dialog .hr-batch-list { overscroll-behavior: contain; }
 .hr-batch-dialog .hr-batch-table th { position: sticky; top: 0; z-index: 1; }

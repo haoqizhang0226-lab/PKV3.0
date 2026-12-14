@@ -76,7 +76,9 @@ body.teaching-page{margin:0;color:#25354a;background:#f8f9fb;font:12px/1.5 "Micr
 .teaching-approval-embedded .teaching-approval-day-list>div{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;padding:6px 9px;background:#f7f9fc}
 .teaching-approval-embedded .teaching-approval-day-list time{min-width:140px;color:#293f57}
 .teaching-approval-embedded .teaching-approval-time-chip{padding:2px 8px;border-radius:4px;background:#eaf7e8;color:#286235;font-variant-numeric:tabular-nums;white-space:nowrap}
-.teaching-approval-embedded .teaching-approval-schedule-wrap{display:none}
+.teaching-approval-embedded .teaching-approval-schedule-wrap table{min-width:440px}
+.teaching-approval-embedded .teaching-approval-calendar{overflow:auto}
+.teaching-approval-embedded .teaching-approval-calendar .availability-table{min-width:490px}
 .teaching-approval-embedded #teachingApprovalScheduleDays>div{display:grid;grid-template-columns:minmax(0,1fr)}
 .teaching-approval-scheduled-session{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:3px 8px;padding:6px 0}
 .teaching-approval-scheduled-session+.teaching-approval-scheduled-session{border-top:1px solid #e3ebf3}
@@ -155,3 +157,173 @@ body.teaching-page{margin:0;color:#25354a;background:#f8f9fb;font:12px/1.5 "Micr
 .ding-reject-sheet textarea::placeholder{color:#bfc3c9}.ding-reject-sheet textarea:focus{outline:none;border-color:#8ab9ff}
 .ding-reject-sheet output{position:absolute;bottom:12px;right:14px;color:#aeb5be;font:14px Arial,sans-serif}
 @media(max-width:360px){.teaching-approval-embedded .teaching-approval-dialog-body{padding-inline:9px}.teaching-approval-embedded :is(.teaching-approval-details,.teaching-approval-schedule){padding-inline:11px}.teaching-approval-embedded .teaching-approval-time-chip{padding-inline:5px}}
+/* ===== 早晚课配置：首页 / 添加删除弹窗 / 多选教师 / 日程标记 ===== */
+.teaching-evening-page{min-height:500px}
+/* 首页查询条件：两行栅格，严格按设计稿 */
+.teaching-evening-filters{margin:18px 0 14px}
+.teaching-evening-filters .teaching-filter-row{grid-template-columns:minmax(240px,1.05fr) minmax(250px,1.15fr) minmax(260px,1.45fr);gap:18px;align-items:center}
+.teaching-evening-filters .teaching-filter-row.second{grid-template-columns:minmax(240px,1.05fr) minmax(0,2.6fr);margin-top:17px}
+.teaching-evening-filters .period-filter{grid-column:auto}
+.ew-home-dates{gap:7px}
+.ew-home-date-field{position:relative;display:flex;align-items:center;flex:1;min-width:0}
+.ew-home-date-field input{width:100%;padding-right:24px}
+.ew-home-cal{position:absolute;right:8px;color:#9aa8ba;font-style:normal;font-size:13px;pointer-events:none}
+.teaching-evening-actions{display:flex;gap:10px;margin:4px 0 16px}
+.teaching-evening-actions button{height:32px;padding:0 18px}
+.teaching-evening-weekbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:#3b4c66;font-size:13px}
+.teaching-evening-weekbar[hidden]{display:none}
+.teaching-evening-weekbar button{width:26px;height:26px;border:1px solid #d7e0ec;border-radius:3px;background:#fff;color:#5c6f8b;cursor:pointer}
+.teaching-evening-weekbar strong{font-weight:600}
+.teaching-evening-count{margin-left:auto;color:#8794a6;font-size:12px}
+.ew-empty-state{height:180px;background:#fff}
+/* 日程结果：图例 + 教师名称/时间段/日期宽表（严格按设计稿） */
+.ew-grid-legend{display:flex;align-items:center;gap:16px;margin:0 0 8px;color:#5b6b80;font-size:11px}
+.ew-grid-legend>span{display:inline-flex;align-items:center;gap:5px}
+.ew-legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.ew-legend-dot.leave{background:#b8c1cf}
+.ew-legend-dot.booked{background:#f3464f}
+.ew-legend-dot.free{border:1px solid #9aa8ba;background:#fff}
+.ew-grid-wrap{overflow:auto;border:1px solid #dfe7f1;background:#fff}
+.ew-grid{width:max-content;min-width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;color:#2b3b55}
+.ew-grid :is(th,td){border:1px solid #e3eaf3;padding:0 6px;text-align:center;height:34px}
+.ew-grid thead th{height:46px;background:#fafcff;font-weight:600;white-space:nowrap}
+.ew-grid thead th.ew-grid-date{min-width:92px;line-height:1.35}
+.ew-grid thead th.ew-grid-date small{display:block;font-weight:400;font-size:11px;color:#6b7b92}
+.ew-grid th.ew-grid-teacher-head{min-width:112px}
+.ew-grid th.ew-grid-slot-head{min-width:126px;position:relative}
+.ew-grid-slash{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom right,transparent calc(50% - .6px),#dbe4f0 50%,transparent calc(50% + .6px))}
+.ew-grid-slot-head .ew-slash-left{position:absolute;left:9px;bottom:5px;font-weight:600;color:#46566e}
+.ew-grid-slot-head .ew-slash-right{position:absolute;right:9px;top:5px;font-weight:600;color:#46566e}
+.ew-grid td.ew-grid-teacher{min-width:112px;line-height:1.6;vertical-align:middle}
+.ew-grid-teacher b{display:block;font-weight:500;white-space:nowrap}
+.ew-grid-hours{display:block;font-size:11px;white-space:nowrap}
+.ew-hours-done{color:#4caf50}
+.ew-hours-total{color:#3989ff}
+.ew-hours-sep{color:#9aa8ba}
+.ew-grid td.ew-grid-slot{min-width:126px;white-space:nowrap}
+.ew-grid td.ew-grid-cell{min-width:92px}
+.ew-lesson-text{display:block;color:#4a5a70;font-size:11px}
+/* 早晚课规则标记：黑色文字，无彩色底 */
+.ew-grid-cell .ew-mark{display:inline-block;margin-top:2px;padding:0;border:0;background:none;color:#2b3648;font-size:11px;font-weight:400;line-height:1.4}
+/* 通用遮罩与按钮 */
+.ew-backdrop{position:fixed;z-index:40;inset:0;background:#0d1d3d66}
+.ew-backdrop[hidden],.ew-rule-dialog[hidden],.ew-picker-dialog[hidden],.ew-date-range[hidden],.ew-date-single[hidden],.ew-field[hidden]{display:none!important}
+.ew-btn{height:30px;padding:0 16px;border:1px solid #d7e0ec;border-radius:3px;background:#fff;color:#64758e;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.ew-btn-outline:hover{border-color:#3a8bf1;color:#2f7fe6}
+.ew-btn-primary{border-color:#3a8bf1;background:#3a8bf1;color:#fff}
+.ew-btn-primary:hover{background:#2579df;color:#fff}
+/* 添加 / 删除早晚课弹窗 */
+.ew-rule-dialog{position:fixed;z-index:41;top:50%;left:50%;display:flex;flex-direction:column;width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 60px);border:1px solid #e0e7f0;border-radius:4px;background:#fff;box-shadow:0 16px 44px #12213440;transform:translate(-50%,-50%)}
+.ew-rule-dialog header{display:flex;align-items:center;justify-content:space-between;flex:none;height:54px;padding:0 24px;border-bottom:1px solid #edf0f5}
+.ew-rule-dialog header h2{margin:0;font-size:16px;font-weight:700;color:#2b3648}
+.ew-rule-dialog header button{border:0;background:none;color:#929eae;font-size:24px;cursor:pointer}
+.ew-rule-body{flex:1;min-height:0;overflow:auto;padding:22px 26px 26px}
+.ew-field{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:start;gap:12px;margin-bottom:18px}
+.ew-field>label{padding-top:8px;color:#465269;font-size:13px;white-space:nowrap}
+.ew-field>label em{margin-right:3px;color:#f0565f;font-style:normal}
+.ew-field-control{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.ew-field-control>input[type="text"],.ew-field-control>select{height:34px;padding:0 10px;border:1px solid #d6deea;border-radius:3px;background:#fff;color:#3b4d68;font:12px "Microsoft YaHei",Arial,sans-serif;outline:none}
+.ew-field-control>input[type="text"]{flex:1;min-width:180px}
+.ew-field-control>select{width:220px}
+.ew-date-range,.ew-date-single{display:flex;align-items:center;gap:8px;flex:1;min-width:260px;height:34px;padding:0 10px;border:1px solid #d6deea;border-radius:3px;background:#fff}
+.ew-cal{color:#9aa8ba;font-size:14px}
+.ew-date-text{flex:1;min-width:0;height:30px;border:0;outline:0;background:transparent;color:#3b4d68;font:12px "Microsoft YaHei",Arial,sans-serif}
+.ew-date-text::placeholder{color:#b9c4d2}
+.ew-date-sep{color:#3b4d68;font-weight:600}
+.ew-batch{display:flex;align-items:center;gap:6px;color:#2f7fe6;font-size:12px;white-space:nowrap;cursor:pointer}
+.ew-batch input{accent-color:#3a8bf1}
+.ew-rule-field{margin-top:22px;padding-top:18px;border-top:1px solid #eef1f5}
+.ew-rule-field>label{font-weight:700;color:#2b3648}
+.ew-rule-hint{color:#93a1b1;font-size:11px}
+.ew-rule-dialog footer{display:flex;justify-content:flex-end;gap:10px;flex:none;padding:14px 24px;border-top:1px solid #edf0f5}
+/* 选择教师抽屉：从右侧滑出，铺满高度 */
+.ew-picker-backdrop{z-index:50;inset:49px 0 0}
+.ew-picker-dialog{position:fixed;z-index:51;top:49px;right:0;left:auto;display:flex;flex-direction:column;width:min(1180px,100vw);height:calc(100dvh - 49px);border:0;border-left:1px solid #dbe4f0;border-radius:0;background:#fff;box-shadow:-12px 0 38px #12213433;animation:ewDrawerIn .22s ease-out}
+@keyframes ewDrawerIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.ew-picker-dialog>header{display:flex;align-items:center;gap:9px;flex:none;height:46px;padding:0 18px;border-bottom:1px solid #edf0f5}
+.ew-picker-mark{display:grid;place-items:center;width:18px;height:18px;border-radius:3px;background:#3a8bf1;color:#fff;font-size:12px}
+.ew-picker-dialog>header h2{margin:0;font-size:14px;font-weight:600;color:#2b3648}
+.ew-picker-dialog>header button{margin-left:auto;border:0;background:none;color:#929eae;font-size:22px;cursor:pointer}
+.ew-picker-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 18px}
+.ew-picker-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;margin-bottom:12px}
+.ew-picker-filters>label{display:flex;align-items:center;gap:6px;min-width:0;color:#465269;font-size:12px;white-space:nowrap}
+.ew-picker-filters input,.ew-picker-filters select{flex:1;min-width:0;height:30px;padding:0 8px;border:1px solid #d6deea;border-radius:3px;background:#fff;color:#3b4d68;font:12px "Microsoft YaHei",Arial,sans-serif}
+.ew-picker-filters input::placeholder{color:#b9c4d2}
+.ew-picker-filter-actions{display:flex;justify-content:flex-end;gap:8px;align-self:end}
+.ew-picker-table-wrap{flex:1;min-height:0;overflow:auto;border:1px solid #e6ecf4;border-radius:3px}
+.ew-picker-table{width:100%;min-width:1420px;border-collapse:collapse;text-align:center;font-size:11px;color:#40506a}
+.ew-picker-table th{position:sticky;top:0;z-index:1;padding:9px 8px;background:#f3f7fd;border-bottom:1px solid #e6ecf4;color:#42536a;font-weight:600;white-space:nowrap}
+.ew-picker-table td{padding:9px 8px;border-bottom:1px solid #eef2f7;white-space:nowrap}
+.ew-picker-table tbody tr:nth-child(odd){background:#fcfdff}
+.ew-picker-table tbody tr:hover{background:#f2f8ff}
+.ew-picker-table td.ew-dept{max-width:200px;white-space:normal;text-align:left;line-height:1.4;color:#5b6b7f}
+.ew-picker-table .ew-check,.ew-picker-table .ew-setting{width:38px}
+.ew-picker-table input[type="checkbox"]{accent-color:#3a8bf1}
+.ew-style-tag{display:inline-block;padding:2px 7px;border-radius:3px;background:#fff1cf;color:#a9781d;font-size:10px}
+.ew-empty{padding:24px!important;color:#93a1b1}
+.ew-pagination{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:10px;color:#6a7890;font-size:11px}
+.ew-pagination button{min-width:24px;height:24px;border:1px solid #e2e8f1;border-radius:3px;background:#fff;color:#6a7890;cursor:pointer}
+.ew-pagination button.active{border-color:#3a8bf1;background:#3a8bf1;color:#fff}
+.ew-pagination button:disabled{opacity:.45}
+.ew-pagination span{margin-left:6px}
+.ew-pagination input{width:34px;height:24px;border:1px solid #dce4ee;border-radius:3px;text-align:center;font:11px Arial}
+.ew-picker-dialog>footer{display:flex;align-items:center;justify-content:space-between;flex:none;padding:10px 18px;border-top:1px solid #edf0f5;color:#64748b;font-size:12px}
+.ew-picker-dialog>footer>div{display:flex;gap:8px}
+@media(max-width:1000px){.ew-picker-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.teaching-evening-filters .teaching-filter-row,.teaching-evening-filters .teaching-filter-row.second{grid-template-columns:1fr;gap:12px}.teaching-evening-actions button{flex:1}.ew-field{grid-template-columns:1fr;gap:6px}.ew-field>label{padding-top:0}.ew-picker-dialog{width:100vw}}
+
+body:not(.teaching-approval-embedded) .teaching-approval-backdrop { z-index: 100002; inset: 0; background: #0004; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog {
+  z-index: 100003; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px));
+  min-height: 0; height: 720px; max-height: calc(100dvh - 40px); border-radius: 6px;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-dialog > header { height: 49px; padding-inline: 20px; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog-body { min-height: 0; overscroll-behavior: contain; padding: 20px; }
+body:not(.teaching-approval-embedded) .teaching-approval-details { padding: 0; border: 0; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog :is(.teaching-approval-details,.teaching-approval-schedule) + section { margin-top: 20px; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog h3 {
+  display: flex; align-items: center; gap: 6px; color: #364151; font-size: 15px; font-weight: 500;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-dialog h3::before { content: ""; width: 4px; height: 14px; background: #3188ed; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts, .teaching-approval-travel ul {
+  display: grid; gap: 16px 24px; padding: 18px 19px; margin: 0;
+  border: 1px solid #d4e5ff; border-radius: 5px; background: #f6f9fc;
+}
+body:not(.teaching-approval-embedded) #teachingApprovalFacts > div { display: flex; align-items: baseline; gap: 4px; padding: 0; background: transparent; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts dt { flex: none; color: #666; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts dt::after { content: "："; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts dd { margin: 0; color: #292929; font-weight: 500; }
+.teaching-approval-travel ul { list-style: none; gap: 10px; }
+.teaching-approval-travel time { margin-right: 10px; color: #666; }
+#teachingApprovalContext time { margin-right: 0; }
+body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap { border-color: #eaeaea; }
+body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap table { min-width: 400px; }
+body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap :is(th,td) {
+  width: auto; height: 48px; border-right: 0; border-bottom-color: #eaeaea; color: #333;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap th, body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap tbody tr:nth-child(even) { background: #f7f7f7; }
+.teaching-approval-dialog .is-conflict td, .teaching-approval-embedded .teaching-approval-scheduled-session.is-conflict span:not(.teaching-approval-time-chip) { color: #e4484e; }
+.teaching-approval-embedded .teaching-approval-scheduled-session .teaching-approval-time-chip {
+  display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none;
+  color: #414a57; font-size: 11.5px; font-variant-numeric: normal;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-outcome:not([hidden]) {
+  display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 9px 14px;
+  margin: 12px 0 8px; padding: 0; border: 0; background: none; color: #666;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-outcome > div { display: flex; gap: 4px; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome > div:nth-child(4) { grid-column: 1/-1; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome > div > span:last-child { color: #252525; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome > div > .teaching-approval-pass:last-child { color: #43a810; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome > div > .teaching-approval-reject:last-child { color: #ef4048; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog > footer button { min-width: 80px; }
+body:not(.teaching-approval-embedded) #teachingApprovalPass { color: #fff; background: #4bc415; border-color: transparent; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog:not(.is-rejecting) #teachingApprovalReject { color: #f34e55; background: #fce0e1; border-color: transparent; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog.is-rejecting #teachingApprovalReject { color: #fff; background: #3483e9; border-color: transparent; }
+@media (max-width: 600px) {
+  body:not(.teaching-approval-embedded) .teaching-approval-outcome:not([hidden]) { grid-template-columns: 1fr; }
+}
+
+.teaching-submenu button[data-teaching-page="approval"] { display:flex; align-items:center; gap:6px; padding-right:7px; }
+.teaching-pending-badge { min-width:16px; padding:1px 4px; border-radius:10px; background:#e7324a; color:#fff; text-align:center; font-size:10px; line-height:14px; }
+.teaching-pending-badge[hidden] { display:none; }
