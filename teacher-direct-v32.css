@@ -11,7 +11,7 @@
 .wizard[data-step="3"] .teacher-direct-course-actions .teacher-requirement-toggle{margin:0}
 .wizard[data-step="3"] .teacher-direct-course-actions button[data-teacher-designate]{border-color:#cfc7ff;color:#6557b2}
 .wizard[data-step="3"] .teacher-direct-course-actions button[data-teacher-designate]:hover{background:#f5f1ff}
-.flow-requirements-dialog:has(.teacher-direct-strategy-review){width:min(1000px,100%);max-height:calc(100dvh - 44px)}
+:not(.combined-consult-review)>.flow-requirements-dialog:has(.teacher-direct-strategy-review){width:min(1000px,100%);max-height:calc(100dvh - 44px)}
 .flow-requirements-content:has(.teacher-direct-strategy-review){padding:18px 20px 0;background:#f5faff}
 #modalBackdrop.flow-drawer-backdrop .wizard.teacher-direct-strategy-review[data-step="2"]{display:block;width:100%;height:auto;max-height:none;overflow:visible;border:0;border-radius:0;background:transparent;box-shadow:none;animation:none}
 .teacher-direct-strategy-review .strategy-global-card{margin-bottom:25px!important}
@@ -32,7 +32,6 @@
 .flow-requirements-content #teacherDirectName{flex:1;min-width:0;height:35px;padding:0 10px;border:1px solid #cbdced;border-radius:5px;color:#233d60}
 @media(max-width:880px){.wizard[data-step="3"] .teacher-direct-toolbar{align-items:flex-start;flex-direction:column}.wizard[data-step="3"] .teacher-direct-course-actions{width:100%;justify-content:flex-end}.wizard[data-step="3"] .content-card-header{flex-wrap:wrap}}
 .wizard-header-actions { display: contents; }
-.educator-teacher-flow:is([data-step="2"],[data-step="3"]) .wizard-header .strategy-timezone-pill { order: 0; margin: 0; }
 :is(.wizard[data-step="3"],.educator-teacher-flow[data-step="2"]) .wizard-header-actions { order: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-left: auto; }
 :is(.wizard[data-step="3"],.educator-teacher-flow[data-step="2"]) .wizard-header-actions :is(#viewTeacherStrategy,#viewFlowRequirements,#viewTeacherRequirements) {
   order: 0; min-height: 32px; margin: 0; padding: 0 12px; border: 1px solid #c8d9f5; border-radius: 5px; background: #f5f9ff; color: #2d65b5; font-size: 12px; font-weight: 700; white-space: nowrap;
@@ -47,8 +46,8 @@
 .educator-method-switch button { min-height: 30px; padding: 4px 11px; border: 0; border-radius: 5px; background: transparent; color: #51486f; white-space: nowrap; }
 .educator-method-switch button[aria-pressed="true"] { background: #fff; color: #5039ac; box-shadow: 0 1px 4px #43348023; font-weight: 700; }
 .educator-method-switch button:focus-visible { outline: 2px solid #7458e9; outline-offset: -2px; }
-.educator-strategy-modal .teacher-direct-strategy-footer:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-.educator-strategy-modal .teacher-direct-strategy-footer .btn-primary { background: linear-gradient(110deg, #7458e9, #5140d2); border-color: #644bdc; color: #fff; }
+.educator-strategy-modal .teacher-direct-strategy-footer:has(#flowRequirementsActions:not([hidden])) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.educator-strategy-modal:not(.combined-consult-review) .teacher-direct-strategy-footer .btn-primary { background: linear-gradient(110deg, #7458e9, #5140d2); border-color: #644bdc; color: #fff; }
 .educator-requirement-editor { display: grid; gap: 14px; }
 .educator-requirement-editor label { display: grid; gap: 6px; width: 100%; font-weight: 600; }
 .educator-requirement-editor :is(input, select, textarea) { min-width: 0; width: 100%; padding: 8px 10px; border: 1px solid #d8dbee; border-radius: 6px; background: #fff; color: #283858; font: inherit; }
@@ -108,6 +107,8 @@
 .educator-analysis-course:first-child { padding-top:0; }
 .educator-analysis-course .strategy-teacher-assignment { margin-top:10px; }
 .educator-analysis-dates { display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:10px; margin-top:12px; }
+.renewal-intake-fields { display:grid; gap:14px; }
+.renewal-intake-fields .educator-analysis-dates { margin-top:0; }
 .educator-analysis-dates label { display:grid; gap:5px; min-width:0; color:#516077; font-size:12px; }
 .educator-analysis-dates label[hidden] { display:none; }
 .educator-analysis-dates :is(input,select) { width:100%; min-height:32px; border:1px solid #d7e0ec; border-radius:4px; padding:3px 6px; background:#fff; color:#233b57; }
@@ -129,4 +130,76 @@
   .educator-analysis-layout { display: block; height: auto; overflow: visible; }
   .educator-analysis-layout .ai-precheck-left, .educator-analysis-layout .ai-precheck-right-scroll { overflow: visible; }
   .educator-analysis-layout .ai-precheck-right { border-left: 0; border-top: 1px solid #e3eaf3; }
+}
+.educator-analysis-title{flex-wrap:wrap}
+.educator-analysis-status .educator-analysis-title{flex:1}
+.educator-analysis-status [data-view-analysis-strategy]{margin-inline-start:auto}
+.analysis-followup-label{margin-inline-start:auto}
+.flow-requirements-overlay.standalone-requirement-review{position:fixed;z-index:9500}
+.educator-analysis-badge.analysis-followup-label{border-color:#f5d7ae;color:#a95008;background:#fff6e9}
+
+/* Strategy review and editing use the same course cards and controls. */
+#flowRequirementsOverlay .flow-requirements-content:has(.teacher-direct-strategy-review) { padding: 6px 20px 24px; background: #fff; }
+#flowRequirementsOverlay.is-editing-schedule-strategy .flow-requirements-content { padding-top: 20px; }
+#flowRequirementsOverlay .flow-requirements-content .teacher-direct-strategy-review.wizard[data-step="2"] {
+  display: block; width: 100%; max-width: none; height: auto; max-height: none; overflow: visible;
+  border: 0; background: #fff; box-shadow: none; animation: none;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .content-card {
+  margin: 0 0 20px; border: 0; border-radius: 10px; background: #fff; box-shadow: 0 1px 14px #19385b0d;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .strategy-global-card { box-shadow: none; }
+#flowRequirementsOverlay .teacher-direct-strategy-review .content-card-header {
+  display: flex; align-items: center; min-height: 56px; padding: 14px 15px; border: 0; background: #fff; color: #303030; font-size: 17px;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .content-card-inner { padding: 0 15px 15px; }
+#flowRequirementsOverlay .teacher-direct-strategy-review .strategy-global-card :is(.content-card-header,.content-card-inner) { padding-inline: 0; }
+#flowRequirementsOverlay .teacher-direct-strategy-review .analysis-card {
+  border: 0; border-radius: 6px; padding: 20px; min-height: 68px; background: linear-gradient(100deg,#eff9fc,#fdfdf6 55%,#effcfc);
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .analysis-card p { color: #606060; font-size: 14px; }
+#flowRequirementsOverlay .teacher-direct-strategy-review .structure { margin: 20px 0 0; border: 1px solid #e3ebfc; border-radius: 6px; }
+#flowRequirementsOverlay .teacher-direct-strategy-review .structure > summary {
+  min-height: 46px; padding-inline: 18px; background: linear-gradient(100deg,#f0fafb,#f6f5fc); color: #303030; font-size: 15px;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .global-policy-card {
+  padding: 14px 5px; margin: 0; border-radius: 0;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .global-policy-card + .global-policy-card { border-top: 1px solid #ededed; }
+#flowRequirementsOverlay .teacher-direct-strategy-review .global-policy-heading:not(:has(button)),
+#flowRequirementsOverlay .teacher-direct-strategy-review .structured-segment-head:not(:has(button)) { display: none; }
+#flowRequirementsOverlay .teacher-direct-strategy-review :is(.global-policy-heading,.structured-segment-head) strong {
+  padding: 0; background: none; color: #505050; font-size: 13px;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .requirement-strategy-pair {
+  margin: 5px 3px 14px; padding: 1px 2px; border: 0; border-radius: 6px; box-shadow: 0 1px 10px #18325112;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .structured-segment { background: #fff; }
+#flowRequirementsOverlay .teacher-direct-strategy-review :is(.rule-grid label,.course-rule-control > span) { color: #444; font-size: 13px; font-weight: 400; }
+#flowRequirementsOverlay .teacher-direct-strategy-review .rule-grid :is(input,select) {
+  height: 30px; border: 1px solid #d6d6d6; color: #333; background: #fff; font-size: 13px;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review :is(.course-time-slot-row,.course-time-rule-view-row) {
+  min-height: 49px; padding: 8px 14px; border: 0; background: #f1f7fc;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review :is(.strategy-limit-edit-row,.unavailable-view-row) {
+  min-height: 49px; padding: 8px 14px; border: 0; background: #f3f3f3;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review .time-rule-control { border: 0; }
+#flowRequirementsOverlay .teacher-direct-strategy-review :is(.course-add-time-slot,.strategy-limit-add,.course-add-strategy,[data-add-global-stage]) {
+  padding-inline: 0; border: 0; background: transparent; color: #2378e9;
+}
+#flowRequirementsOverlay .teacher-direct-strategy-review :is([data-remove-time-slot],[data-remove-unavailable-time]) {
+  width: 18px; height: 18px; flex: 0 0 18px; margin-left: auto; padding: 0; border: 0; border-radius: 50%; background: #3285ea; color: #fff; font-size: 14px; line-height: 1;
+}
+@media (min-width: 900px) {
+  #flowRequirementsOverlay .teacher-direct-strategy-review .global-policy-card .rule-grid { grid-template-columns: minmax(0,2fr) repeat(2,minmax(0,1fr)); }
+  #flowRequirementsOverlay .teacher-direct-strategy-review .global-policy-card .date-range-field { grid-column: 1; }
+  #flowRequirementsOverlay .teacher-direct-strategy-review .strategy-stage-fields { grid-template-columns: minmax(0,3fr) minmax(0,2fr); }
+  #flowRequirementsOverlay .teacher-direct-strategy-review .strategy-stage-fields .date-range-field { grid-column: 1; }
+  #flowRequirementsOverlay .teacher-direct-strategy-review .strategy-stage-fields :is(.frequency-rule-control,.time-rule-control) { grid-column: 1/-1; }
+}
+@media (max-width: 640px) {
+  #flowRequirementsOverlay .teacher-direct-strategy-review .strategy-stage-fields { grid-template-columns: 1fr; }
+  #flowRequirementsOverlay .flow-requirements-content:has(.teacher-direct-strategy-review) { padding-inline: 9px; }
 }

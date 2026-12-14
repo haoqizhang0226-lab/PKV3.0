@@ -51,3 +51,8 @@
 .educator-consult-view-table th { background:#f8fafc; font-weight:600; }
 .educator-consult-view-table tbody tr:nth-child(even) { background:#fbfcfe; }
 .educator-consult-view-empty { color:#8797aa; text-align:center; padding:30px 0!important; }
+
+.educator-consult-view-tabs { display:flex; gap:8px; padding:12px 22px; border-bottom:1px solid #e6ecf4; overflow-x:auto; }
+.educator-consult-view-tabs[hidden] { display:none; }
+.educator-consult-view-tabs button { flex:none; padding:0 12px; white-space:nowrap; }
+.educator-consult-view-tabs button[aria-selected='true'] { color:#176ce1; border-color:#4d92f2; background:#eef5ff; }

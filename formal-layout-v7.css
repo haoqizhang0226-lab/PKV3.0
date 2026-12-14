@@ -55,6 +55,11 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-schedule-page .formal-batch-actions { padding-bottom: 16px; }
 .formal-schedule-page .formal-actions button:disabled { border-color: #e4e7ed; background: #f4f5f7; color: #b8bdc7; }
 .formal-schedule-page .formal-actions .formal-active-action { font-weight: 600; }
+.formal-schedule-page .formal-renewal-actions .formal-actions { gap: 9px; padding-top: 5px; padding-bottom: 4px; }
+.formal-schedule-page .formal-renewal-actions .formal-batch-actions { padding-bottom: 12px; }
+.formal-schedule-page .formal-renewal-actions .formal-actions button { min-height: 29px; padding: 0 13px; font-size: 11px; font-weight: 400; }
+.formal-schedule-page .formal-renewal-actions #renewalFindLessons { margin-left: 18px; }
+.formal-schedule-page .formal-renewal-actions button span { margin-right: 3px; }
 
 .formal-schedule-page .formal-calendar-card { min-height: 210px; margin: 0 18px 20px; border: 1px solid #e1e6ef; background: #fff; box-shadow: 0 7px 16px #243c6110; }
 .formal-schedule-page .formal-calendar-scroll { max-height: 209px; min-height: 209px; overflow: auto; background: #fff; }
@@ -98,8 +103,7 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-calendar-legend .unavailable::before { border: 1px solid #ccd4df; background: repeating-linear-gradient(135deg,#fff,#fff 2px,#e1e8ef 2px,#e1e8ef 3px); }
 .formal-calendar-legend .student::before { background: #d4e9ff; }
 .formal-calendar-legend .shared::before { background: #7fa6e6; }
-.formal-calendar-legend .selected::before { border: 1px solid #47b844; background: #fff; }
-.formal-calendar-legend .new::before { border: 1px solid #2f9e26; background: #93e85f; }
+.formal-calendar-legend .selected::before { border: 1px solid #51ad36; background: #effbe7; }
 .formal-teacher-scroll { max-height: 330px; overflow: auto; border: 1px solid #d6dfea; }
 .formal-teacher-table { width: max-content; min-width: 100%; border-collapse: collapse; table-layout: fixed; }
 .formal-teacher-table th,.formal-teacher-table td { height: 35px; padding: 4px 7px; border: 1px solid #d6dfea; text-align: center; white-space: nowrap; font-size: 11px; }
@@ -112,16 +116,23 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-teacher-table th:last-child { min-width: 54px; }
 .formal-teacher-table .formal-merged { color: #203d60; font-weight: 500; }
 .formal-course-teacher-cell { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.formal-course-heading,.formal-teacher-order,.formal-teacher-order-actions { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.formal-course-heading { flex-direction: column; gap: 4px; }
+.formal-teacher-order-actions { gap: 3px; }
+.formal-teacher-order-actions button { width: 27px; height: 28px; padding: 0; border: 0; border-radius: 5px; background: #f2f6fb; color: #6c86a6; font: inherit; font-size: 14px; cursor: pointer; }
+.formal-teacher-order-actions button:hover:not(:disabled) { background: #e7f1ff; color: #2268cc; }
+.formal-teacher-order-actions button:disabled { opacity: .45; cursor: not-allowed; }
 .formal-add-teacher { padding: 2px 7px; border: 1px solid #3684f5; border-radius: 12px; background: #fff; color: #2878ed; font-size: 11px; line-height: 1.2; white-space: nowrap; cursor: pointer; }
 .formal-add-teacher:hover { background: #edf5ff; }
 .formal-teacher-slot.has-lesson { background: #d7eaff; color: #23507d; }
-.formal-teacher-slot.is-teacher { background: #67c23a; color: #173f0a; font-weight: 600; }
-.formal-teacher-slot.is-new { background: #93e85f; color: #12360a; font-weight: 600; box-shadow: inset 0 0 0 2px #2f9e26; cursor: pointer; }
+.formal-teacher-slot:is(.is-teacher,.is-new) { background: #67c23a; color: #173f0a; font-weight: 600; }
+.formal-teacher-slot:is(.is-selected,.is-new) { cursor: pointer; }
+.formal-slot-course { display: block; max-width: 126px; margin: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.formal-teacher-slot.is-selected { background: #effbe7; color: #284b21; box-shadow: inset 0 0 0 1px #51ad36; }
 .formal-teacher-slot.is-student { background: #d4e9ff; color: #2b5b86; }
 .formal-teacher-slot.is-shared { background: #7fa6e6; color: #16345f; }
 .formal-teacher-slot.is-rest { background: #f5dce0; color: #94465a; }
 .formal-teacher-slot.is-unavailable { background: repeating-linear-gradient(135deg,#fff,#fff 2px,#e1e8ef 2px,#e1e8ef 3px); color: #8a939e; }
-.formal-teacher-slot.is-selected { background: #fff; cursor: pointer; box-shadow: inset 0 0 0 2px #47b844; }
 .formal-teacher-slot.is-available { background: #fff; color: #4b6380; cursor: pointer; }
 .formal-teacher-slot.is-available:hover { background: #f3f9ef; box-shadow: inset 0 0 0 2px #8fd97f; }
 .formal-link-button { padding: 0; border: 0; color: #2a7ce7; background: transparent; }
@@ -224,7 +235,10 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-schedule-page .formal-side-info { padding: 4px 0 8px; }
 .formal-schedule-page .formal-side-info > .formal-side-fields { padding: 10px 14px 12px; }
 .formal-schedule-page .formal-side-class-block { border-top: 1px solid #eef1f6; padding: 9px 14px 10px; background: #fbfcfe; }
-.formal-schedule-page .formal-side-class-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--cls-main, #185FA5); margin-bottom: 4px; line-height: 1.55; }
+.formal-schedule-page .formal-course-heading .formal-lesson-class-label,
+.formal-schedule-page .formal-side-class-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--cls-main, #185FA5); line-height: 1.55; }
+.formal-schedule-page .formal-side-class-head { margin-bottom: 4px; }
+.formal-schedule-page .formal-course-heading .formal-lesson-class-label::before,
 .formal-schedule-page .formal-side-class-head::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--cls-main, #185FA5); flex: none; }
 .formal-schedule-page .formal-side-class-index { white-space: nowrap; }
 .formal-schedule-page .formal-side-class-tag { display: inline-flex; align-items: center; margin-left: auto; border: 1px solid #cfe2fa; border-radius: 3px; background: #f2f8ff; color: #4a6b92; font-size: 10px; font-weight: 400; line-height: 1.5; padding: 0 5px; white-space: nowrap; }

@@ -12,15 +12,13 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .teacher-picker .course{background:var(--panel);border-radius:11px;padding:15px 16px 25px;margin-bottom:22px;scroll-margin-top:0}
 .teacher-picker .course:last-child{margin-bottom:0}
 .teacher-picker .course-head, .teacher-picker .chosen-head{display:flex;align-items:center;gap:10px;min-width:0}
-.teacher-picker .course-head{min-height:49px;flex-wrap:wrap;cursor:pointer}
+.teacher-picker .course-head{min-height:49px;flex-wrap:wrap}
 .teacher-picker .marked{display:flex;align-items:center;gap:10px;min-width:0;font-size:17px;font-weight:700}
 .teacher-picker .marked:before{content:"";flex:none;width:5px;height:17px;border-radius:8px;background:linear-gradient(#6d35ff,#008bff)}
 .teacher-picker .marked span, .teacher-picker .teacher-name, .teacher-picker .org{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.teacher-picker .course-title-toggle{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left}
+.teacher-picker .course-title{margin:0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:inherit}
 .teacher-picker .course-head .marked{max-width:32%}
-.teacher-picker .marked .course-level-tag{flex:none;border-radius:4px;padding:3px 7px;font-size:11px;font-weight:600;line-height:1.35}
-.teacher-picker .course-level-tag.gold{color:#8a5300;background:#fff1cf}
-.teacher-picker .course-level-tag.star{color:#6631a2;background:#f0e5fc}
+.teacher-picker .marked .picker-course-level{flex:none}
 :is(.teacher-picker,.teacher-direct-strategy-review,.educator-analysis-course) .chips, .teacher-picker .course-actions, .teacher-picker .statuses{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 :is(.teacher-picker,.teacher-direct-strategy-review,.educator-analysis-course) .chip{padding:4px 12px;border-radius:5px;font-size:12px;background:#efecfd;color:#5444a8;white-space:nowrap}
 :is(.teacher-picker,.teacher-direct-strategy-review,.educator-analysis-course) .chip.mode{background:#e1effd;color:#4775ad}
@@ -28,6 +26,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .teacher-picker .link{padding:0;border:0;background:none;color:var(--blue);font-weight:600;text-align:left}
 .teacher-picker .chevron{display:inline-block;margin-left:6px;font-size:16px}
 .teacher-picker .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:8px}
+.teacher-picker .grid[hidden]{display:none}
 .teacher-picker .card{position:relative;min-width:0;min-height:180px;display:flex;flex-direction:column;background:white;border-radius:11px;box-shadow:0 1px 16px #263d6710}
 .teacher-picker .card:is([data-teacher-card],.empty){height:186px;min-height:186px}
 .teacher-picker-flight{--blue:#3285ed;--green:#339600;position:fixed;z-index:2;pointer-events:none;transform-origin:top left;color:#333;font-size:14px}
@@ -46,6 +45,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .teacher-picker .tag{border:1px solid;border-radius:4px;background:white;padding:5px 8px;font-size:12px}
 .teacher-picker .tag.status-green{color:var(--green);border-color:#a5e378}
 .teacher-picker .tag.status-orange{color:#cd7304;border-color:#f6ca62}
+.teacher-picker .tag[data-picker-action="subject-approval"]{background:#fff4e7}
 .teacher-picker .status-dot{display:inline-block;width:7px;height:7px;margin-right:6px;background:#329600}
 .teacher-picker .status-dot.status-orange{background:#e88804}
 .teacher-picker .approval{border:0;border-radius:22px;padding:7px 12px;white-space:nowrap;background:#3285e8;color:#fff}
@@ -79,6 +79,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .teacher-picker .capacity{color:var(--green)}
 .teacher-picker .short{color:#ef4848}
 .teacher-picker .card.empty{display:grid;grid-template-columns:minmax(54px,31%) minmax(0,1fr);align-items:center;gap:clamp(10px,1.7vw,24px);padding:14px 18px}
+.teacher-picker .empty-actions{display:flex;flex-wrap:wrap;gap:6px 13px}
 .teacher-picker .empty .illustration{position:relative;width:min(100%,130px);height:94px;justify-self:center;background:radial-gradient(ellipse 50% 24% at 50% 94%,#e6f0fb,transparent);display:grid;justify-items:center;align-items:end;padding-bottom:13px}
 .teacher-picker .empty .illustration:before{content:"";position:absolute;top:17px;width:58%;height:27px;background:linear-gradient(105deg,#eaf3ff,#bdcfe6);clip-path:polygon(0 0,100% 0,84% 100%,16% 100%)}
 .teacher-picker .empty .illustration:after{content:"";position:absolute;top:4px;left:37%;width:6px;height:17px;border-radius:6px;background:linear-gradient(#dbeafa,#b6cbe3);transform:rotate(15deg)}
@@ -121,20 +122,29 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 #teacherPickerTip strong { color:#f45155; }
 #teacherPickerTip .status-dot { display:inline-block; width:7px; height:7px; margin-right:6px; background:#329600; }
 #teacherPickerTip .status-dot.status-orange { background:#e88804; }
+#teacherPickerTip:is([data-kind="status"],[data-kind="rejected"]) { border:1px solid #e4eaf1;border-radius:6px;font-size:13px;overflow:visible; }
+#teacherPickerTip[data-kind="status"] .status-dot { width:6px;height:6px;border-radius:0; }
+#teacherPickerTip:is([data-kind="status"],[data-kind="rejected"])::after { content:'';position:absolute;left:var(--picker-tip-arrow);width:10px;height:10px;transform:rotate(45deg);background:#fff;pointer-events:none; }
+#teacherPickerTip[data-placement="above"]::after { bottom:-6px;border-right:1px solid #e4eaf1;border-bottom:1px solid #e4eaf1; }
+#teacherPickerTip[data-placement="below"]::after { top:-6px;border-left:1px solid #e4eaf1;border-top:1px solid #e4eaf1; }
+#teacherPickerTip[data-kind="rejected"] { width:min(395px,calc(100vw - 24px));max-width:none; }
+#teacherPickerTip h3 { display:flex;align-items:center;gap:6px;margin:0 0 10px;color:#303030;font-size:14px; }
+#teacherPickerTip h3::before { content:'';width:3px;height:13px;border-radius:2px;background:#4475fc; }
+.picker-rejection-reasons { display:grid;gap:8px;margin:0; }
+.picker-rejection-reasons>div { display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px; }
+.picker-rejection-reasons dt { color:#303030;font-weight:500; }
+.picker-rejection-reasons dd { margin:0;overflow-wrap:anywhere;white-space:pre-wrap; }
 .picker-package-tip { display:inline-block; padding:3px 8px; border-radius:4px; background:#fff3da; color:#9f6802; }
 .picker-tip-link { display:block; margin:8px 0 0 auto; padding:0; border:0; background:none; color:#3285ed; cursor:pointer; }
 .picker-dialog .availability-export-status{margin:8px 0 0;color:#c04b4b;text-align:right}
-.picker-dialog.order-approval-dialog{width:min(820px,calc(100vw - 24px))}
-.order-approval-group+.order-approval-group{margin-top:16px}
-.order-approval-group h3{margin:0 0 7px;color:#263d59;font-size:14px}
+.picker-dialog.order-approval-dialog{width:min(960px,calc(100vw - 24px))}
 .order-approval-table{overflow-x:auto;border:1px solid #dbe4ef;border-radius:5px}
-.order-approval-table table{width:100%;min-width:485px;border-collapse:collapse;text-align:left;font-size:13px}
+.order-approval-table table{width:100%;min-width:725px;border-collapse:collapse;text-align:left;font-size:13px}
 .order-approval-table :is(th,td){padding:8px 12px;border-bottom:1px solid #e8edf4;vertical-align:top}
 .order-approval-table th{white-space:nowrap;background:#f5f8fc;color:#526b88}
-.order-approval-table td:nth-child(3){white-space:pre-wrap;overflow-wrap:anywhere}
+.order-approval-table td:nth-last-child(2){white-space:pre-wrap;overflow-wrap:anywhere}
 .order-approval-table td:last-child{width:104px;white-space:nowrap}
 .order-approval-table tr:last-child td{border-bottom:0}
-.order-approval-table small{display:block;color:#677c95}
 .order-approval-retry textarea{width:100%;box-sizing:border-box;resize:vertical}
 .picker-dialog footer [data-return-order-approvals]{order:-1}
 @media(max-width:1140px){.teacher-picker .course-head .marked{max-width:52%}}
@@ -151,7 +161,6 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
   .teacher-picker .pane{overflow:visible}
   .teacher-picker .right{margin-top:18px}
   body.wecom-mobile-picker .wizard:has(.teacher-picker) .wizard-header{flex-wrap:wrap;row-gap:6px;padding:8px 10px}
-  body.wecom-mobile-picker .wizard .strategy-timezone-pill{max-width:100%;margin-inline:0;font-size:10px}
   body.wecom-mobile-picker .wizard:has(.teacher-picker) .wizard-header-actions{width:100%;flex-wrap:wrap;justify-content:flex-start;gap:5px}
   body.wecom-mobile-picker .wizard:has(.teacher-picker) .wizard-header-actions button{padding-inline:6px;font-size:11px}
   body.wecom-mobile-picker .wizard:has(.teacher-picker) #wizardFooter{padding:8px;gap:5px}

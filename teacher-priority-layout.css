@@ -1,0 +1,56 @@
+body.teacher-management-workspace{background:#f7f7f7;color:#252525}
+.teacher-management-workspace .page-shell{padding:16px 20px 28px}
+.teacher-management-workspace .breadcrumb{margin-bottom:12px;color:#747474}
+.teacher-management-workspace .page-heading{margin-bottom:15px}
+.teacher-management-workspace .page-heading h1{font-size:17px}
+.teacher-management-workspace .group-list{gap:20px}
+.teacher-management-workspace .group-card{padding:19px 20px 20px;border:0;border-radius:0;box-shadow:none}
+.teacher-management-workspace .group-card-head h2{font-size:16px;color:#181818}
+.teacher-management-workspace .group-card-actions .button{color:#297fee;border:1px solid #afd2ff;background:#fff}
+.teacher-management-workspace .group-course-panel{margin:18px 0 20px;padding:17px 19px;border:1px solid #d6eaff;border-radius:9px;background:#fff}
+.teacher-management-workspace .group-course-panel small{color:#333;font-size:14px;font-weight:600}
+.teacher-management-workspace .group-course-items span{background:#e6f2ff;color:#336498;border:0;border-radius:3px}
+.teacher-management-workspace .group-modules{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.teacher-management-workspace .group-module{border:0;border-radius:9px;padding:4px 19px 19px;box-shadow:0 1px 9px #21344c0e}
+.teacher-management-workspace .group-module-head{padding:14px 0 12px;border:0;background:transparent}
+.teacher-management-workspace .group-module-head h3{font-size:15px;color:#333}
+.teacher-management-workspace .group-module-head h3::before,.teacher-management-workspace #entryFields .drawer-section:last-child h3::before{content:"";display:inline-block;width:5px;height:15px;border-radius:3px;background:linear-gradient(#784bfa,#167df5);margin-right:9px;vertical-align:-2px}
+.teacher-management-workspace .group-module-body{padding:0;gap:14px}
+.teacher-management-workspace .group-subrule{padding:0;border:1px solid #e0eaff;border-radius:6px;background:#fff}
+.teacher-management-workspace .subrule-top{padding:11px 13px;background:#f2f9fc}
+.teacher-management-workspace .subrule-priority{padding:13px;align-items:start}
+.teacher-management-workspace .subrule-priority>span{padding-top:5px}
+.teacher-management-workspace .priority-preview{gap:7px}
+.teacher-management-workspace .org-chip{border:1px solid #e0eaff;border-radius:4px;background:#fbfdff;color:#305f9b}
+.teacher-management-workspace .priority-tier-summary{gap:4px;max-width:270px}
+.teacher-management-workspace .priority-tier-summary .priority-scope-badge{font-size:10px}
+.teacher-management-workspace .priority-tier-summary .priority-approver-badge{background:#fff1df;color:#b6640c;border-radius:4px;padding:3px 6px;font-size:10px}
+.teacher-management-workspace .drawer-backdrop:not(.group-dialog) .rule-drawer{width:min(1144px,calc(100% - 112px));min-width:0;background:#f4f8fc}
+.teacher-management-workspace .drawer-header{height:64px;padding:0 18px;align-items:center;justify-content:flex-start;background:#fff}
+.teacher-management-workspace .drawer-header h2{font-size:17px;color:#222}
+.teacher-management-workspace .drawer-header .icon-button{order:-1;width:32px;height:32px;border:0;border-radius:3px;color:#fff;background:#3181ed}
+.teacher-management-workspace .drawer-body{padding:20px;background:transparent;min-height:0}
+.teacher-management-workspace #entryFields{min-height:100%;padding:20px;background:#fff;border-radius:11px;box-shadow:0 2px 16px #7088a614}
+.teacher-management-workspace #entryParent{padding:13px 17px;margin:0 0 18px;border-radius:7px;background:#f2f8fc;color:#293646}
+.teacher-management-workspace #entryConditionChoices.campus-picker-host{width:min(870px,100%);max-width:none}
+.teacher-management-workspace #entryConditionChoices .campus-trigger{width:100%}
+.teacher-management-workspace .drawer-footer{background:#fff}
+.teacher-management-workspace .group-dialog{justify-content:center;align-items:center;padding:24px;background:#1d334c45}
+.teacher-management-workspace .group-dialog .rule-drawer{width:min(810px,100%);height:auto;max-height:calc(100vh - 48px);border-radius:6px;overflow:hidden;box-shadow:0 4px 24px #24354932}
+.teacher-management-workspace .group-dialog .drawer-header{height:48px;justify-content:space-between;flex-direction:row}
+.teacher-management-workspace .group-dialog .drawer-header .icon-button{order:0;color:#7e8895;background:transparent}
+.teacher-management-workspace #entryPriorityList .priority-row{grid-template-columns:30px minmax(124px,1fr) minmax(103px,.66fr) minmax(0,1.48fr) 98px;gap:13px;min-height:68px;border:1px solid #d9eaff;border-radius:6px;padding:9px 14px;background:#fff}
+.teacher-management-workspace #entryPriorityList .priority-options,.teacher-management-workspace #entryPriorityList .priority-scope{grid-column:auto;grid-row:auto;display:grid;align-content:center;gap:4px;padding:0}
+.teacher-management-workspace #entryPriorityList .priority-options span,.teacher-management-workspace #entryPriorityList .priority-scope-label{font-size:11px;color:#4b5767}
+.teacher-management-workspace #entryPriorityList .priority-scope-choices{gap:3px}
+.teacher-management-workspace #entryPriorityList .priority-scope-choice{display:inline-flex;gap:2px;padding:3px 4px;line-height:14px;font-size:10px;white-space:nowrap}
+.teacher-management-workspace #entryPriorityList .row-actions{grid-column:auto;grid-row:auto;justify-content:end}
+.teacher-management-workspace #entryPriorityList .row-actions button{background:#edf5ff;color:#2980ea;border:0}
+.teacher-management-workspace #entryPriorityList .row-actions button:disabled{background:#f0f0f0;color:#b9b9b9}
+.teacher-management-workspace .add-priority{background:#f2f8fc;border:0;color:#287bec}
+@media(max-width:790px){
+  .teacher-management-workspace .drawer-backdrop:not(.group-dialog) .rule-drawer{width:100%}
+  .teacher-management-workspace #entryPriorityList .priority-row{min-width:580px;gap:6px}
+  .teacher-management-workspace .drawer-body{padding:12px}
+  .teacher-management-workspace #entryFields{padding:12px}
+}

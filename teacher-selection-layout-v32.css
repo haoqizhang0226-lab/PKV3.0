@@ -52,7 +52,7 @@ body.educator-workspace #flowRequirementsOverlay {
   padding: 24px;
 }
 
-body.educator-workspace #flowRequirementsOverlay .flow-requirements-dialog:has(.teacher-direct-strategy-review) {
+body.educator-workspace #flowRequirementsOverlay:not(.combined-consult-review) .flow-requirements-dialog:has(.teacher-direct-strategy-review) {
   width: min(1160px, 100%);
   max-height: calc(100dvh - 48px);
 }

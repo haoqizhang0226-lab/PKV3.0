@@ -20,28 +20,6 @@
   line-height: 1;
   font-weight: 300;
 }
-.wizard[data-step="2"] .strategy-timezone-pill,
-.flow-requirements-dialog > header .strategy-timezone-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: linear-gradient(90deg,#f2eaff,#e4f8ff);
-  color: #5a6d85;
-  font-size: 11px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.wizard[data-step="2"] .strategy-timezone-pill span,
-.flow-requirements-dialog > header .strategy-timezone-pill span { color: #546afb; }
-.flow-requirements-dialog > header:has(> .strategy-timezone-pill) {
-  justify-content: flex-start;
-  gap: 12px;
-}
-.flow-requirements-dialog > header > .strategy-timezone-pill { margin: 0; }
-.flow-requirements-dialog > header:has(> .strategy-timezone-pill) > #closeFlowRequirements { margin-inline-start: auto; }
 #modalBackdrop.flow-drawer-backdrop .wizard[data-step="2"] .wizard-body {
   padding: 16px 20px 28px;
   background: #f5faff;
@@ -464,8 +442,8 @@
   .wizard[data-step="2"] .completion-specific-fields { grid-column: 1; }
 }
 .teacher-held-badge { margin-inline-start: 6px; padding: 2px 6px; border-radius: 4px; background: #fff2d6; color: #895500; font-size: 11px; white-space: nowrap; }
-.teacher-held-options { min-width: 0; margin: 10px 0 0; padding: 8px 12px 10px; border: 1px solid #d9e4f6; border-radius: 6px; }
-.teacher-held-options legend { padding: 0 4px; font-weight: 600; }
-.teacher-held-modes, .teacher-held-slots { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.teacher-held-options label { display: inline-flex; align-items: center; gap: 4px; }
-.teacher-held-options p { margin: 8px 0 6px; color: #566581; }
+.held-slot-use { margin: 6px 0 0 98px; }
+.held-slot-use label { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 4px; background: #eef5ff; color: #24558c; cursor: pointer; }
+.held-slot-use input { margin: 0; accent-color: #3282e9; }
+.held-slot-use p { margin: 5px 0 0; color: #8a540c; }
+@media (max-width: 680px) { .held-slot-use { margin-inline-start: 0; } }
