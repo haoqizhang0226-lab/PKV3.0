@@ -507,7 +507,7 @@ $('orderConsultModalFooter').addEventListener('click',event=>{
 });
 window.addEventListener('sales-consult-ready',()=>{const order=allOrders.find(item=>item.id===state.currentOrderId);if(order)renderOrderConsultCard(order)});
 function educatorWorkspaceHref(order){
-  return order?.submission?`educator/index.html?v=20261110g#flow-order=${encodeURIComponent(JSON.stringify(order))}`:'educator/index.html?v=20261110g';
+  return order?.submission?`educator.html?v=20261110g#flow-order=${encodeURIComponent(JSON.stringify(order))}`:'educator.html?v=20261110g';
 }
 $('educatorWorkspaceTab').onclick=event=>{
   const order=allOrders.find(item=>item.id===state.currentOrderId&&item.submission);
@@ -819,7 +819,7 @@ function openPrecheckStrategyReview(order){
   dialog.setAttribute('aria-label','查看策略与要求');
   const frame=document.createElement('iframe');
   frame.title='查看策略与要求';
-  frame.src=`educator/index.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+  frame.src=`educator.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   dialog.append(frame);
   document.body.append(dialog);
   const close=event=>{

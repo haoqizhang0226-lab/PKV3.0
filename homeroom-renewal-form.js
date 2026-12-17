@@ -393,7 +393,7 @@ window.homeroomRenewalForm = (() => {
     const frame = document.createElement('iframe');
     frame.className = 'hr-renewal-schedule-frame';
     frame.title = '续排操作';
-    frame.src = `educator/index.html?embed-homeroom-supplement=1${view?'&view-renewal=1':''}${launchFormal?'&launch-renewal-formal=1':''}${educator?'&educator-renewal-operation=1':''}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+    frame.src = `educator.html?embed-homeroom-supplement=1${view?'&view-renewal=1':''}${launchFormal?'&launch-renewal-formal=1':''}${educator?'&educator-renewal-operation=1':''}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
     if(view)dialog.classList.add('hr-renewal-operation-view');
     dialog.append(frame);
     const cleanup = () => {

@@ -2,6 +2,7 @@
   'use strict';
 
   const packageAssignment=window.packageOrderAssignment;
+  const demoAnalysis=window.orderAnalysisSummary;
   const flowOrder=(()=>{
     try{
       const prefix='#flow-order=';
@@ -40,14 +41,17 @@
       flowOrder.change?.types?.some(type=>['换老师','更换老师','变更老师'].includes(type)));
   const singleLessonChange=Boolean(lessonChange&&!lessonChange.batch&&lessonChange.original?.length===1);
   const smartReplan=Boolean(lessonChange?.dateRange&&lessonChange.types?.includes('取消重排'));
-  let awaitingSingleReplanConfirmation=smartReplan&&!lessonChange.batch;
   const smartTimeChange=lessonChange?.type==='duration-replan'&&lessonChange.types?.includes('修改时间');
   const smartScheduleChange=smartReplan||smartTimeChange;
+  const singleSmartChange=smartScheduleChange&&singleLessonChange;
+  const defaultReplanTiming=text=>!text||/^(?:无|无特殊要求|没有特殊要求|时间不限|按老师时间安排)[。！!]*$/u.test(text);
   const manualScheduleChange=Boolean(lessonChange?.manualSchedule);
   const batchManualTimeChange=Boolean(lessonChange?.batchTime&&manualScheduleChange);
   const batchAiTimeChange=Boolean(lessonChange?.batchTime&&smartTimeChange);
   const managedScheduleChange=smartScheduleChange||manualScheduleChange;
   const changeAnalysisReview=submittingTeacherChange||singleLessonChange||smartScheduleChange;
+  const demoRequirementKind=()=>submittingTeacherChange||lessonChange?.type==='teacher'?'teacher':lessonChange?.type==='time'&&!smartScheduleChange?'shift':'schedule';
+  const isDemoAnalysisFailure=issues=>issues.some(issue=>issue===demoAnalysis.demoAnalysisFailure);
   const changeSupplements=[];
   let completedSmartChange=false;
   let formalOrderPublished=flowOrder?.status==='已完成';
@@ -186,7 +190,8 @@
     const current=String(source.currentTeacher||'').trim();
     const history=[...(current&&current!=='无'&&current!=='--'?[[current,'当前']]:[]),...historical.map(name=>[name,'历史'])];
     const start=flowSubmission.start||defaultOrderDates.start,end=flowFinishesAll?'':flowSubmission.end||defaultOrderDates.end;
-    return {...template,id:source.schedulingCourseId||`course-${index+1}`,isHistoricalCourse:source.isHistoricalCourse??historical.length>0,package:source.package||'',classType:source.classType,name:source.courseName||[source.item||'ALEVEL',source.name,source.board,source.mode].filter(Boolean).join('-'),hours:Number(source.hours)||10,
+    const demoCandidates=flowOrder.demoTeacherCandidates?.[source.subject||source.name];
+    return {...template,...(demoCandidates?{candidates:demoCandidates.map((name,index)=>({name,slots:Object.values(flowOrder.demoTeacherAvailability[name]).flat().length,preference:100-index,periods:[]}))}:{}),id:source.schedulingCourseId||`course-${index+1}`,isHistoricalCourse:source.isHistoricalCourse??historical.length>0,package:source.package||'',classType:source.classType,name:source.courseName||[source.item||'ALEVEL',source.name,source.board,source.mode].filter(Boolean).join('-'),hours:Number(source.hours)||10,
       lessonOptions:source.lessonOptions,teacherLevels:source.teacherLevels??source.teacherLevel,system:source.system||'',item:source.item||'',mode:source.mode||'线下',campus:source.campus&&source.campus!=='/'?source.campus:'不限',tags:[],history,
       ai:`原${consultPreview?'匹配要求':'排课要求'}：${flowSubmission.requirement||(flowSubmission.preciseTime?'按指定星期和时段排课':'未填写')}。${flowOrder.supplements?.length?`顾问补充：${flowOrder.supplements.map(item=>item.text).join('；')}。`:''}`,
       segments:[[start,end,'每周1—2节','常规']]};
@@ -275,6 +280,9 @@
   let educatorAnalysisPassed=false;
   let requirementEditSnapshot=null;
   const teacherProfiles=structuredClone(window.prototypeTeacherProfiles);
+  for(const name of Object.values(flowOrder.demoTeacherCandidates||{}).flat()){
+    teacherProfiles[name]??=structuredClone(teacherProfiles["郑扬扬(VA000755)"]);
+  }
   if(flowSubmission)Object.values(teacherProfiles).forEach(profile=>{
     profile.modes=[...new Set([...profile.modes,'线上','线下'])];
     profile.campuses=[...new Set([...profile.campuses,...flowSubmission.courses.map(course=>course.campus).filter(campus=>campus&&campus!=='/')])];
@@ -580,7 +588,7 @@
   }
   function recommendTeachersForCourse(course,requirement=teacherRequirementFor(course),{includeSpecified=false}={}) {
     if(!includeSpecified&&!consultPreview&&specifiedChoices(course.id).length)return {groups:[],teachers:[]};
-    const rule=teacherPriorityRuleFor(course);
+    const rule=flowOrder.demoTeacherCandidates?null:teacherPriorityRuleFor(course);
     const fallback=!rule;
     const fallbackTier={fallback:true,mode:requirement.mode==='线上'?'ONLINE':'OFFLINE_OMO',campus:requirement.campus||course.campus,approvalRequired:false};
     const tiers=fallback?[fallbackTier]:rule.tiers.filter(tier=>{
@@ -605,7 +613,7 @@
       coverage:teacher=>lessonChange
         ?{total:state.changeLessons.filter(row=>row[2]===course.id).length,fixed:0,preferred:0,gap:0}
         :teacherCoverageSummary(course,teacher.name),
-      limit:4
+      limit:flowOrder.demoTeacherCandidates?course.candidates.length:4
     });
   }
   const tightPeriod = teacher => teacher.periods.reduce((worst,p)=>!worst || (p[2]-p[1])/p[1]<(worst[2]-worst[1])/worst[1] ? p : worst,null);
@@ -677,12 +685,11 @@
   }
   function educatorPackageHeading(child){
     const index=child.packageIndex;
-    const name=`<button class="educator-suborder-link" type="button" data-view-package="${index}">${escapeHtml(child.course)}</button>`;
-    if(!canRejectEducatorOrder(child))return name;
-    const reject=`<button class="educator-suborder-reject" type="button" data-reject-package="${index}">驳回</button>`;
-    const assign=child.status==='待分配'
-      ?`<button class="educator-suborder-assign" type="button" data-assign-package="${index}">分配</button>`:'';
-    return name+reject+assign;
+    const name=`<span class="educator-suborder-name" data-package-name="${index}">${window.processingOrderDetail.renderPackageLabel(child.course)}</span>`;
+    if(homeroomOrderDetail||!packageAssignment.canDetach(flowOrder,index))return name;
+    const reject=`<button class="educator-suborder-reject" type="button" data-reject-package="${index}">驳回排课单</button>`;
+    const assign=`<button class="educator-suborder-assign" type="button" data-assign-package="${index}">分配排课单</button>`;
+    return name+'<span class="educator-suborder-actions">'+reject+assign+'</span>';
   }
 
   function renderOrder() {
@@ -697,14 +704,17 @@
     if(isCombined&&summary.status==='已完结')summary.status='已完成';
     const status=summary.status||'处理中';
     const editable=['待分配','处理中'].includes(status);
-    $('#educatorRejectOrder').hidden=!canRejectEducatorOrder({...summary,status});
+    const linkedChild=packageAssignment.isChild(flowOrder);
+    $('#educatorRejectOrder').hidden=linkedChild||!canRejectEducatorOrder({...summary,status});
+    $('#educatorRejectOrder').textContent=isCombined?'驳回组合排课单':'驳回';
+    $('#packageDetailAssign').textContent=isCombined?'分配组合排课单':'分配';
     $('#orderPage').classList.toggle('terminal-order-detail',['已完结','已完成','已驳回','已撤回'].includes(status));
     const processingDetail=$('#educatorProcessingOrderDetail');
     const salesChange=window.processingOrderDetail.isSalesClassChange(flowOrder);
     const styledChange=window.processingOrderDetail.usesStyledChangeLayout(summary);
     $('#orderPage').classList.toggle('is-styled-change-layout',styledChange);
-    const canSchedule=canScheduleOrder(summary);
-    const canAssign=!homeroomOrderDetail&&packageAssignment.pending(flowOrder).length>0;
+    const canSchedule=!linkedChild&&canScheduleOrder(summary);
+    const canAssign=!linkedChild&&!homeroomOrderDetail&&packageAssignment.pending(flowOrder).length>0;
     $('#orderPage').classList.toggle('combined-order-detail',isCombined);
     $('#orderPage').classList.toggle('pending-package-detail',canAssign);
     $('#orderPage').classList.toggle('combined-scheduling-ready',isCombined&&canSchedule);
@@ -753,7 +763,7 @@
     const children=summary.childOrders||[];
     const completed=['已完成','已完结'].includes(status);
     const processing=isCombined?!completed:editable;
-    const coursePackages=flowPackages.length?flowPackages:[{courses:flowSubmission.courses}];
+    const coursePackages=isCombined?children.flatMap(child=>child.submission.packages):flowPackages.length?flowPackages:[{courses:flowSubmission.courses}];
     if(unifiedDetail){
       $('#educatorScheduleInfo').hidden=true;
       $('#educatorOrderCourses').hidden=true;
@@ -787,13 +797,8 @@
         ['授课模式',course=>course.mode],['校区',course=>course.campus],['课时',course=>course.hours],['历史授课老师',course=>course.historicalTeacher],
         ...(!child?[['当前授课老师',course=>course.currentTeacher],['老师时间是否已沟通',course=>course.teacherDiscussed]]:[])
       ];
-      const tableHeading=isCombined?`<div class="educator-suborder-heading"><div class="flow-course-group-head"><span class="educator-course-bag" aria-hidden="true">▣</span>${educatorPackageHeading(child)}</div></div>`:'';
-      const metadata=isCombined?`<dl class="educator-suborder-status">
-        <div><dt>排课单状态</dt><dd>${value(child.status)}</dd></div>
-        <div><dt>处理人</dt><dd>${value(child.handler)}</dd></div>
-        <div><dt>完成时间</dt><dd>${value(child.finished)}</dd></div>
-        ${child.status==='已驳回'?`<div class="educator-suborder-reason"><dt>驳回原因</dt><dd>${value(child.rejectReason)}</dd></div>`:''}
-      </dl>`:child?.status==='已驳回'?`<dl class="educator-suborder-status"><div><dt>驳回原因</dt><dd>${value(child.rejectReason)}</dd></div></dl>`:'';
+      const tableHeading=isCombined?`<div class="one-to-one-package-heading">${educatorPackageHeading(child)}</div>`:'';
+      const metadata=!isCombined&&child?.status==='已驳回'?`<dl class="educator-suborder-status"><div><dt>驳回原因</dt><dd>${value(child.rejectReason)}</dd></div></dl>`:'';
       return `<section class="flow-course-group">${tableHeading}<div class="flow-course-group-scroll"><table><thead><tr>${fields.map(([label])=>`<th>${label}</th>`).join('')}</tr></thead><tbody>${sources.map(course=>`<tr>${fields.map(([,read])=>`<td>${value(read(course))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${metadata}</section>`;
     }).join('');
     if(processing&&isCombined)processingDetail.innerHTML=window.processingOrderDetail.render(summary,coursePackages,$('#flowCourseGroups').innerHTML);
@@ -826,7 +831,7 @@
     const children=packageAssignment.children(flowOrder);
     const active=children.filter(isSchedulingChild);
     if(!active.length) {notify('当前组合排课单暂无需要处理的排课单');return;}
-    if(active.length===children.length) {
+    if(active.length===flowPackages.length) {
       if(manual)openManualScheduling();
       else openEducatorRequirementPage();
       return;
@@ -1050,7 +1055,8 @@
     const placeholder=followup?(changeWithoutDateFollowup?'针对上述问题补充变更要求':salesAdvisorConsult||renewalPreview?'针对上述问题补充时间要求':'针对上述问题补充排课要求'):original?'请输入学生可上课的日期、时段和频次':`请输入需要补充的${consultPreview||renewalPreview?'时间要求':'排课信息'}`;
     const limit=followup?1000:2000;
     return `<div class="ai-precheck-reply educator-analysis-reply${followup?' analysis-followup-reply':''}">
-      <textarea id="educatorRequirementSupplement" data-requirement-field="${field}" aria-label="${label}" maxlength="${limit}" placeholder="${placeholder}">${escapeHtml(values?.[field]||'')}</textarea>
+      ${demoAnalysis.demoAnalysisHint(demoRequirementKind())}
+      <textarea id="educatorRequirementSupplement" data-requirement-field="${field}" aria-label="${label}" maxlength="${limit}" placeholder="${singleSmartChange&&!followup?'可填每周频次或指定日期和时间，例如 12月22日下午2点。无特殊要求时默认每节2课时。':placeholder}">${escapeHtml(values?.[field]||'')}</textarea>
       ${followup?`<span class="analysis-followup-count" id="educatorRequirementCount">${(values?.[field]||'').length}/${limit}</span>`:''}
       <div class="educator-supplement-attachments">
         <button type="button" class="ai-precheck-upload educator-analysis-upload" data-choose-educator-supplement><strong>⊕ 上传附件</strong><span>点击选择或拖拽附件${educatorAnalysisIssues.length?'':' · 选填'}</span></button>
@@ -1286,8 +1292,8 @@
       educatorSupplementHistory=[];
       return true;
     };
-    const failure=message=>{
-      if(salesAdvisorConsult){
+    const failure=(message,demoFailure=false)=>{
+      if(salesAdvisorConsult&&!demoFailure){
         consultAnalysisFailures++;
         notifyConsultParent({type:'consult-analysis-attempts',consultId:flowOrder.consultId,count:consultAnalysisFailures});
       }
@@ -1304,6 +1310,10 @@
       renderEducatorRequirementPage();
       $('#educatorRequirementIssues')?.focus();
     };
+    if(!demoAnalysis.demoAnalysisMatch(demoRequirementKind(),reply||text||supplement)){
+      failure(demoAnalysis.demoAnalysisFailure,true);
+      return;
+    }
     if(simulatedAiAnalysisError([analysisText,combinedSupplement].join('；'))?.status==='TECHNICAL_FAILED'){
       failure('AI分析暂不可用，请重新提交分析');
       return;
@@ -1368,7 +1378,7 @@
     resetStrategyReviewFooter();
     $('#flowRequirementsTitle').textContent='补充排课要求';
     $('#flowRequirementsContent').innerHTML=`<section class="flow-requirements-section">${requirementTimelineMarkup()}</section>
-      <section class="flow-requirements-section"><h3>新增补充内容</h3><textarea id="teacherDirectSupplement" maxlength="2000" placeholder="输入需要补充或更正的排课要求"></textarea><div class="teacher-direct-review-actions"><button type="button" class="btn" id="closeTeacherSupplement">取消</button><button type="button" class="btn btn-primary" id="saveTeacherSupplement">保存并重新分析策略</button></div></section>`;
+      <section class="flow-requirements-section"><h3>新增补充内容</h3>${demoAnalysis.demoAnalysisHint(demoRequirementKind())}<textarea id="teacherDirectSupplement" maxlength="2000" placeholder="输入需要补充或更正的排课要求"></textarea><div class="teacher-direct-review-actions"><button type="button" class="btn" id="closeTeacherSupplement">取消</button><button type="button" class="btn btn-primary" id="saveTeacherSupplement">保存并重新分析策略</button></div></section>`;
     $('#flowRequirementsOverlay').hidden=false;
     $('#teacherDirectSupplement').focus();
   }
@@ -1421,7 +1431,7 @@
     if(mondayBan&&mondayFixed) {
       return {kind:'CONFLICT',message:'补充要求同时提出写作每周一 18:30—20:30 固定上课，以及同一时段不可排。'};
     }
-    if(smartReplan&&window.orderAnalysisSummary.isPlaceholderChangeRequirement(text)&&
+    if((smartReplan||singleSmartChange)&&!(singleSmartChange&&defaultReplanTiming(text))&&window.orderAnalysisSummary.isPlaceholderChangeRequirement(text)&&
       !/\d{4}-\d{2}-\d{2}|\d{1,2}:\d{2}.*\d{1,2}:\d{2}/u.test(text)){
       return {kind:'BUSINESS_FAILED',questions:['请明确目标课程的上课日期、时段或上课频次。']};
     }
@@ -1443,6 +1453,13 @@
     activeSlotLocks=window.studentSlotLocks.active();
     const lockError=validateLockedSlots();
     if(lockError){lockedSlotModes.forEach(refreshStrategyTeacher);notify(lockError);return;}
+    const input=state.supplement.trim()||(lessonChange?lessonChange.requirement:orderText);
+    if(!demoAnalysis.demoAnalysisMatch(demoRequirementKind(),input)){
+      const rejected={questions:[demoAnalysis.demoAnalysisFailure]};
+      if(homeroomSupplement)showHomeroomAnalysisError(rejected);
+      else showAiAnalysisError(demoAnalysis.demoAnalysisFailure);
+      return;
+    }
     const aiError=state.requirementConversation?.sourceText===state.supplement&&state.requirementConversation.resolution?null:simulatedAiAnalysisError();
     state.aiAnalysisError='';
     if(!homeroomSupplement&&(aiError?.kind==='CONFLICT'||aiError?.kind==='DIALOGUE')) {openRequirementConversation(aiError);return;}
@@ -1659,7 +1676,7 @@
     if(homeroomSupplement&&returnToParent&&$('#resultPage').hidden)notifyHomeroomSupplement('homeroom-supplement-close');
   }
   function renderWizard() {
-    const analysisPage=state.step===1&&(educatorTeacherFlow||homeroomNewOrder||renewalPreview||smartReplan||(smartTimeChange&&lessonChange.batch)||
+    const analysisPage=state.step===1&&(educatorTeacherFlow||homeroomNewOrder||renewalPreview||smartScheduleChange||
       Boolean(requirementEditSnapshot||state.restartingSchedule&&(consultPreview||changeAnalysisReview)||
         changeAnalysisReview&&(state.homeroomAnalysisResult||educatorAnalysisPassed)));
     const titles={1:renewalPreview?'续排方案智能分析':consultPreview&&analysisPage?'售前咨单智能分析':analysisPage?'排课要求智能分析':'补充排课要求',1.5:'排课要求沟通确认',2:educatorTeacherFlow?'确认选师方式':'确认排课策略',3:teacherSelectionTitle,4:'查看智能排课结果'};
@@ -1959,15 +1976,16 @@
       window.orderAnalysisSummary.render(summaryData,{includeRequirements:!renewalIntake&&!previousRenewalRequirements&&!submittedRenewal})+
       previousRenewalRequirementsMarkup()+currentRenewalRequirementsMarkup(submittedRenewal);
     const previewButton=window.studentTimetablePreview.buttonMarkup;
-    const hasIssues=educatorAnalysisIssues.length>0||awaitingSingleReplanConfirmation;
+    const hasIssues=educatorAnalysisIssues.length>0;
     const fixedDates=Boolean(changeAnalysisReview&&lessonChange.dateRange&&!smartScheduleChange);
     const changeFollowup=hasIssues&&changeWithoutDateFollowup;
     const showFollowupDates=!changeFollowup&&!salesAdvisorConsult&&(!changeAnalysisReview||Boolean(lessonChange.dateRange));
     const dates=educatorRequirementDraft||currentEducatorRequirementDraft();
+    const demoFailure=isDemoAnalysisFailure(educatorAnalysisIssues);
     const status=hasIssues?'待补充':educatorAnalysisPassed?'已通过':educatorReanalysis?'修改要求重新分析':'待分析';
     const selfScheduling=smartReplan||homeroomNewOrder&&packageAssignment.schedulingHandler(flowOrder)==='self';
     const initialSelfAnalysis=selfScheduling&&status==='待分析'&&!state.restartingSchedule;
-    const heading=changeFollowup?'补充变更要求':batchAiTimeChange?'排课时间要求':renewalPreview?(hasIssues?'补充时间要求':'时间要求'):
+    const heading=changeFollowup?'补充变更要求':smartTimeChange&&singleLessonChange?'变更要求':batchAiTimeChange?'排课时间要求':renewalPreview?(hasIssues?'补充时间要求':'时间要求'):
       salesAdvisorConsult?'补充时间要求':initialSelfAnalysis?'排课时间要求':'补充排课要求';
     $('#wizardBody').innerHTML=`<div class="ai-precheck-body educator-analysis-layout">
       <section class="ai-precheck-left" aria-label="${changeAnalysis&&!smartReplan?'变更排课单信息':consultPreview?'售前咨单信息':'排课单信息'}">${summary}</section>
@@ -1976,9 +1994,9 @@
           <div class="educator-analysis-title"><h2>智能分析结果</h2>${window.orderAnalysisSummary.analysisStatusMarkup(status)}</div>
         </div>
         <section class="analysis-followup" ${hasIssues?'id="educatorRequirementIssues" tabindex="-1"':''}>
-          ${hasIssues?window.orderAnalysisSummary.followupGuidanceMarkup(awaitingSingleReplanConfirmation?['请确认目标课程的排课要求，如需调整可在下方补充。']:educatorAnalysisIssues,{includeDates:showFollowupDates,fixedDates}):''}
+          ${hasIssues&&!demoFailure?window.orderAnalysisSummary.followupGuidanceMarkup(educatorAnalysisIssues,{includeDates:showFollowupDates,fixedDates}):''}
           <h3 class="student-timetable-preview-heading">${heading}${previewButton}</h3>
-          ${educatorRequirementForm({original:renewalIntake,followup:hasIssues,labelOverride:changeFollowup||selfScheduling||renewalPreview||smartReplan||batchAiTimeChange?heading:undefined})}
+          ${educatorRequirementForm({original:renewalIntake,followup:hasIssues,labelOverride:changeFollowup||selfScheduling||renewalPreview||smartScheduleChange?heading:undefined})}
           ${batchAiTimeChange?`<section class="analysis-followup-dates"><h4>开结课日期</h4>${educatorAnalysisDates(dates)}</section>`:''}
           ${!batchAiTimeChange&&(hasIssues&&showFollowupDates||renewalIntake)?`<section class="analysis-followup-dates"><h4>${hasIssues?'修改结课日期':'开结课日期'}</h4>
             ${educatorAnalysisDates(dates,{original:renewalIntake&&!hasIssues,fixed:fixedDates})}</section>`:''}
@@ -2005,7 +2023,7 @@
     const range=lessonChange.dateRange;
     const datesChanged=range&&(start!==range.start||end!==range.end||endMode!==(range.endMode||'SPECIFIED_DATE'));
     const warning=range&&(!start||(mode===endRules[0]&&(!end||end<start)))?'请填写有效的开课日期和结课日期。':
-      !text&&!attachments.length&&!datesChanged&&!state.homeroomAnalysisResult?.technical&&(!smartReplan||educatorAnalysisIssues.length||!state.supplement.trim())?'请补充排课时间要求或上传附件。':'';
+      !text&&!attachments.length&&!datesChanged&&!state.homeroomAnalysisResult?.technical&&!(singleSmartChange&&!educatorAnalysisIssues.length)&&(!smartReplan||educatorAnalysisIssues.length||!state.supplement.trim())?'请补充排课时间要求或上传附件。':'';
     if(warning){
       const error=$('#educatorRequirementError');
       error.textContent=warning;
@@ -2023,7 +2041,6 @@
     state.files.push(...attachments.map(file=>file.name));
     educatorSupplementFiles=[];
     educatorRequirementDraft.reply='';
-    awaitingSingleReplanConfirmation=false;
     renderEducatorRequirementPage();
     analyzeSupplement();
   }
@@ -2044,10 +2061,10 @@
       <header class="supplement-panel-header"><h3>指定排课老师</h3><p class="homeroom-teacher-note">仅允许历史科目指定授课老师</p></header>
       <div class="supplement-panel-content">${courses.map(course=>`<section><h4>${escapeHtml(course.name)}</h4>${strategyTeacherAssignment(course)}</section>`).join('')}</div>
     </section>`:'';
-    $('#wizardBody').innerHTML=`${homeroomSupplement?homeroomAnalysisResult():state.aiAnalysisError?`<section class="supplement-ai-error ai-analysis-error" role="alert"><strong>AI分析结果：</strong><p>${escapeHtml(state.aiAnalysisError)}</p></section>`:''}
+    $('#wizardBody').innerHTML=`${homeroomSupplement?homeroomAnalysisResult():state.aiAnalysisError?`<section class="supplement-ai-error ai-analysis-error" role="alert"><strong>AI分析结果：</strong>${state.aiAnalysisError===demoAnalysis.demoAnalysisFailure?demoAnalysis.analysisStatusMarkup('待补充'):''}<p>${escapeHtml(state.aiAnalysisError)}</p></section>`:''}
       <section class="supplement-panel supplement-main-panel">${orderInfo}
         <div class="supplement-panel-content"><h3 class="supplement-subheading"><span class="supplement-heading-icon">${uploadIcon}</span>${homeroomSupplement?'填写排课要求':'补充排课要求'}</h3>
-          <div class="supplement-text-wrap"><textarea id="supplementInput" aria-label="排课要求" maxlength="2000" placeholder="${homeroomSupplement?'请输入排课要求':'可以输入文字，或上传文件补充排课要求'}">${escapeHtml(state.supplement)}</textarea><span class="supplement-character-count" id="supplementCharacterCount">${state.supplement.length}/2000</span></div>
+          ${demoAnalysis.demoAnalysisHint(demoRequirementKind())}<div class="supplement-text-wrap"><textarea id="supplementInput" aria-label="排课要求" maxlength="2000" placeholder="${homeroomSupplement?'请输入排课要求':'可以输入文字，或上传文件补充排课要求'}">${escapeHtml(state.supplement)}</textarea><span class="supplement-character-count" id="supplementCharacterCount">${state.supplement.length}/2000</span></div>
           <button type="button" class="supplement-upload-zone" id="supplementDropZone" data-choose-supplement><span class="supplement-upload-action">${uploadIcon}上传图片</span><span class="supplement-upload-divider"></span><span class="supplement-upload-description">点击上传补充信息或将文件拖拽到此处，只支持图片</span></button><input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
           ${state.files.length?`<div class="supplement-file-list">${state.files.map((name,index)=>`<div class="supplement-file-row"><span class="supplement-file-icon">▤</span><span class="supplement-file-name">${escapeHtml(name)}</span><button type="button" data-remove-supplement-file="${index}" aria-label="删除${escapeHtml(name)}">×</button></div>`).join('')}</div>`:''}</div></section>${teacherSection}`;
     if(lessonChange){
@@ -2131,6 +2148,15 @@
       state.aiSnapshot={global:'学生每周总课节上限和学生每日总课节上限均无特殊要求，多课程采用随机排课。',courses:Object.fromEntries(courses.map(course=>[course.id,`${analyzedCourseText(course)}${course.id==='writing'?` 沟通确认：${resolution}。`:''}`]))};
     } else if(supplementBansMonday) {
       state.aiSnapshot={global:'学生每周总课节上限和学生每日总课节上限均无特殊要求，多课程采用随机排课。',courses:Object.fromEntries(courses.map(course=>[course.id,analyzedCourseText(course)]))};
+    }
+    if(singleSmartChange){
+      state.aiSnapshot={global:"按本次取消重排的日期及时间要求安排目标课程。",courses:Object.fromEntries(courses.map(course=>{
+        const lessons=state.changeLessons.filter(row=>row[2]===course.id);
+        if(lessons.length)state.draft.courseLessonHours[course.id]=auditLessonMinutes(lessons[0])/60;
+        const requirement=defaultReplanTiming(state.supplement)?"无特殊时间要求，默认每节2课时。":state.supplement;
+        const summary=lessons.map(([date,time])=>date+" "+time).join("、");
+        return [course.id,requirement+(summary?" 试排时段："+summary:" 暂无可排时段。")];
+      }))};
     }
     state.coursePlans=null;
     state.dirty=false;
@@ -2267,14 +2293,23 @@
     const originalMinutes=targetMinutes||originalEnd-originalStart;
     const shape=changeAnalysisReview?[text,...changeSupplements.map(entry=>entry.text).reverse(),lessonChange.requirement||''].join('\n'):text;
     const split=shape.match(/(?:拆(?:分)?成|改为|改成|安排)\s*([一二两三四五六]|\d+)\s*节/u);
-    const count=split ? Number(split[1])||({一:1,二:2,两:2,三:3,四:4,五:5,六:6})[split[1]] : 1;
-    const requestedLength=shape.match(/(?:每节|各|改为|改成|时长(?:为)?)\s*(\d+(?:\.\d+)?)\s*(小时|分钟)/u);
-    const duration=requestedLength ? Number(requestedLength[1])*(requestedLength[2]==='小时'?60:1) : originalMinutes/count;
-    if(!Number.isInteger(count)||count<1||!Number.isInteger(duration)||!(duration>0)||
-      (smartTimeChange?duration*count>originalMinutes:duration*count!==originalMinutes))
+    const number=value=>Number(value)||({一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10})[value];
+    const requestedLength=shape.match(/(?:每节|各|改为|改成|时长(?:为)?)\s*(\d+(?:\.\d+)?)\s*(课时|小时|分钟)/u);
+    const explicitLength=requestedLength?Number(requestedLength[1])*(requestedLength[2]==="分钟"?1:60):0;
+    const frequency=singleSmartChange&&text.match(/每(两周|双周|周|星期|天|日|月)\s*([一二两三四五六七八九十\d]+)\s*(?:[—–~至到-]\s*([一二两三四五六七八九十\d]+)\s*)?(?:节|次)/u);
+    const frequencyCap=frequency?number(frequency[3]||frequency[2]):Infinity;
+    const period=frequency?({两周:"biweek",双周:"biweek",月:"month",天:"day",日:"day"})[frequency[1]]||"week":"";
+    const fixedClocks=singleSmartChange&&(text.match(/\d{4}-\d{2}-\d{2}/g)||[]).length===1?text.match(/\b\d{1,2}:\d{2}\b/g)||[]:[];
+    const fixedLength=fixedClocks.length===2?minutes(fixedClocks[1])-minutes(fixedClocks[0]):0;
+    const duration=explicitLength||(split?originalMinutes/number(split[1]):singleSmartChange?Math.min(fixedLength>0?fixedLength:120,originalMinutes):originalMinutes);
+    const count=split?number(split[1]):singleSmartChange?Math.ceil(originalMinutes/duration):1;
+    const allowRemainder=singleSmartChange&&!split&&!explicitLength;
+    if(!Number.isInteger(count)||count<1||!Number.isInteger(duration)||!(duration>0)||!(frequencyCap>0)||
+      (!allowRemainder&&(smartTimeChange?duration*count>originalMinutes:duration*count!==originalMinutes)))
       return {questions:[`请调整课节数量或每节时长，合计时长须${smartTimeChange?'不超过':'等于'} ${originalMinutes} 分钟。`]};
     const dates=[...new Set(text.match(/\d{4}-\d{2}-\d{2}/g)||[])];
-    const weekdays=[...text.matchAll(/(?:周|星期)([一二三四五六日天])/g)].map(match=>'日一二三四五六'.indexOf(match[1]==='天'?'日':match[1]));
+    const weekdaysText=frequency?text.replace(frequency[0],''):text;
+    const weekdays=[...weekdaysText.matchAll(/(?:周|星期)([一二三四五六日天])/g)].map(match=>'日一二三四五六'.indexOf(match[1]==='天'?'日':match[1]));
     const clocks=text.match(/\b\d{1,2}:\d{2}\b/g)||[];
     const clockMinutes=clock=>{
       const [hour,minute]=clock.split(':').map(Number);
@@ -2284,7 +2319,7 @@
     const upper=clocks.length===2?clockMinutes(clocks[1]):/以前|之前|前可上/u.test(text)&&clocks.length?clockMinutes(clocks[0]):1440;
     const exact=clocks.length===1&&!/以后|之后|以前|之前|前可上/u.test(text);
     const scopeQuestion=['请明确重排日期、星期或可上课时段，例如“周二或周四 10:30–12:30”，或填写“按老师时间安排”。'];
-    if((!dates.length&&!weekdays.length&&!clocks.length&&!/按(?:照)?老师.*时间/u.test(text))||
+    if((!dates.length&&!weekdays.length&&!clocks.length&&!frequency&&!(singleSmartChange&&defaultReplanTiming(text))&&!/按(?:照)?老师.*时间/u.test(text))||
       /不可排|不排|禁排|不能上课|不要|除外/u.test(text)||dates.length>2||clocks.length>2)return {questions:scopeQuestion};
     const range=lessonChange.dateRange;
     const from=dates[0]||range?.start||originalDate;
@@ -2296,29 +2331,38 @@
       return {questions:['请确认重排的日期范围和起止时间。所选时段须能容纳每节课。']};
     const lessons=[];
     const conflictingCandidates=[];
+    const periodCounts=new Map();
     const fixedTime=exact||clocks.length===2&&upper-lower===duration;
+    const fixedDateTime=singleSmartChange&&dates.length===1&&fixedTime;
+    let remaining=originalMinutes;
     const differentDays=/分(?:两|二|[2-6]|几)天|不同日期|每天(?:只排)?一节/u.test(text);
     for(let day=first.getTime();day<=last;day+=DAY){
       const date=new Date(day);
       if(weekdays.length&&!weekdays.includes(date.getUTCDay()))continue;
       const dayText=isoDate(date);
-      for(const available of studentSlots(dayText)){
+      const key=!period||period==="day"?dayText:isoDate(periodBounds(date,period,range?.start||originalDate)[0]);
+      const availableSlots=fixedDateTime?[slotText(lower,Math.min(upper,lower+duration))]:studentSlots(dayText);
+      for(const available of availableSlots){
         const [from,to]=available.split('-').map(minutes);
         const limit=Math.min(upper,to,exact?lower+duration:1440);
-        for(let start=exact?lower:Math.max(lower,from);start>=from&&start+duration<=limit;start+=15){
-          const time=slotText(start,start+duration);
+        for(let start=exact?lower:Math.max(lower,from);start>=from;start+=15){
+          const length=allowRemainder?Math.min(duration,remaining):duration;
+          if(start+length>limit||(periodCounts.get(key)||0)>=frequencyCap)break;
+          const time=slotText(start,start+length);
           if(lessons.some(([date,slot])=>changeSlotsConflict(dayText,time,{date,time:slot})||differentDays&&dayText===date))continue;
           const occupiedHere=occupied.filter(([date,slot])=>changeSlotsConflict(dayText,time,{date,time:slot}));
           const conflict=occupiedHere.length||lessonChange.busy.some(booking=>changeSlotsConflict(dayText,time,booking)&&
             (booking.student||teacher&&sameChangeTeacher(booking.teacher,teacher)||
               (requestedRoom&&booking.room===requestedRoom&&booking.campus===campus)))||!teacherAvailable(teacher,dayText,time);
           if(conflict){
-            if(smartScheduleChange&&teacher&&fixedTime&&(dates.length===1||range?.start===range?.end&&range?.start)&&
+            if(smartScheduleChange&&(teacher||fixedDateTime)&&fixedTime&&(dates.length===1||range?.start===range?.end&&range?.start)&&
               !occupiedHere.some(row=>row[2]===courseId))conflictingCandidates.push([dayText,time,courseId]);
             continue;
           }
           lessons.push([dayText,time,courseId]);
-          if(lessons.length===count)return {lessons};
+          periodCounts.set(key,(periodCounts.get(key)||0)+1);
+          remaining-=length;
+          if(lessons.length===count||remaining===0)return {lessons};
         }
       }
     }
@@ -2330,23 +2374,32 @@
     if(smartScheduleChange){
       const {start,end}=lessonChange.dateRange||orderDates;
       const startYear=Number(start.slice(0,4));
-      text=text.replace(/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]|(\d{4})[/.](\d{1,2})[/.](\d{1,2})/gu,
-        (_,year,month,day,numericYear,numericMonth,numericDay)=>{
-          const suffix=[month||numericMonth,day||numericDay].map(value=>value.padStart(2,'0')).join('-');
+      text=text.replace(/(?:(\d{4})年)?(\d{1,2})月(\d{1,2})[日号]|(\d{4})[/.](\d{1,2})[/.](\d{1,2})|(?<![\d./-])(\d{1,2})[/.](\d{1,2})[日号]/gu,
+        (_,year,month,day,numericYear,numericMonth,numericDay,shortMonth,shortDay)=>{
+          const suffix=[month||numericMonth||shortMonth,day||numericDay||shortDay].map(value=>value.padStart(2,'0')).join('-');
           const initial=`${year||numericYear||startYear}-${suffix}`;
           const date=!year&&!numericYear&&initial<start&&end&&end.slice(0,4)!==start.slice(0,4)?`${startYear+1}-${suffix}`:initial;
           return ' '+date+' ';
         });
+      if(singleSmartChange)text=text.replace(/(凌晨|早上|上午|中午|下午|傍晚|晚上)?\s*(\d{1,2})\s*[点时](半|\d{1,2}分?)?/gu,(_,period,hour,minute)=>{
+        const value=Number(hour);
+        const pm=/中午|下午|傍晚|晚上/.test(period||"");
+        return " "+String(pm&&value<12?value+12:value).padStart(2,"0")+":"+String(minute==="半"?30:Number.parseInt(minute,10)||0).padStart(2,"0")+" ";
+      });
       if(!/\d{1,2}:\d{2}/u.test(text)){
-        const periods={早间:'08:20-10:20',上午:'08:00-12:30',中午:'12:00-13:30',
+        const periods={早课:standardLessonSlots[0],早间:'08:20-10:20',上午:'08:00-12:30',中午:'12:00-13:30',
           午后:'13:30-15:30',下午:'13:00-18:00',傍晚:'16:00-18:00',晚间:'18:00-21:00',晚上:'18:00-21:00'};
-        text=text.replace(/早间|上午|中午|午后|下午|傍晚|晚间|晚上/gu,period=>' '+periods[period]+' ');
+        text=text.replace(/早课|早间|上午|中午|午后|下午|傍晚|晚间|晚上/gu,period=>' '+periods[period]+' ');
       }
     }
     const groupSlots=lessonChange.groups.flatMap((group,index)=>group.slots.map(([date,time,targetMinutes])=>[date,time,courses[index].id,targetMinutes]));
     if(smartScheduleChange){
       const lessons=[];
-      for(const original of groupSlots){
+      const targets=singleSmartChange?lessonChange.groups.map(({slots},index)=>{
+        const [date,time]=slots[0];
+        return [date,time,courses[index].id,Math.round(courses[index].hours*60)];
+      }):groupSlots;
+      for(const original of targets){
         const result=findReplannedLessons(original,text,lessons,assignments?.[original[2]]||'');
         if(result.questions)return result;
         lessons.push(...result.lessons);
@@ -2487,6 +2540,7 @@
   }
   function teacherAvailable(teacherName,day,time) {
     if(!teacherName) return true;
+    if(flowOrder.demoTeacherAvailability)return flowOrder.demoTeacherAvailability[teacherName]?.[day]?.includes(time)??false;
     const seed=[...`${teacherName}|${day}|${time}`].reduce((sum,char)=>sum+char.charCodeAt(0),0);
     return seed%6!==0;
   }
@@ -3087,7 +3141,7 @@
     });
     const assignments=new Map();
     function add(pairs){assignments.set(JSON.stringify(pairs),Object.fromEntries(pairs));}
-    const exhaustive=options.reduce((total,list)=>total*list.length,1)<=32;
+    const exhaustive=Boolean(flowOrder.demoTeacherCandidates)||options.reduce((total,list)=>total*list.length,1)<=32;
     if(exhaustive){
       let rows=[[]];
       for(const list of options)rows=rows.flatMap(pairs=>list.map(pair=>[...pairs,pair]));
@@ -3128,6 +3182,20 @@
     }
     return bestByCourse;
   }
+  const meetsPickerCoverage=(course,minutes)=>minutes!==undefined&&minutes>=course.hours*60*0.6;
+  const pickerSelections=()=>courses.filter(pickerState).map(course=>[course.id,pickerState(course)]);
+  const validPickerCombination=({teachers,scheduledMinutes})=>courses.every(course=>
+    teachers[course.id]&&teachers[course.id]!=="未选择"&&meetsPickerCoverage(course,scheduledMinutes[course.id]));
+  function pickerChoicesWithCoverage(course,selections,validCombinations){
+    const otherSelections=selections.filter(([id])=>id!==course.id);
+    const eligible=pickerCombinationCoverage(validCombinations,otherSelections).get(course.id);
+    const initial=pickerCombinationCoverage(validCombinations,[]).get(course.id);
+    return pickerChoices(course).filter(({name})=>initial?.has(name)||specifiedChoices(course.id).includes(name)||pickerState(course)===name).map(({name})=>{
+      const combinationCoverage=eligible?.get(name);
+      return {name,coverage:otherSelections.length?combinationCoverage:initial?.get(name),recommended:combinationCoverage!==undefined,
+        hideCoverage:otherSelections.length>0&&combinationCoverage===undefined};
+    });
+  }
   const pickerTotal=course=>lessonChange?state.changeLessons.filter(row=>row[2]===course.id).length:courseLessonTotal(course);
   function pickerCourseLevelTag(course){
     const group=courseClassInfo(course.id).group;
@@ -3150,13 +3218,14 @@
     const modeLabel=['线下','OMO'].includes(mode)&&campus?`${mode} ${campus}`:mode;
     return `<div class="chips"><span class="chip mode">${escapeHtml(modeLabel)}</span>${showHours?`<span class="chip">${auditHourFormat.format(course.hours)}课时</span>`: ''}</div>`;
   }
-  function pickerCard(course,name,coverage){
+  function pickerCard(course,name,coverage,{recommended=false,hideCoverage=false}={}){
     const status=teacherStatus(name);
     const approval=pickerApprovalState(course,name);
     const subjectNeedsApproval=approval.types.includes('科目状态');
     const {approval:qualificationApproval}=teacherLessonQualification(course,name);
     const selected=pickerState(course)===name;
     const specified=specifiedChoices(course.id).includes(name);
+    const recommendationLabel=specified?"学生指定":recommended?"系统推荐":"";
     const level=teacherProfiles[name]?.level;
     const flags=`data-picker-course="${course.id}" data-teacher="${escapeHtml(name)}"`;
     const approvalAction=!approval.types.length?'':approval.passed?'<span class="approval-text">● 排课审批通过</span>':
@@ -3164,7 +3233,7 @@
       !approval.missing?'<span class="approval-text pending">● 排课审批中…</span>':
       `<button class="approval" type="button" data-picker-action="request" ${flags}>提交排课审批</button>`;
     return `<article class="card" data-teacher-card>
-      ${specified||coverage!==undefined?`<div class="recommend"><em>✦</em> ${specified?'学生指定':'系统推荐'}${coverage===undefined?'':`，可排：<b>${auditHourFormat.format(coverage/60)}</b>/${auditHourFormat.format(course.hours)} 课时`}</div>`:''}
+      ${!hideCoverage&&(specified||coverage!==undefined)?`<div class="recommend">${recommendationLabel?`<em>✦</em> ${recommendationLabel}`:''}${coverage===undefined?'':`${recommendationLabel?'，':''}可排：<b>${auditHourFormat.format(coverage/60)}</b>/${auditHourFormat.format(course.hours)} 课时`}</div>`:''}
       <button class="corner" type="button" data-select-candidate="${course.id}" ${flags} aria-pressed="${selected}" aria-label="${selected?'取消选择':'选择'}${escapeHtml(name)}">✓</button>
       <div class="card-content"><div class="card-title">${pickerLevelIcon(level)}<button type="button" class="link teacher-name" data-view-teacher-load="${escapeHtml(name)}" title="${escapeHtml(name)}">${escapeHtml(name)}</button></div>
       <div class="card-meta"><span class="org" title="${escapeHtml(teacherDepartmentFor(name))}">${escapeHtml(teacherDepartmentFor(name))}</span><button class="link" type="button" data-picker-action="availability" ${flags}>可排时段 <span class="chevron" aria-hidden="true">›</span></button></div>
@@ -3204,34 +3273,35 @@
     }
     const selected=courses.filter(pickerState);
     publishConsultDraftApprovals(selected);
-    const bestByCourse=pickerCombinationCoverage(
-      pickerData.combinations||[],selected.map(course=>[course.id,pickerState(course)]));
+    const selections=pickerSelections();
+    const validCombinations=(pickerData.combinations||[]).filter(validPickerCombination);
+    const bestByCourse=pickerCombinationCoverage(validCombinations,selections);
     const body=$('#wizardBody');
     const scroll=[body.querySelector('.left')?.scrollTop||0,body.querySelector('.right')?.scrollTop||0];
     body.classList.add('teacher-picker');
     const paneTitle=allTeachersSpecified()?'学生指定':courses.some(course=>specifiedChoices(course.id).length)?'授课老师':'系统推荐结果';
     body.innerHTML=`<div class="work"><section class="pane left" aria-label="${paneTitle}"><div class="aside-heading"><h2 class="aside-title">${paneTitle}</h2></div>
       ${courses.map(course=>{
-        const choices=pickerChoices(course);
-        const bestByTeacher=bestByCourse.get(course.id);
-        const displayedChoices=choices.map(({name})=>({name,coverage:bestByTeacher?.get(name)}));
+        const displayedChoices=pickerChoicesWithCoverage(course,selections,validCombinations);
         if(selected.length)displayedChoices.sort((a,b)=>(b.coverage??-1)-(a.coverage??-1));
         const collapsed=pickerClosedCourses.get(course.id)??Boolean(pickerState(course));
         return `<section class="course" id="picker-course-${course.id}">
           <div class="course-head"><div class="marked">${pickerCourseLevelTag(course)}<h3 class="course-title" title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</h3></div>
           ${teacherCourseChips(course)}
           <div class="course-actions"><button class="link" type="button" data-picker-action="toggle" data-picker-course="${course.id}" aria-controls="picker-grid-${course.id}" aria-expanded="${!collapsed}">${collapsed?'展开教师':'收起教师'} <span class="chevron" aria-hidden="true">${collapsed?'⌄':'⌃'}</span></button></div></div>
-          <div class="grid" id="picker-grid-${course.id}" ${collapsed?'hidden':''}>${collapsed?'':displayedChoices.map(({name,coverage})=>pickerCard(course,name,coverage)).join('')+(!specifiedChoices(course.id).length&&displayedChoices.length<4?pickerNotice(course,displayedChoices.length):'')}</div></section>`;
+          <div class="grid" id="picker-grid-${course.id}" ${collapsed?'hidden':''}>${collapsed?'':displayedChoices.map(({name,coverage,recommended,hideCoverage})=>pickerCard(course,name,coverage,{recommended,hideCoverage})).join('')+(!specifiedChoices(course.id).length&&displayedChoices.length<4?pickerNotice(course,displayedChoices.length):'')}</div></section>`;
       }).join('')}</section>
       <aside class="pane right"><div class="aside-heading"><h2 class="aside-title">已选授课老师</h2><span class="selected-count" role="status">已选择：${selected.length}/${courses.length}门</span></div>
       ${courses.map(course=>{
         const name=pickerState(course);
+        const coverage=bestByCourse.get(course.id)?.get(name);
+        const recommended=coverage!==undefined;
         return `<section class="chosen" data-picker-chosen-course="${course.id}"><header class="chosen-head"><h3 class="marked">${pickerCourseLevelTag(course)}<span>${escapeHtml(course.name)}</span></h3>${name&&specifiedChoices(course.id).length!==1?`<button class="link" type="button" data-picker-action="jump" data-picker-course="${course.id}">查看更多教师</button>`:' '}</header>
-        ${name?pickerCard(course,name,bestByCourse.get(course.id)?.get(name)):`<button class="add" type="button" data-picker-action="jump" data-picker-course="${course.id}" aria-label="为${escapeHtml(course.name)}添加老师">+</button>`}</section>`;
+        ${name?pickerCard(course,name,coverage,{recommended,hideCoverage:!recommended}):`<button class="add" type="button" data-picker-action="jump" data-picker-course="${course.id}" aria-label="为${escapeHtml(course.name)}添加老师">+</button>`}</section>`;
       }).join('')}</aside></div>`;
     body.querySelector('.left').scrollTop=scroll[0];
     body.querySelector('.right').scrollTop=scroll[1];
-    const missing=courses.some(course=>!pickerState(course)&&pickerChoices(course).length);
+    const missing=courses.some(course=>!pickerState(course)&&pickerChoicesWithCoverage(course,selections,validCombinations).length);
     const transfer=canTransferHomeroomSchedulingOrder()?'<button type="button" class="btn" data-transfer-scheduling-order>转教务处理</button>':
       canTransferPickerConsult()||canTransferRenewalFromPicker()
       ?'<button class="btn" data-transfer-consult>转教务处理</button>':'';
@@ -3833,7 +3903,9 @@
   function submitScheduleGeneration(confirmPartial=false){
     if($('.wizard').dataset.loading==='true')return;
     const missing=courses.filter(course=>!pickerState(course));
-    if(missing.some(course=>pickerChoices(course).length)||missing.length===courses.length)return;
+    const selections=pickerSelections();
+    const validCombinations=(pickerData?.combinations||[]).filter(validPickerCombination);
+    if(missing.some(course=>pickerChoicesWithCoverage(course,selections,validCombinations).length)||missing.length===courses.length)return;
     const pending=renewalPreview?[]:selectedTeacherApprovals().filter(course=>!pickerApprovalState(course,pickerState(course)).passed);
     if(pending.some(course=>pickerApprovalState(course,pickerState(course)).rejected.length)){
       pickerDialog('排课审批','<p>已选授课老师排课审批被驳回，请选择其他老师生成预排方案</p>',
@@ -4035,6 +4107,14 @@
   };
   let formalBackfill=null;
   const formalTeacherOrder=courses.map(course=>course.id);
+  let formalTeacherFilter="";
+  const teacherFilterKey=course=>JSON.stringify([course.id,selectedTeacher(course)]);
+  function filterFormalTeacherSchedule(value){
+    formalTeacherFilter=value;
+    for(const group of $("#resultPage").querySelectorAll("[data-teacher-schedule-group]")){
+      group.hidden=Boolean(value)&&group.dataset.teacherScheduleGroup!==value;
+    }
+  }
   let formalMultimediaFloor=null;
   const auditWeekday=date=>['周日','周一','周二','周三','周四','周五','周六'][utcDate(date).getUTCDay()];
   function completedPlanMarkup() {
@@ -4062,12 +4142,11 @@
         hasBackfill||=needsBackfill;
         const missingMinutes=needsBackfill&&minutesMin===null?null:needsBackfill?Math.max(0,minutesMin-inRangeMinutes):0;
         const missing=missingMinutes===null?'—':auditHours(missingMinutes/60);
-        const manual=inside.some(lesson=>state.newPlacedLessons.has(formalLessonKey(lesson)));
-        const status=needsBackfill?'人工补排':manual?'已补排':'已完成';
+        const status=needsBackfill?'人工补排':'已完成';
         const date=row.end&&row.end!==row.start?`${dateLabel(row.start)} — ${dateLabel(row.end)}`:row.end?dateLabel(row.start):`${dateLabel(row.start)} 起`;
         const keys=`data-audit-course="${escapeHtml(course.id)}" data-audit-start="${row.start}" data-audit-end="${row.end||''}" data-audit-missing-minutes="${missingMinutes??''}"`;
         const action=needsBackfill?'data-audit-backfill':inside.length?'data-audit-lessons':'';
-        const badge=action?`<button type="button" class="result-status ${needsBackfill?'unmet':'met'}${status==='已补排'?' is-backfilled':''}" ${action} ${keys}>${status}</button>`:`<span class="result-status met">${status}</span>`;
+        const badge=action?`<button type="button" class="result-status ${needsBackfill?'unmet':'met'}" ${action} ${keys}>${status}</button>`:`<span class="result-status met">${status}</span>`;
         return `<tr><td>${date}</td><td>${targetHours}</td><td>${auditHours(inRangeMinutes/60)}</td><td>${missing}</td><td>${badge}</td></tr>`;
       };
       let rows=auditRows.map(renderRow).join('');
@@ -4120,7 +4199,6 @@
   }
   const renewalMayLaunch=flowOrder?.canLaunchRenewalFormal!==false;
   let renewalHasGeneratedPlan=Boolean(flowOrder.homeroomGeneratedRenewal);
-  let renewalCanConfirm=Boolean(flowOrder.canConfirmRenewalPlan);
   const renewalPackageOptions=flowOrder?.renewalPackageOptions||[];
   const renewalPackageLinks={...flowOrder?.renewalPackageLinks};
   let renewalLatestFormalRecords=[];
@@ -4143,9 +4221,6 @@
     if(event.data?.kind==='homeroom-renewal-plan-published'){
       if(event.data.saved){
         renewalHasGeneratedPlan=true;
-        renewalCanConfirm=true;
-        const button=$('#renewalConfirmPlan');
-        if(button)button.hidden=false;
       }else notify('续排方案未保存，请重试');
       return;
     }
@@ -4309,12 +4384,59 @@
   function applySlotCell(cell,date,time,course) {
     const status=slotStatus(date,time,course);
     cell.className=`formal-teacher-slot ${status.cls}`;
-    cell.title=status.tip;
+    cell.dataset.scheduleSlotHint=status.tip;
     const key=formalLessonKey([date,time,course.id]);
     if(status.clickable) cell.dataset.teacherSlot=key; else delete cell.dataset.teacherSlot;
     if(status.cls==='is-teacher'||status.cls==='is-new') cell.dataset.lessonSlot=key; else delete cell.dataset.lessonSlot;
     if(['is-available','is-selected','is-backfill'].includes(status.cls)) cell.dataset.emptySlot=key; else delete cell.dataset.emptySlot;
     cell.innerHTML=status.label;
+  }
+  function hideScheduleDayTip() {
+    const tip=$('#formalScheduleDayTip');
+    if(tip)tip.hidden=true;
+  }
+  function showScheduleDayTip(cell) {
+    const [date,hoverTime,courseId]=cell.dataset.scheduleSlot.split('|');
+    const course=courses.find(item=>item.id===courseId);
+    const tip=$('#formalScheduleDayTip');
+    if(!course||!tip)return;
+    const teacher=selectedTeacher(course);
+    const published=formalOrderPublished||completedSmartChange;
+    const entries=state.resultLessons.flatMap(([day,time,id])=>{
+      if(day!==date)return [];
+      const scheduledCourse=courses.find(item=>item.id===id);
+      if(!scheduledCourse)return [];
+      const scheduledTeacher=selectedTeacher(scheduledCourse);
+      const teacherMatch=id===courseId||teacher!=='未选择'&&sameChangeTeacher(teacher,scheduledTeacher);
+      const kind=state.newPlacedLessons.has(formalLessonKey([day,time,id]))?'new':
+        published?(teacherMatch?'teacher':'student'):(teacherMatch?'teacher-preview':'student-preview');
+      const text=teacherMatch||scheduledTeacher==='未选择'?scheduledCourse.name:
+        plainName(scheduledTeacher)+' · '+scheduledCourse.name;
+      return [{time,kind,text}];
+    });
+    const occupied=entries.slice();
+    for(const slot of cell.closest('tbody').querySelectorAll('[data-schedule-slot]')){
+      const [day,time]=slot.dataset.scheduleSlot.split('|');
+      if(day!==date||occupied.some(entry=>changeSlotsConflict(day,time,{date:day,time:entry.time})))continue;
+      const kind=['rest','student','shared','unavailable','selected','backfill'].find(status=>slot.classList.contains('is-'+status));
+      if(kind)entries.push({
+        time,kind,
+        text:kind==='selected'?course.name+' · 已选择':
+          kind==='backfill'?'可补排':slot.dataset.scheduleSlotHint
+      });
+    }
+    if(!entries.length)entries.push({time:hoverTime,kind:'available',text:cell.dataset.scheduleSlotHint});
+    entries.sort((a,b)=>a.time.localeCompare(b.time));
+    tip.innerHTML=entries.map(({time,kind,text})=>`<li><span class="formal-schedule-day-marker ${kind}" aria-hidden="true">${kind.endsWith('-preview')?'预':''}</span><span class="formal-schedule-day-time">${escapeHtml(time.replace('-', ' ~ '))}</span><span class="formal-schedule-day-detail">${escapeHtml(text)}</span></li>`).join('');
+    tip.hidden=false;
+    const anchor=cell.getBoundingClientRect();
+    const left=Math.max(8,Math.min(anchor.left,window.innerWidth-tip.offsetWidth-8));
+    const below=anchor.bottom+8;
+    const above=anchor.top-tip.offsetHeight-8;
+    const top=below+tip.offsetHeight<=window.innerHeight-8?below:
+      Math.max(8,Math.min(above,window.innerHeight-tip.offsetHeight-8));
+    tip.style.left=left+'px';
+    tip.style.top=top+'px';
   }
   function scheduleWithPickedSlots() {
     const added=[...state.pickedSlots].map(key=>key.split('|'));
@@ -4396,8 +4518,8 @@
     const topRow=(cls.group||selectable)?`<div class="formal-lesson-top"><span class="formal-lesson-top-left">${topLabel}</span>${picker}</div>`:'';
     return `<article class="formal-lesson ${status}" title="${formalLessonStatusLabels[status]}">${topRow}<div class="formal-lesson-title"><strong>${escapeHtml(course.name)}</strong><span>${escapeHtml(plainName(teacher))}</span></div><div class="formal-lesson-meta"><span class="formal-lesson-mode">${escapeHtml(course.mode)}</span><span>${course.mode==='线上'?'Classin':'鸿寿3F-D区-401'}</span></div><div class="formal-lesson-note">备注：${escapeHtml(item[3]||'--')}</div></article>`;
   }
-  function syncRenewalBatchControls() {
-    const enabled=!state.renewalBatchClosed;
+  function syncPlanBatchControls() {
+    const enabled=!state.planBatchClosed;
     const toggle=$('#renewalToggleBatch');
     const selectAll=$('#renewalSelectAll');
     const choices=[...$('#resultPage').querySelectorAll('[data-select-result-lesson]')];
@@ -4603,6 +4725,7 @@
       state.teacherPanelCollapsed=false;
       state.restartingSchedule=false;
       state.planMode=mode;
+      formalTeacherFilter="";
       state.currentPlanCreatedAt=versionName(new Date());
       state.selectedResultLessons.clear();
       state.newPlacedLessons.clear();
@@ -4631,15 +4754,23 @@
       flowClassGroups.length?flowClassGroups:(courses.length?[{name:flowOrderTitle,index:1,courses}]:[]);
     const sideGroupInfo=courseId=>{const gi=sideGroups.findIndex(g=>g.courses.some(c=>c.id===courseId));return {index:gi,group:gi>=0?sideGroups[gi]:null,color:classColors[(gi>=0?gi:0)%classColors.length]};};
     const orderLabel=renewalPreview?'续排方案':educatorConsultScheduling?'售前咨单':'排课单';
-    const infoLabel=renewalPreview?'续排方案信息':'排课信息';
-    const sideInfoHtml=`<section class="formal-side-card"><div class="formal-side-title"><span>${infoLabel}</span><button type="button" class="formal-side-toggle" id="formalSideToggle" title="收起${infoLabel}" aria-label="收起${infoLabel}"><span aria-hidden="true">☰‹</span></button></div><div class="formal-side-info">${renewalPreview?`<p class="formal-renewal-plan-name" title="${escapeHtml(flowOrderTitle)}">${escapeHtml(flowOrderTitle)}</p>`:''}<dl class="formal-side-fields"><div><dt>学生姓名</dt><dd title="${escapeHtml(flowStudentName)}">${escapeHtml(flowStudentName)}</dd></div><div><dt>${orderLabel}总课时</dt><dd>${formatHours(classHours)}</dd></div><div><dt>${orderLabel}未排课时</dt><dd>${formatHours(remainingHours)}</dd></div></dl>${sideGroups.map(group=>{
+    const infoLabel=renewalPreview?'续排方案信息':educatorConsultScheduling?'售前咨单信息':'排课信息';
+    const planPreview=renewalPreview||educatorConsultScheduling;
+    const planName=educatorConsultScheduling?flowOrder.consultName||flowOrderTitle:flowOrderTitle;
+    const sideInfoHtml=`<section class="formal-side-card"><div class="formal-side-title"><span>${infoLabel}</span><button type="button" class="formal-side-toggle" id="formalSideToggle" title="收起${infoLabel}" aria-label="收起${infoLabel}"><span aria-hidden="true">☰‹</span></button></div><div class="formal-side-info">${planPreview?`<p class="formal-renewal-plan-name" title="${escapeHtml(planName)}">${escapeHtml(planName)}</p>`:''}<dl class="formal-side-fields"><div><dt>学生姓名</dt><dd title="${escapeHtml(flowStudentName)}">${escapeHtml(flowStudentName)}</dd></div><div><dt>${orderLabel}总课时</dt><dd>${formatHours(classHours)}</dd></div><div><dt>${orderLabel}未排课时</dt><dd>${formatHours(remainingHours)}</dd></div></dl>${sideGroups.map(group=>{
       const hours=group.courses.reduce((total,course)=>total+course.hours,0);
       const remaining=group.courses.reduce((total,course)=>total+unscheduledHours(course),0);
       const groupTitle=group.renewalLabel||(educatorConsultScheduling?escapeHtml(group.name):`班级${group.index}`);
-      const courseListTitle=isNewFormalOrder
-        ? sideGroups.length===1?flowOrderTitle:packageAssignment.newOrderName(group.name)
-        : group.name;
       const pack=flowPackages[group.index-1];
+      const singleClass=sideGroups.length===1&&!scopedCombinedScheduling;
+      const savedClassName=pack?.className||(singleClass
+        ? flowOrder.className||flowSubmission?.className||flowSubmission?.selfClass?.className
+        : '');
+      const generatedClassName=pack&&flowSubmission
+        ? packageAssignment.className({...flowSubmission,className:''},pack)
+        : group.name;
+      const courseListTitle=renewalPreview||consultPreview?group.name:
+        (savedClassName||generatedClassName).replace(/[-–—－\s]+(?:新增|变更)$/u,'');
       const classNumber=pack?.classNumber||pack?.classNo||flowOrder.classNumber||flowOrder.classNo||'—';
       return `<div class="formal-side-class-block"><div class="formal-side-class-head"><span class="formal-side-class-index">${groupTitle}</span><span class="formal-side-class-tag">${group.hoursLabel||(educatorConsultScheduling?'总课时':'班级课时')}<b>${formatHours(hours)}</b> / 未排课时<b>${formatHours(remaining)}</b></span></div>${educatorConsultScheduling?'':`<div class="formal-side-class-name">${escapeHtml(courseListTitle)}</div>${renewalPreview?'':`<div class="formal-side-class-number">班级编号：${escapeHtml(classNumber)}</div>`}`}<div class="formal-side-course-list">${group.courses.map(course=>{const done=courseScheduledHours(course.id);return `<div class="formal-side-course-row"><span title="${escapeHtml(course.name)}">${escapeHtml(course.name)}</span><b title="已排课时 / 总课时">${formatHours(done)}<small>/${formatHours(course.hours)}</small></b></div>`;}).join('')}</div></div>`;
     }).join('')}</div></section>`;
@@ -4668,6 +4799,12 @@
     const backfillCourse=courses.find(course=>course.id===formalBackfill?.courseId);
     const teacherOrder=formalBackfill?.teacherOrder||formalTeacherOrder;
     const teacherCourses=teacherOrder.map(id=>courses.find(course=>course.id===id));
+    const filterableTeachers=teacherCourses.filter(course=>selectedTeacher(course)!=="未选择");
+    if(!filterableTeachers.some(course=>teacherFilterKey(course)===formalTeacherFilter))formalTeacherFilter="";
+    const teacherFilterOptions=filterableTeachers.map(course=>{
+      const value=teacherFilterKey(course);
+      return `<option value="${escapeHtml(value)}" ${formalTeacherFilter===value?"selected":""}>${escapeHtml(course.name+"："+plainName(selectedTeacher(course)))}</option>`;
+    }).join("");
     const extraTimes=[];
     if(backfillCourse) {
       const {start,end}=formalBackfill;
@@ -4685,27 +4822,26 @@
     const weekdays=['周日','周一','周二','周三','周四','周五','周六'];
     const weekday=date=>weekdays[new Date(`${date}T00:00:00Z`).getUTCDay()];
     const calendar=`<div class="formal-calendar-grid" style="--formal-day-count:${dates.length}"><div class="formal-calendar-head formal-calendar-corner">时间/时期</div>${dates.map(date=>`<div class="formal-calendar-head">${date}<span>${weekday(date)}</span></div>`).join('')}${times.map(time=>`<div class="formal-time">${time.replace('-', ' ~ ')}</div>${dates.map(date=>{const cards=calendarCards.filter(({item})=>item[0]===date&&item[1]===time);return `<div class="formal-calendar-cell">${cards.map(({item,teacher,status})=>{const course=courses.find(c=>c.id===item[2]);return formalLessonCard(item,course,teacher||selectedTeacher(course),status==='pending'||status==='conflict'||batchManualTimeChange&&status==='change',sideGroupInfo(course.id),status);}).join('')}</div>`;}).join('')}`).join('')}</div>`;
-    const teacherSchedule=`<table class="formal-teacher-table"><thead><tr><th>科目</th><th>教师姓名</th><th>上课时段</th>${scheduleDays.map(date=>`<th data-schedule-date="${date}" class="${formalBackfill&&date>=formalBackfill.start&&date<=formalBackfill.end?'formal-backfill-date':''}">${date}<small>(${weekday(date)})</small></th>`).join('')}<th>操作</th></tr></thead><tbody>${teacherCourses.map((course,teacherIndex)=>{return scheduleTimes.map((time,index)=>`<tr>${index===0?`<td class="formal-merged" rowspan="${scheduleTimes.length}"><div class="formal-course-teacher-cell"><div class="formal-course-heading">${formalClassLabel(sideGroupInfo(course.id).group)}<span>${escapeHtml(course.name)}</span></div><button class="formal-add-teacher" type="button" data-formal-add-teacher="${course.id}"><span aria-hidden="true">＋</span> 添加教师</button></div></td><td class="formal-merged" rowspan="${scheduleTimes.length}"><div class="formal-teacher-order"><span>${escapeHtml(selectedTeacher(course))}</span><div class="formal-teacher-order-actions" data-formal-teacher-index="${teacherIndex}"><button type="button" data-formal-teacher-move="-1" aria-label="上移" title="上移" ${teacherIndex===0?'disabled':''}>↑</button><button type="button" data-formal-teacher-move="1" aria-label="下移" title="下移" ${teacherIndex===teacherCourses.length-1?'disabled':''}>↓</button></div></div></td>`:''}<td>${time}</td>${scheduleDays.map(date=>{const status=slotStatus(date,time,course);const slotKey=formalLessonKey([date,time,course.id]);const slotAttrs=status.clickable?` data-teacher-slot="${slotKey}"`:'';const lessonAttrs=(status.cls==='is-teacher'||status.cls==='is-new')?` data-lesson-slot="${slotKey}"`:(['is-available','is-selected','is-backfill'].includes(status.cls))?` data-empty-slot="${slotKey}"`:'';return `<td class="formal-teacher-slot ${status.cls}"${slotAttrs}${lessonAttrs} title="${escapeHtml(status.tip)}">${status.label}</td>`;}).join('')}${index===0?`<td class="formal-merged" rowspan="${scheduleTimes.length}"><button class="formal-link-button" type="button">删除</button></td>`:''}</tr>`).join('');}).join('')}</tbody></table>`;
-    const scheduleTitle=educatorConsultScheduling?flowOrder.consultName||flowOrderTitle:flowOrderTitle;
-    $('#resultPage').innerHTML=`<div class="formal-toolbar"><div class="formal-toolbar-left"><button class="formal-back" id="formalBack">‹ 返回</button>${renewalPreview?`<span class="formal-renewal-notice"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10" stroke="currentColor"/></svg><span>续排方案内课次，<strong>不占用学生、教师时间，仅供参考。</strong>${educatorRenewalOperation?'':' 如需转为正式排课，请点击【生成正式排课】按钮。'}</span></span>`:`<strong class="formal-toolbar-title" title="${escapeHtml(scheduleTitle)}">${escapeHtml(scheduleTitle)}</strong>`}</div><div class="formal-toolbar-right">
+    const teacherSchedule=`<table class="formal-teacher-table"><thead><tr><th>科目</th><th>教师姓名</th><th>上课时段</th>${scheduleDays.map(date=>`<th data-schedule-date="${date}" class="${formalBackfill&&date>=formalBackfill.start&&date<=formalBackfill.end?'formal-backfill-date':''}">${date}<small>(${weekday(date)})</small></th>`).join('')}<th>操作</th></tr></thead>${teacherCourses.map(course=>{const key=teacherFilterKey(course);return `<tbody data-teacher-schedule-group="${escapeHtml(key)}" ${formalTeacherFilter&&formalTeacherFilter!==key?"hidden":""}>${scheduleTimes.map((time,index)=>`<tr>${index===0?`<td class="formal-merged" rowspan="${scheduleTimes.length}"><div class="formal-course-teacher-cell"><div class="formal-course-heading">${formalClassLabel(sideGroupInfo(course.id).group)}<span>${escapeHtml(course.name)}</span></div><button class="formal-add-teacher" type="button" data-formal-add-teacher="${course.id}"><span aria-hidden="true">＋</span> 添加教师</button></div></td><td class="formal-merged" rowspan="${scheduleTimes.length}"><div class="formal-teacher-order"><span>${escapeHtml(selectedTeacher(course))}</span></div></td>`:''}<td>${time}</td>${scheduleDays.map(date=>{const status=slotStatus(date,time,course);const slotKey=formalLessonKey([date,time,course.id]);const slotAttrs=status.clickable?` data-teacher-slot="${slotKey}"`:'';const lessonAttrs=(status.cls==='is-teacher'||status.cls==='is-new')?` data-lesson-slot="${slotKey}"`:(['is-available','is-selected','is-backfill'].includes(status.cls))?` data-empty-slot="${slotKey}"`:'';return `<td class="formal-teacher-slot ${status.cls}" data-schedule-slot="${escapeHtml(slotKey)}" data-schedule-slot-hint="${escapeHtml(status.tip)}"${slotAttrs}${lessonAttrs}>${status.label}</td>`;}).join('')}${index===0?`<td class="formal-merged" rowspan="${scheduleTimes.length}"><button class="formal-link-button" type="button">删除</button></td>`:''}</tr>`).join('')}</tbody>`;}).join('')}</table>`;
+    $('#resultPage').innerHTML=`<div class="formal-toolbar"><div class="formal-toolbar-left"><button class="formal-back" id="formalBack">‹ 返回</button>${planPreview?`<span class="formal-renewal-notice"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5a4 4 0 0 1 0 6m2-8a7 7 0 0 1 0 10" stroke="currentColor"/></svg><span>${renewalPreview?'续排方案':'售前咨单方案'}内课次，<strong>不占用学生、教师时间，仅供参考。</strong>${renewalPreview&&!educatorRenewalOperation?' 如需转为正式排课，请点击【生成正式排课】按钮。':''}</span></span>`:`<strong class="formal-toolbar-title" title="${escapeHtml(flowOrderTitle)}">${escapeHtml(flowOrderTitle)}</strong>`}</div><div class="formal-toolbar-right">
       ${canTransferHomeroomSchedulingOrder()?'<button type="button" data-transfer-scheduling-order>转教务处理</button>':''}
       <button type="button" id="formalRestartSchedule">重新排课</button>
       ${formalToolbarDropdown('预览课表','formalPreviewOptions','<button type="button" id="formalExportTeacherSchedule">预览教师课表</button><button type="button" id="formalStudentPreview">预览学生课表</button>')}
       ${formalToolbarDropdown('排课方案','formalPlanOptions',`<button type="button" id="formalSavePlan">保存排课方案</button><button type="button" id="formalSwitchPlan" ${state.versions.length?'':'disabled'}>切换排课方案</button>`)}
-      <button type="button" id="formalViewSchedule">排课结果</button>${renewalPreview
-        ? `${educatorRenewalOperation?'':`<div class="renewal-formal-action" role="group" aria-label="正式排课"><button type="button" class="primary" id="formalFinish" ${renewalMayLaunch?'':'disabled'}>生成正式排课</button><button type="button" id="renewalOperationLog" aria-label="查看操作记录" title="查看操作记录" aria-haspopup="dialog"><span aria-hidden="true">☷</span></button></div>`}${homeroomScheduleView?`<button type="button" class="primary" id="renewalConfirmPlan" ${renewalCanConfirm?'':'hidden'}>确认方案</button>`:`<button type="button" class="formal-plan-generate" id="renewalGeneratePlan" ${flowOrder.canLaunchRenewalFormal?'disabled':''}>生成排课方案</button>`}`
+      ${state.planMode==='人工排课'?'':'<button type="button" id="formalViewSchedule">排课结果</button>'}${renewalPreview
+        ? `${educatorRenewalOperation?'':`<div class="renewal-formal-action" role="group" aria-label="正式排课"><button type="button" class="primary" id="formalFinish" ${renewalMayLaunch?'':'disabled'}>生成正式排课</button><button type="button" id="renewalOperationLog" aria-label="查看操作记录" title="查看操作记录" aria-haspopup="dialog"><span aria-hidden="true">☷</span></button></div>`}${homeroomScheduleView?'':`<button type="button" class="formal-plan-generate" id="renewalGeneratePlan" ${flowOrder.canLaunchRenewalFormal?'disabled':''}>生成排课方案</button>`}`
         : `<button type="button" class="${educatorConsultScheduling?'formal-plan-generate':'primary'}" id="formalFinish" ${formalOrderPublished||completedSmartChange?'disabled':''}>${educatorConsultScheduling?'生成排课方案':`结束${orderLabel}`}</button>`}</div></div>
       <div class="formal-layout${state.sideCollapsed?' side-collapsed':''}"><aside class="formal-side-column" id="formalScheduleInfo">${sideInfoHtml}</aside><div class="formal-main-column">
       <section class="formal-workspace"><header class="formal-workspace-head formal-teaching-header"><div class="formal-teaching-heading"><h2>教师排课</h2>${educatorConsultScheduling||renewalPreview?'':'<button type="button" id="formalRefresh">↻ 更新排课数据</button>'}</div><div class="formal-head-actions"><div class="formal-head-group group-info">${formalMultimediaDropdown()}<button id="formalViewOrderInfo" type="button" aria-controls="formalScheduleInfo" aria-expanded="${!state.sideCollapsed}">${infoLabel}</button><button id="formalViewApproval" type="button">审批结果</button>${isChangeFormalOrder||educatorConsultScheduling||renewalPreview?'':homeroomOrderOrigin?'<button id="formalViewRenewal" type="button">续排方案</button>':'<button id="formalViewConsult" type="button">售前咨单</button>'}</div><button type="button" id="formalToggleTeaching" class="formal-teaching-toggle" aria-controls="formalTeacherWorkContent" aria-expanded="${!state.teacherPanelCollapsed}" aria-label="${state.teacherPanelCollapsed?'展开教师排课':'收起教师排课'}">⌄</button></div></header><div id="formalTeacherWorkContent" ${state.teacherPanelCollapsed?'hidden':''}><div class="formal-linked-teachers"><span>已关联教师：</span>${[...new Set(courses.map(c=>selectedTeacher(c)))].map(t=>`<span class="formal-teacher-chip">${escapeHtml(t)} ×</span>`).join('')}<div class="formal-legend"><span class="published">已发布</span><span class="pending">待发布</span><span class="change">待变更</span><span class="conflict">冲突</span></div></div>
-      ${renewalPreview?`<div class="formal-renewal-actions">
+      ${planPreview?`<div class="formal-plan-actions">
         <div class="formal-actions"><button type="button" id="formalAddLesson">添加课程时间</button><button type="button" id="renewalChooseTeacher">选择教师</button><button type="button" id="viewConfirmedRequirements">查看排课要求</button><button type="button" id="renewalFindLessons">查找可用课次</button><button type="button" id="renewalClearEmptyLessons">清除空白课次</button></div>
-        <div class="formal-actions formal-batch-actions"><button type="button" id="renewalToggleBatch" class="formal-active-action" aria-pressed="true"><span aria-hidden="true">◉</span> 关闭批量操作</button><button type="button" id="renewalSelectAll" aria-pressed="false"><span aria-hidden="true">◯</span> 全选</button><button disabled>时间调整</button><button disabled>关联课程</button><button disabled>关联教师</button><button disabled>删除节课</button></div>
+        <div class="formal-actions formal-batch-actions"><button type="button" id="renewalToggleBatch" class="formal-active-action" aria-pressed="true"><span aria-hidden="true">◉</span> 关闭批量操作</button><button type="button" id="renewalSelectAll" aria-pressed="false"><span aria-hidden="true">◯</span> 全选</button><button disabled>时间调整</button><button disabled>关联课程</button><button disabled>关联教师</button><button disabled>删除节课</button><button disabled>添加课号</button></div>
       </div>`:`<div class="formal-actions"><button id="formalAddLesson">添加课程时间</button>${homeroomScheduleView?'<button type="button" id="renewalChooseTeacher">选择教师</button>':''}<button type="button" id="formalCheckSmartChangeConflicts">冲突检测</button><button type="button" id="formalSmartChangeConflictDetails">冲突详情</button><button id="viewConfirmedRequirements">查看排课要求</button><button>查找可用课次</button><button>清除空白课次</button><button>回写班级</button><button>回写班级课表</button><button>查看回写记录</button><button id="formalScheduleLog" type="button">排课日志</button></div>
       <div class="formal-actions formal-batch-actions"><button class="formal-active-action">◉ 关闭批量操作</button><button>◯ 全选</button><button disabled>时间调整</button><button disabled>关联课程</button><button disabled>关联教师</button><button disabled>关联教室</button><button disabled>取消教室</button><button disabled>删除书课</button><button disabled>添加备注</button><button disabled>回写选中课次</button><button disabled>修改授课模式</button><button disabled>添加课号</button></div>`}
       <p class="formal-generated-summary" role="status">${lessons.length?`已生成 ${lessons.length} 节 · 未排 ${Math.max(0,remainingHours)} 课时`:renewalPreview&&!state.currentPlanCreatedAt?'尚未生成排课方案':'暂无符合当前策略及师生日程的课节'}</p><div class="formal-calendar-card"><div class="formal-calendar-scroll">${calendar}</div></div><div class="formal-panel-grip">↧</div></div>
-      <section class="formal-bottom-panel"><header class="formal-workspace-head"><h2>教师日程 <span class="formal-calendar-icon">▦</span></h2>${backfillCourse?`<div class="formal-backfill-hint"><strong>${escapeHtml(backfillCourse.name)}</strong><span>${formalBackfill.start} 至 ${formalBackfill.end}</span><span>需补排${formalBackfill.needed}</span><span id="formalBackfillSelectedHours" aria-live="polite">已选${selectedBackfillHours()}</span><button type="button" data-close-audit-backfill>取消补排</button></div>`:'<span class="formal-collapse">⌄</span>'}</header><div class="formal-bottom-content">${homeroomScheduleView?'':'<div class="formal-schedule-tabs"><button class="active">日程总览</button><button>日程详情</button></div>'}<div class="formal-bottom-filters"><label>日期<input value="${scheduleDays[0]}　至　${scheduleDays.at(-1)}" readonly></label><label>时段<input value="${scheduleTimes.join(';')}" readonly></label><label>星期<select><option>请选择</option></select></label><div class="formal-filter-actions"><button>重置</button><button class="primary">查询</button></div></div><div class="formal-calendar-legend"><strong>图例：</strong><span class="leave">老师有课</span><span class="rest">老师休假</span><span class="available">可排</span>${backfillCourse?'<span class="backfill">可补排</span>':''}<span class="unavailable">不可排（未到排课时间）</span><span class="student">学生有课</span><span class="shared">老师&学生都有课</span><span class="selected">已选择</span><span class="new">新排</span></div><div class="formal-teacher-scroll">${teacherSchedule}</div></div></section></section>
+      <section class="formal-bottom-panel"><header class="formal-workspace-head"><h2>教师日程 <span class="formal-calendar-icon">▦</span></h2>${backfillCourse?`<div class="formal-backfill-hint"><strong>${escapeHtml(backfillCourse.name)}</strong><span>${formalBackfill.start} 至 ${formalBackfill.end}</span><span>需补排${formalBackfill.needed}</span><span id="formalBackfillSelectedHours" aria-live="polite">已选${selectedBackfillHours()}</span><button type="button" data-close-audit-backfill>取消补排</button></div>`:'<span class="formal-collapse">⌄</span>'}</header><div class="formal-bottom-content">${homeroomScheduleView?'':'<div class="formal-schedule-tabs"><button class="active">日程总览</button><button>日程详情</button></div>'}<div class="formal-bottom-filters"><label>日期<input value="${scheduleDays[0]}　至　${scheduleDays.at(-1)}" readonly></label><label>时段<input value="${scheduleTimes.join(';')}" readonly></label><label>星期<select><option>请选择</option></select></label><label>老师<select id="formalTeacherFilter"><option value="">全部</option>${teacherFilterOptions}</select></label><div class="formal-filter-actions"><button type="button" data-reset-formal-teacher-filter>重置</button><button class="primary">查询</button></div></div><div class="formal-calendar-legend"><strong>图例：</strong><span class="leave">老师有课</span><span class="rest">老师休假</span><span class="available">可排</span>${backfillCourse?'<span class="backfill">可补排</span>':''}<span class="unavailable">不可排（未到排课时间）</span><span class="student">学生有课</span><span class="shared">老师&学生都有课</span><span class="selected">已选择</span><span class="new">新排</span></div><div class="formal-teacher-scroll">${teacherSchedule}</div></div></section></section>
       </div></div>
-      ${renewalPreview?'':'<footer class="formal-fixed-footer"><button id="formalCancel">取消</button><button class="primary" id="formalSubmit">提交</button></footer>'}<div id="formalDialog" class="formal-dialog-backdrop" hidden></div><div id="teacherScheduleDrawer" class="teacher-schedule-backdrop" hidden></div><div id="formalLessonPopover" class="formal-lesson-popover" hidden><button type="button" data-lesson-action="delete">删除课节</button><button type="button" data-lesson-action="adjust">调整课节</button></div><div id="formalLessonConfirm" class="formal-lesson-confirm-backdrop" hidden><div class="formal-lesson-confirm-window" role="dialog" aria-modal="true" aria-labelledby="formalLessonConfirmText"><h3 id="formalLessonConfirmText"></h3><div class="formal-lesson-confirm-actions"><button type="button" data-lesson-confirm="cancel">取消</button><button type="button" class="primary" data-lesson-confirm="ok">确认</button></div></div></div><div id="formalAdjustTip" class="formal-adjust-tip" hidden><span>调整课节：点击空白格子移动课节，或点击其他绿色课节互换时间</span><button type="button" data-lesson-adjust-cancel>取消调整</button></div>`;
+      ${renewalPreview?'':'<footer class="formal-fixed-footer"><button id="formalCancel">取消</button><button class="primary" id="formalSubmit">提交</button></footer>'}<div id="formalDialog" class="formal-dialog-backdrop" hidden></div><div id="teacherScheduleDrawer" class="teacher-schedule-backdrop" hidden></div><ul id="formalScheduleDayTip" class="formal-schedule-day-tip" role="tooltip" hidden></ul><div id="formalLessonPopover" class="formal-lesson-popover" hidden><button type="button" data-lesson-action="delete">删除课节</button><button type="button" data-lesson-action="adjust">调整课节</button></div><div id="formalLessonConfirm" class="formal-lesson-confirm-backdrop" hidden><div class="formal-lesson-confirm-window" role="dialog" aria-modal="true" aria-labelledby="formalLessonConfirmText"><h3 id="formalLessonConfirmText"></h3><div class="formal-lesson-confirm-actions"><button type="button" data-lesson-confirm="cancel">取消</button><button type="button" class="primary" data-lesson-confirm="ok">确认</button></div></div></div><div id="formalAdjustTip" class="formal-adjust-tip" hidden><span>调整课节：点击空白格子移动课节，或点击其他绿色课节互换时间</span><button type="button" data-lesson-adjust-cancel>取消调整</button></div>`;
     if(published){
       for(const id of ['formalRestartSchedule','formalAddLesson','formalSubmit',...(homeroomScheduleView?['renewalChooseTeacher']:[])]){
         const button=document.getElementById(id);
@@ -4718,7 +4854,7 @@
         if(control instanceof HTMLButtonElement)control.disabled=true;
       });
     }
-    if(renewalPreview)syncRenewalBatchControls();
+    if(planPreview)syncPlanBatchControls();
     if(homeroomOrderDetail&&packageAssignment.schedulingHandler(flowOrder)==='self'&&!published){
       try{localStorage.setItem(homeroomOperationKey(),JSON.stringify(resultSnapshot()));}catch{}
     }
@@ -4951,11 +5087,18 @@
     popover.style.left=`${left}px`;
     popover.style.top=`${top}px`;
   }
+  $('#resultPage').addEventListener('change',event=>{
+    if(event.target.id==='formalTeacherFilter')filterFormalTeacherSchedule(event.target.value);
+  });
   $('#resultPage').addEventListener('pointerover',event=>{
+    const cell=event.target.closest('[data-schedule-slot]');
+    if(cell&&event.pointerType==='mouse'&&!cell.contains(event.relatedTarget))showScheduleDayTip(cell);
     const trigger=event.target.closest('.is-backfilled[data-audit-lessons]');
     if(event.pointerType==='mouse'&&trigger&&!trigger.contains(event.relatedTarget))openAuditLessons(trigger,{hover:true});
   });
   $('#resultPage').addEventListener('pointerout',event=>{
+    const cell=event.target.closest('[data-schedule-slot]');
+    if(cell&&!cell.contains(event.relatedTarget))hideScheduleDayTip();
     const trigger=event.target.closest('.is-backfilled[data-audit-lessons]');
     const popover=$('#formalAuditLessons');
     if(trigger&&popover?.anchor===trigger&&popover.openedByHover&&!trigger.contains(event.relatedTarget))popover.hidePopover();
@@ -5023,7 +5166,9 @@
     $('#orderPage').hidden=false;
     editEducatorRequirements(null,{restart:true});
   }
+  window.addEventListener('resize',hideScheduleDayTip);
   document.addEventListener('scroll',event=>{
+    hideScheduleDayTip();
     if(event.target?.classList?.contains('formal-teacher-scroll')) hideLessonPopover();
   },true);
   document.addEventListener('keydown',event=>{
@@ -5058,6 +5203,7 @@
   document.addEventListener('click',event=>{
     if(!event.target.closest('[data-formal-menu]'))closeFormalMenus();
     if(!event.target.closest('.formal-lesson-popover')&&!event.target.closest('#formalLessonConfirm')&&!event.target.closest('[data-lesson-slot]')) hideLessonPopover();
+    if(event.target.closest('[data-schedule-slot]'))hideScheduleDayTip();
     if(event.target.id==='formalLessonConfirm') {closeLessonConfirm();return;}
     if(event.target.id==='flowRequirementsOverlay') {closeRequirementReview();return;}
     if(event.target.id==='teacherScheduleDrawer') {closeTeacherScheduleDrawer();return;}
@@ -5201,6 +5347,15 @@
     if(button.id==='saveTeacherSupplement') {
       const value=$('#teacherDirectSupplement')?.value.trim();
       if(!value) {notify('请先填写补充排课要求');return;}
+      if(!demoAnalysis.demoAnalysisMatch(demoRequirementKind(),value)){
+        closeRequirementReview();
+        editEducatorRequirements();
+        educatorAnalysisPassed=false;
+        educatorAnalysisIssues=[demoAnalysis.demoAnalysisFailure];
+        rememberPendingAnalysis();
+        renderEducatorRequirementPage();
+        return;
+      }
       recordEducatorSupplement(value,[]);
       state.supplement=[state.supplement.trim(),value].filter(Boolean).join('\n');
       closeRequirementReview();
@@ -5376,10 +5531,6 @@
       return;
     }
     if(button.id==='formalAddLesson') {openFormalDialog('manualLesson');return;}
-    if(button.id==='renewalConfirmPlan'&&renewalCanConfirm){
-      notifyHomeroomSupplement('homeroom-renewal-confirm-plan');
-      return;
-    }
     if(button.id==='renewalGeneratePlan'){
       const {lessons}=scheduleWithPickedSlots();
       const error=previewPlanError(lessons);
@@ -5408,27 +5559,19 @@
     if(button.id==='renewalClearEmptyLessons') {notify('当前方案暂无空白课次');return;}
     if(button.id==='renewalToggleBatch'||button.id==='renewalSelectAll') {
       const selectAll=button.id==='renewalSelectAll';
-      if(!selectAll)state.renewalBatchClosed=!state.renewalBatchClosed;
+      if(!selectAll)state.planBatchClosed=!state.planBatchClosed;
       const checked=selectAll&&button.getAttribute('aria-pressed')==='false';
       state.selectedResultLessons.clear();
       for(const choice of $('#resultPage').querySelectorAll('[data-select-result-lesson]')) {
         choice.checked=checked;
         if(checked)state.selectedResultLessons.add(choice.dataset.selectResultLesson);
       }
-      syncRenewalBatchControls();
+      syncPlanBatchControls();
       return;
     }
-    if(button.hasAttribute('data-formal-teacher-move')) {
-      const order=formalBackfill?.teacherOrder||formalTeacherOrder;
-      const index=Number(button.parentElement.dataset.formalTeacherIndex);
-      const direction=Number(button.dataset.formalTeacherMove);
-      const target=index+direction;
-      if(target<0||target>=order.length)return;
-      [order[index],order[target]]=[order[target],order[index]];
-      renderResultKeepingScheduleScroll();
-      const actions=$('[data-formal-teacher-index="'+target+'"]');
-      const next=actions.querySelector('[data-formal-teacher-move="'+direction+'"]:enabled')||actions.querySelector('button:enabled');
-      next?.focus({preventScroll:true});
+    if(button.hasAttribute('data-reset-formal-teacher-filter')){
+      $('#formalTeacherFilter').value='';
+      filterFormalTeacherSchedule('');
       return;
     }
     if(button.hasAttribute('data-formal-add-teacher')){
@@ -5487,15 +5630,10 @@
       syncTimeControl(control);
       return;
     }
-    if(button.hasAttribute('data-view-package')) {
-      const child=packageAssignment.children(flowOrder)[Number(button.dataset.viewPackage)];
-      if(child)window.openEducatorPackageOrder?.(child);
-      return;
-    }
     if(button.hasAttribute('data-reject-package')||button.id==='educatorRejectOrder'&&!button.hidden){
       const index=button.dataset.rejectPackage;
-      const child=index===undefined?null:packageAssignment.children(flowOrder)[Number(index)];
-      if(index!==undefined&&!canRejectEducatorOrder(child))return;
+      const child=index===undefined?null:packageAssignment.children(flowOrder).find(child=>child.packageIndex===Number(index));
+      if(index!==undefined&&(!child||!packageAssignment.canDetach(flowOrder,Number(index))))return;
       const dialog=$('#educatorRejectOrderDialog');
       if(child)dialog.dataset.packageIndex=index;
       else delete dialog.dataset.packageIndex;
@@ -5825,7 +5963,7 @@
     if(button.hasAttribute('data-select-candidate')) {
       const courseId=button.dataset.selectCandidate;
       const course=courses.find(item=>item.id===courseId);
-      if(!course||!pickerChoices(course).some(({name})=>name===button.dataset.teacher))return;
+      if(!course)return;
       if(state.selected[courseId]===button.dataset.teacher){
         delete state.selected[courseId];
         pickerClosedCourses.delete(courseId);
@@ -5833,6 +5971,7 @@
         if(renewalPreview&&homeroomSupplement)saveRenewalProgress();
         return;
       }
+      if(!pickerChoices(course).some(({name})=>name===button.dataset.teacher))return;
       const source=button.closest('.left')?button.closest('[data-teacher-card]'):null;
       const origin=source?.getBoundingClientRect();
       state.selected[courseId]=button.dataset.teacher;
@@ -5859,8 +5998,8 @@
     try{
       const index=$('#educatorRejectOrderDialog').dataset.packageIndex;
       const current=packageAssignment.combined(flowOrder)?packageAssignment.summarize(flowOrder):packageAssignment.apply(flowOrder);
-      const target=index===undefined?current:current.childOrders?.[Number(index)];
-      if(!canRejectEducatorOrder(target)||!packageAssignment.reject(index===undefined?flowOrder:target,input.value)){
+      const target=index===undefined?current:current.childOrders?.find(child=>child.packageIndex===Number(index));
+      if(!canRejectEducatorOrder(target)||!packageAssignment.reject(flowOrder,input.value,index===undefined?null:Number(index))){
         notify('当前状态不可驳回');return;
       }
       if(!packageAssignment.combined(flowOrder))Object.assign(flowOrder,packageAssignment.apply(flowOrder));
@@ -5970,7 +6109,7 @@
     if(t.hasAttribute('data-select-result-lesson')) {
       if(t.checked) state.selectedResultLessons.add(t.dataset.selectResultLesson);
       else state.selectedResultLessons.delete(t.dataset.selectResultLesson);
-      if(renewalPreview)syncRenewalBatchControls();
+      if(renewalPreview||educatorConsultScheduling)syncPlanBatchControls();
       return;
     }
     if(t.hasAttribute('data-schedule-timezone-choice')) {
@@ -6134,8 +6273,7 @@
     else if(homeroomNewOrder)openEducatorRequirementPage();
     else{
       const pending=changeAnalysisReview&&restorePendingAnalysis();
-      if(pending)awaitingSingleReplanConfirmation=false;
-      if(smartReplan||smartTimeChange&&lessonChange.batch)educatorRequirementDraft??=currentEducatorRequirementDraft();
+      if(smartScheduleChange)educatorRequirementDraft??=currentEducatorRequirementDraft();
       openWizard(1);
       if(!smartReplan&&(submittingTeacherChange||lessonChange?.autoAnalyze)&&!pending)analyzeSupplement();
     }

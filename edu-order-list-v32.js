@@ -13,8 +13,8 @@
   assignDialog.addEventListener('close',()=>{if(!assignDialog.open)pendingAssignment=null;});
   assignee.addEventListener('input',()=>assignee.setCustomValidity(''));
   window.openEducatorOrderAssignment=(orders,{packageIndex=null,onAssigned}={})=>{
-    const targets=orders.flatMap(order=>assignment.pending(order))
-      .filter(child=>packageIndex==null||child.packageIndex===packageIndex);
+    const targets=packageIndex==null?orders.flatMap(order=>assignment.pending(order)):
+      orders.filter(order=>assignment.canDetach(order,packageIndex));
     if(!targets.length)return false;
     pendingAssignment={orders,packageIndex,onAssigned};
     $('#educatorSelectedOrderCount').textContent=targets.length;
@@ -27,15 +27,11 @@
   $('#educatorOrderAssignForm').addEventListener('submit',event=>{
     event.preventDefault();
     if(!pendingAssignment)return;
-    const staff=assignment.findEducator(assignee.value);
-    if(!staff){
-      assignee.setCustomValidity('请从查询结果中选择教务');
-      assignee.reportValidity();
-      return;
-    }
+    const name=assignee.value.trim();
+    if(!name){assignee.setCustomValidity('请输入教务姓名');assignee.reportValidity();return;}
     const {orders,packageIndex,onAssigned}=pendingAssignment;
     try{
-      const assigned=assignment.assign(orders,packageIndex,staff.name);
+      const assigned=assignment.assign(orders,packageIndex,name);
       assignDialog.close();
       onAssigned?.(assigned);
     }catch{
@@ -174,7 +170,61 @@
   combinationScenario.submission.packages=combinationScenario.submission.courses.map(course=>({
     name:'英联邦-英联邦学科-'+course.item+'-1v1',system:course.system,item:course.item,courses:[course]
   }));
+  const jointDemoDates={start:"2026-12-21",end:"2026-12-27"};
+  const jointDemoTeachers={
+    数学:["郑扬扬(VA000755)","荷超(VA000144)","崔昕瑜(VA001736)","周文博(DEMO091)","沈嘉宁(DEMO092)"],
+    物理:["王紫(VA001968)","夏红微(VA002413)","梁可欣(DEMO093)","陈一帆(DEMO094)","宋明远(DEMO095)"],
+    化学:["郑迪丽热巴普提(VA001688)","杨红艳(VA001642)","姜雪竹(VA002901)","徐思齐(DEMO096)","许安然(DEMO097)"]
+  };
+  const jointDemoCalendars=[
+    {"2026-12-22":["10:30-12:30"],"2026-12-23":["08:20-10:20"],"2026-12-25":["08:20-10:20"]},
+    {"2026-12-23":["10:30-12:30"],"2026-12-24":["13:30-15:30"],"2026-12-26":["08:20-10:20"]},
+    {"2026-12-22":["13:30-15:30"],"2026-12-24":["16:00-18:00"],"2026-12-27":["08:20-10:20"]},
+    {"2026-12-22":["10:30-12:30"],"2026-12-24":["13:30-15:30"],"2026-12-25":["13:30-15:30"]},
+    {"2026-12-23":["10:30-12:30"],"2026-12-24":["16:00-18:00"],"2026-12-26":["08:20-10:20"]}
+  ];
+  const jointDemo=makeScenarioOrder(9,"联动推荐",{
+    courses:[mathScenario,physicsScenario,chemistryScenario].map(course=>({...course,hours:6})),analysis:"SUCCESS",
+    requirement:"数学、物理、化学各6课时，每节2课时。周二至周日可排，三个科目的课节不能重叠。",
+    demoTeacherCandidates:jointDemoTeachers,
+    demoTeacherAvailability:Object.fromEntries(Object.values(jointDemoTeachers).flatMap(teachers=>
+      teachers.map((name,index)=>[name,jointDemoCalendars[index]])))
+  });
+  Object.assign(jointDemo,{start:jointDemoDates.start,className:"演示学员09-ALEVEL-数学&物理&化学-联动推荐-1V1"});
+  Object.assign(jointDemo.submission,jointDemoDates);
+  jointDemo.strategyAnalysis.strategy={...jointDemoDates,frequencyPeriod:"week",frequencyMin:2,frequencyMax:3,
+    timeRules:[{type:"常规",weekdays:[],allDay:false,start:"",end:""}]};
+  scenarioOrders.unshift(jointDemo);
   scenarioOrders.push(combinationScenario);
+  const pendingCombinationExamples = [
+    {serial:10,groups:[[mathScenario,physicsScenario],[computingScenario]],analysis:"SUCCESS",
+      requirement:"数学、物理和计算机各4课时。数学与物理优先周二、周四晚课，计算机优先周六上午。每节2课时。"},
+    {serial:11,groups:[[chemistryScenario],[computingScenario],[{...makeScenarioCourse("统计",{item:"AP",mode:"线上",hours:6}),system:"美联邦学科",board:"College Board",grade:"",courseName:"AP-统计-College Board-线上"}]],
+      requirement:"化学和计算机各4课时，统计6课时。周一至周五18:30以后可排，每节2课时。"},
+    {serial:12,groups:[[physicsScenario],[computingScenario]],change:true,
+      requirement:"将物理和计算机各一节课从工作日晚课移到周末10:30—12:30，两节课不能重叠。"}
+  ].map(({serial,groups,change,analysis,requirement})=>{
+    const packages=groups.map(group=>{
+      const {system,item}=group[0];
+      const name=system+"-"+item+"-1V1";
+      return {name,system,item,courses:group.map(course=>({...course,package:name}))};
+    });
+    const courses=packages.flatMap(pack=>pack.courses);
+    const order=makeScenarioOrder(serial,"组合单·待分配",{
+      status:"待分配",analysis,courses,requirement,source:serial===11?"homeroom":"advisor",
+      applicant:serial===11?"李春玲":"演示顾问",
+      ...(change?{change:{
+        types:["非换老师","变更上课时间"],requirement,discussed:"否",reasons:["学生原因 / 学校活动"],
+        original:courses.map((course,index)=>({
+          ...scenarioLesson(course,index===0?"2026-12-22":"2026-12-24","18:30-20:30"),
+          package:course.package,teacher:course.historicalTeacher||"郑扬扬(VA000755)"
+        }))
+      }}:{})
+    });
+    Object.assign(order.submission,{packages,schedulingHandler:"educator"});
+    return order;
+  });
+  scenarioOrders.push(...pendingCombinationExamples);
   const readSaved = key => {
     try { const value=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(value)?value.filter(order=>order?.submission&&Array.isArray(order.submission.courses)):[]; }
     catch { return []; }
@@ -185,7 +235,7 @@
   const individualStatuses=statusField.innerHTML;
   function syncStatusField(){
     const previous=statusField.value;
-    statusField.innerHTML=mode==='combined'?'<option value="">选择状态</option><option>待分配</option><option>处理中</option><option>已完成</option>':individualStatuses;
+    statusField.innerHTML=mode==='combined'?'<option value="">选择状态</option><option>待分配</option><option>处理中</option><option>已驳回</option><option>已完成</option>':individualStatuses;
     statusField.value=[...statusField.options].some(option=>option.value===previous)?previous:'';
     if(criteria.status)criteria.status=statusField.value;
   }
@@ -193,7 +243,7 @@
   const allOrders = () => {
     const changes=window.classChangeOrders.read();
     const homeroomOrders=readSaved(homeroomOrdersKey).filter(order=>(assignment.combined(order)
-      ?assignment.children(order):[assignment.apply(order)]).some(item=>assignment.schedulingHandler(item)==='educator'));
+      ?[...assignment.children(order),...assignment.detachedOrders(order)]:[assignment.apply(order)]).some(item=>assignment.schedulingHandler(item)==='educator'));
     const saved=[...changes,...homeroomOrders,...readSaved(storageKey)];
     const ids=new Set(saved.map(order=>String(order.id)));
     const demoOrder={id:1,course:'授课反馈产品验收-英联邦学科-ALEVEL-商务&会计-1v1-新增',created:'2026-11-02 11:16:55',type:'1V1排课单',attribute:'新增排课单',status:'处理中',handler:'李春玲',applicant:'李春玲',start:'2026-11-02',finished:'--',method:'智能',hours:20,...demo};
@@ -203,12 +253,14 @@
   };
   const orderNumber=order=>order.orderNumber||order.orderNo||'PK'+String(order.created||'').slice(0,10).replace(/\D/g,'')+String(order.id).padStart(4,'0');
   const individualOrders=()=>allOrders().flatMap(order=>assignment.combined(order)
-    ?assignment.children({...order,orderNumber:orderNumber(order)}).filter(child=>order.source!=='homeroom'||assignment.schedulingHandler(child)==='educator')
+    ?assignment.detachedOrders({...order,orderNumber:orderNumber(order)}).filter(child=>order.source!=='homeroom'||assignment.schedulingHandler(child)==='educator')
     :[assignment.apply(order)]);
-  const listOrders=()=>mode==='individual'?individualOrders():allOrders().filter(assignment.combined).map(order=>{
+  const combinedOrders=()=>allOrders().filter(order=>assignment.combined(order)&&(order.source!=='homeroom'||
+    assignment.children(order).some(child=>assignment.schedulingHandler(child)==='educator'))).map(order=>{
     const summary=assignment.summarize(order);
     return {...summary,status:summary.status==='已完结'?'已完成':summary.status};
   });
+  const listOrders=()=>mode==='individual'?individualOrders():combinedOrders();
   function showOrder(order) {
     const {childOrders,...details}=order;
     const params=new URLSearchParams({'order-list-view':String(order.id),'order-mode':mode});
@@ -247,7 +299,8 @@
     badge.setAttribute('aria-label',`${id==='#schedulePendingCount'?'待处理排课单':'待处理售前咨单'} ${count} 条`);
     badge.title=`待处理 ${count} 条`;
   };
-  const refreshOrderBadge=()=>setMenuBadge('#schedulePendingCount',individualOrders().filter(order=>pendingStatuses.has(order.status)).length);
+  const refreshOrderBadge=()=>setMenuBadge('#schedulePendingCount',
+    [...individualOrders(),...combinedOrders()].filter(order=>pendingStatuses.has(order.status)).length);
   function render() {
     $('#educatorOrderMode').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
     refreshOrderBadge();

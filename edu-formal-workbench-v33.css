@@ -13,7 +13,7 @@
 .formal-schedule-page .formal-renewal-plan-name + .formal-side-fields { padding-top: 10px; }
 .formal-side-fields > div dt { flex: 0 0 111px; color: #68717c; }
 .formal-side-fields > div dt::after { content: '：'; float: right; }
-.formal-renewal-workbench .formal-renewal-notice { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; padding: 6px 12px; border-radius: 18px; background: #e8f1ff; color: #263449; font-size: 12px; font-weight: 500; }
+.formal-schedule-page .formal-renewal-notice { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; padding: 6px 12px; border-radius: 18px; background: #e8f1ff; color: #263449; font-size: 12px; font-weight: 500; }
 .formal-renewal-notice svg { flex: none; width: 14px; height: 14px; color: #3383ee; }
 .formal-renewal-notice strong { color: #a64e00; }
 .formal-side-fields > div dd { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: #242b34; font-weight: 600; }
@@ -231,7 +231,7 @@
 .formal-audit-course .result-period-table td strong { color: inherit; }
 .formal-audit-course .result-status { display: inline-block; padding: 4px 7px; border-radius: 5px; font-size: 11px; font-weight: 500; }
 .formal-audit-course .result-status.unmet { background: #fff1df; color: #9e4c0b; }
-.formal-audit-course .result-status.met { background: #e7f7ee; color: #157144; }
+.formal-audit-course .result-status.met { background: transparent; color: #1673e6; }
 .formal-audit-course button.result-status { border: 0; }
 .formal-audit-course button.result-status:hover { text-decoration: underline; }
 .formal-audit-lessons { position: fixed; inset: auto; margin: 0; width: max-content; max-width: min(550px, calc(100vw - 24px)); max-height: min(50vh, 360px); padding: 12px; overflow: auto; border: 1px solid #d9e5f3; border-radius: 8px; background: #fff; color: #203653; box-shadow: 0 8px 24px #1b385730; }
@@ -280,7 +280,7 @@
   align-self: flex-start; gap: 20px; padding: 10px 17px; border-radius: 0 0 0 10px; font-weight: 600;
 }
 .formal-schedule-audit .formal-audit-course-status.unmet { background: #fff5e9; color: #a64f06; }
-.formal-schedule-audit .formal-audit-course-status.met { background: #eefbe9; color: #238018; }
+.formal-schedule-audit .formal-audit-course-status.met { background: transparent; color: #1673e6; }
 .formal-schedule-audit .formal-audit-table-scroll { margin: 0 19px 19px; border: 1px solid #e8e8e8; border-radius: 6px; }
 .formal-schedule-audit .result-period-table { min-width: 580px; }
 .formal-schedule-audit .result-period-table :is(th,td) { height: 49px; padding: 9px 12px; background: #fff; color: #303030; border-top-color: #eaeaea; text-align: center; }
