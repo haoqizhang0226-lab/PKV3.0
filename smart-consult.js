@@ -935,7 +935,7 @@
   }
 
   function consultPickerUrl(payload) {
-    return 'educator/index.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
+    return 'educator.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
   }
 
   function openConsultTeachers(item,{replaceAdvisorTeachers=false,processAssignedConsult=false,editPlan=false}={}) {
