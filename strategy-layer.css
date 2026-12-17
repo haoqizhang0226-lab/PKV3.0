@@ -213,7 +213,7 @@
 .result-total strong { color: #244b7e; }
 .result-total b { color: #176ad1; font-size: 15px; }
 .result-status { display: inline-flex; align-items: center; white-space: nowrap; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
-.result-status.met { background: #e5f7ed; color: #168257; }
+.result-status.met { background: transparent; color: #1673e6; }
 .result-status.unmet { background: #fff0ea; color: #bd6039; }
 .result-requirement { margin-top: 10px; overflow: hidden; border: 1px solid #dfe8f5; border-radius: 8px; background: #fff; }
 .result-requirement > .result-table-scroll { border: 0; border-top: 1px solid #e2eaf4; border-radius: 0; }

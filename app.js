@@ -151,7 +151,7 @@ function toast(message){const el=$('toast');el.textContent=message;el.classList.
 function orderNumber(order){return order.orderNumber||order.orderNo||`PK${String(order.created||'').slice(0,10).replace(/\D/g,'')}${String(order.id).padStart(4,'0')}`}
 function packagesForList(order){return window.packageOrderAssignment.packages(order)}
 function suborderForPackage(order,index){
-  const child=window.packageOrderAssignment.children(order)[index];
+  const child=window.packageOrderAssignment.children(order).find(child=>child.packageIndex===index);
   return child?{...child,orderNumber:child.orderNumber||orderNumber(order)+'-'+(index+1)}:null;
 }
 function orderListEntries(){
@@ -165,7 +165,7 @@ function orderListEntries(){
     const combined=assignment.combined(order);
     if(state.orderMode==='combined')return combined?[assignment.summarize(order)]:[];
     if(!combined)return [assignment.apply(order)];
-    return assignment.children(order).map((child,index)=>({...child,orderNumber:child.orderNumber||orderNumber(order)+'-'+(index+1)}));
+    return assignment.detachedOrders({...order,orderNumber:orderNumber(order)});
   })];
 }
 function orderDetailHref(order){
@@ -262,9 +262,9 @@ function packageCourseTable(pack,suborder,{showOrderName=false}={}){
     ['课时',course=>course.hours],['历史授课老师',course=>course.historicalTeacher]
   ];
   const heading=showOrderName&&suborder
-    ? `<div class="detail-package-heading"><span class="detail-package-icon" aria-hidden="true">▣</span><a class="detail-package-label combined-suborder-link" href="${esc(orderDetailHref(suborder))}" data-suborder="${suborder.packageIndex+1}">${esc(suborder.course)}</a></div>`
+    ? `<div class="one-to-one-package-heading">${window.processingOrderDetail.renderPackageLabel(suborder.course)}</div>`
     : '';
-  const metadata=suborder?`<dl class="detail-suborder-status">
+  const metadata=suborder&&!showOrderName?`<dl class="detail-suborder-status">
     <div><dt>排课单状态</dt><dd>${esc(suborder.status||'--')}</dd></div>
     <div><dt>处理人</dt><dd>${esc(suborder.handler||'--')}</dd></div>
     <div><dt>完成时间</dt><dd>${esc(suborder.finished||'--')}</dd></div>
@@ -358,7 +358,7 @@ function showList(push=true){
   document.body.style.overflow='';
 }
 function showDetail(id,push=true,packageNumber=null){
-  const order=allOrders.find(o=>String(o.id)===String(id));
+  const order=allOrders.find(o=>String(o.id)===String(id))||allOrders.flatMap(o=>window.packageOrderAssignment.detachedOrders({...o,orderNumber:orderNumber(o)})).find(o=>String(o.id)===String(id));
   if(!order){showList(false);return}
   const packages=packagesForList(order);
   const packageIndex=packageNumber===null?undefined:Number(packageNumber)-1;
@@ -372,7 +372,8 @@ function showDetail(id,push=true,packageNumber=null){
   $('studentFields').innerHTML=studentLabels.map(([label,key])=>`<div class="student-field"><div class="student-field-label">${esc(label)}</div><div class="student-field-value">${esc(student.get(key)||'--')}</div></div>`).join('');
   renderOrderConsultCard(order);
   const detailPackages=displayPackages(order);
-  const shownPackages=packageIndex===undefined?detailPackages:[detailPackages[packageIndex]];
+  const remaining=window.packageOrderAssignment.children(order);
+  const shownPackages=packageIndex===undefined?(remaining.length?remaining.map(child=>detailPackages[child.packageIndex]):detailPackages):[detailPackages[packageIndex]];
   const combinedDetail=packages.length>1&&packageIndex===undefined;
   const childDetail=packages.length>1&&packageIndex!==undefined?suborderForPackage(order,packageIndex):null;
   $('detailPackagesTitle').textContent=combinedDetail?'排课单信息':'课程信息';
@@ -419,7 +420,7 @@ function showDetail(id,push=true,packageNumber=null){
   const unifiedDetail=window.processingOrderDetail.usesNewOneToOneDetail(detailOrder);
   processingDetail.hidden=!unifiedDetail&&!changeDetail&&(isSelfClass||!(processing||showSchedule));
   $('salesDetailCourseCard').hidden=unifiedDetail||isSelfClass||changeDetail||processing||completed;
-  const packageHeading=child=>`<a class="combined-suborder-link" href="${esc(orderDetailHref(child))}" data-suborder="${child.packageIndex+1}">${esc(child.course)}</a>`;
+  const packageHeading=child=>window.processingOrderDetail.renderPackageLabel(child.course);
   if(changeDetail){
     processingDetail.innerHTML=window.processingOrderDetail.renderClassChange(detailOrder,{packageHeading});
   }else if(unifiedDetail){
@@ -429,7 +430,7 @@ function showDetail(id,push=true,packageNumber=null){
     processingDetail.replaceChildren();
   }else if(processing) {
     const grouped=combinedDetail?shownPackages.map((pack,index)=>packageCourseTable(
-      pack,suborderForPackage(order,index),{showOrderName:true}
+      pack,remaining[index],{showOrderName:true}
     )).join(''):'';
     processingDetail.innerHTML=window.processingOrderDetail.render(detailOrder,shownPackages,grouped,{showStamp:false});
   } else if(showSchedule) {
@@ -438,7 +439,7 @@ function showDetail(id,push=true,packageNumber=null){
   } else processingDetail.replaceChildren();
   if(!$('salesDetailCourseCard').hidden) {
     $('detailPackages').innerHTML=shownPackages.map((pack,index)=>packageCourseTable(
-      pack,combinedDetail?suborderForPackage(order,index):childDetail,{showOrderName:combinedDetail}
+      pack,combinedDetail?remaining[index]:childDetail,{showOrderName:combinedDetail}
     )).join('');
   }
   if(changeDetail||unifiedDetail)detailInfo.replaceChildren();
@@ -456,6 +457,11 @@ $('applyFilters').onclick=()=>{readFilters();state.page=1;renderList()};$('reset
   else showList(false);
 }
 window.addEventListener('popstate',readOrderRoute);
+window.addEventListener('storage',event=>{
+  if(event.key!=='teacher-scheduling-v32-educator-assignments')return;
+  if(state.currentOrderId!=null)readOrderRoute();
+  else renderList();
+});
 window.addEventListener('class-change-orders-updated',()=>{
   refreshClassChangeOrders();
   if(String(state.currentOrderId).startsWith('change-'))readOrderRoute();
@@ -467,7 +473,7 @@ function setOrderListMode(mode){
   state.page=1;
   const statusFilter=$('statusFilter');
   const previousStatus=statusFilter.value;
-  statusFilter.innerHTML=mode==='combined'?'<option value="">请选择</option><option>待分配</option><option>处理中</option><option>已完结</option>':individualSalesStatusOptions;
+  statusFilter.innerHTML=mode==='combined'?'<option value="">请选择</option><option>待分配</option><option>处理中</option><option>已驳回</option><option>已完成</option>':individualSalesStatusOptions;
   statusFilter.value=[...statusFilter.options].some(option=>option.value===previousStatus)?previousStatus:'';
   state.filters.status=statusFilter.value;
   for(const option of $('salesOrderListMode').querySelectorAll('button')){
@@ -485,12 +491,6 @@ renderList();
 if(new URLSearchParams(location.search).has('order'))readOrderRoute();
 
 $('closeOrderDrawer').onclick=()=>showList();
-$('orderDrawer').addEventListener('click',event=>{
-  const link=event.target.closest('[data-suborder]');
-  if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
-  event.preventDefault();
-  showDetail(state.currentOrderId,true,link.dataset.suborder);
-});
 $('orderConsultLinkButton').onclick=openOrderConsultLink;
 $('orderConsultBody').addEventListener('click',event=>{const button=event.target.closest('[data-order-consult]');if(button)openOrderConsultView(button.dataset.orderConsult)});
 $('orderConsultModalClose').onclick=closeOrderConsultModal;
@@ -507,7 +507,7 @@ $('orderConsultModalFooter').addEventListener('click',event=>{
 });
 window.addEventListener('sales-consult-ready',()=>{const order=allOrders.find(item=>item.id===state.currentOrderId);if(order)renderOrderConsultCard(order)});
 function educatorWorkspaceHref(order){
-  return order?.submission?`educator.html?v=20261110g#flow-order=${encodeURIComponent(JSON.stringify(order))}`:'educator.html?v=20261110g';
+  return order?.submission?`educator/index.html?v=20261110g#flow-order=${encodeURIComponent(JSON.stringify(order))}`:'educator/index.html?v=20261110g';
 }
 $('educatorWorkspaceTab').onclick=event=>{
   const order=allOrders.find(item=>item.id===state.currentOrderId&&item.submission);
@@ -819,7 +819,7 @@ function openPrecheckStrategyReview(order){
   dialog.setAttribute('aria-label','查看策略与要求');
   const frame=document.createElement('iframe');
   frame.title='查看策略与要求';
-  frame.src=`educator.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+  frame.src=`educator/index.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   dialog.append(frame);
   document.body.append(dialog);
   const close=event=>{
@@ -976,10 +976,13 @@ function readCreateOrder(){
 }
 // 原型在同一次提交分析中完成检查和策略输出，正式环境由 AI 服务返回策略。
 function analyzeDemoOrderStrategy(submission,supplement=''){
-  supplement=[...(submission.consultTimeSupplements||[]).map(entry=>entry.text),supplement].filter(Boolean).join('\n');
-  if(submission.salesClassChange)return analyzeSalesClassChange(submission,supplement);
-  const issues=demoPrecheckIssues(submission,supplement);
-  if(issues.length)return {issues};
+  const analysis=window.orderAnalysisSummary;
+  const kind=submission.salesClassChange?'change':'schedule';
+  const input=supplement.trim()||submission.requirement;
+  if(!analysis.demoAnalysisMatch(kind,input))return {issues:[{category:'time',text:analysis.demoAnalysisFailure}]};
+  if(submission.salesClassChange)return analyzeSalesClassChange(submission,input);
+  supplement=input;
+  const issues=[];
 
   const precise=submission.preciseTime;
   const days=['周日','周一','周二','周三','周四','周五','周六'];
@@ -1088,7 +1091,9 @@ function renderAiPrecheck(order,issues,{includeDates=true}={}){
   const grouped=normalizeAiPrecheckIssues(issues);
   const submission=order.submission||{};
   const change=Boolean(submission.salesClassChange);
-  $('aiPrecheckQuestions').innerHTML=window.orderAnalysisSummary.followupGuidanceMarkup(grouped,{includeDates:includeDates&&!change});
+  const analysis=window.orderAnalysisSummary;
+  const pending=grouped.some(issue=>issue.text===analysis.demoAnalysisFailure);
+  $('aiPrecheckQuestions').innerHTML=(pending?'':analysis.followupGuidanceMarkup(grouped,{includeDates:includeDates&&!change}))+analysis.demoAnalysisHint(change?'change':'schedule');
   $('aiPrecheckDates').hidden=change;
   $('aiPrecheckReplyHeading').textContent=change?'补充变更要求':'补充排课要求';
   $('aiPrecheckReply').setAttribute('aria-label',change?'补充变更要求':'补充排课时间要求');

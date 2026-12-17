@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>保留时段排课 · 到期展示 Demo</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f1f5fa;color:#1c314b;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif}
+  main{max-width:1080px;margin:6vh auto;padding:0 20px}
+  h1,h2,p{margin:0}
+  main p{margin:10px 0 20px;color:#476078}
+  button{font:inherit;cursor:pointer;border:1px solid #cbdaf0;border-radius:5px;background:white;color:#234469;padding:6px 13px}
+  button.primary{background:#1767d2;border-color:#1767d2;color:white}
+  button:disabled{cursor:default;background:#edf2f8;color:#66798f;border-color:#e2e9f3}
+  button:focus-visible,input:focus-visible{outline:2px solid #1767d2;outline-offset:2px}
+  dialog{color:inherit;border:1px solid #d7e1f0;border-radius:9px;width:min(950px,calc(100vw - 28px));max-height:calc(100dvh - 36px);padding:0;box-shadow:0 18px 50px #20385633}
+  dialog::backdrop{background:#233a566b}
+  header,footer{display:flex;align-items:center;gap:10px;padding:13px 18px}
+  header{justify-content:space-between;border-bottom:1px solid #e0e8f3}
+  h2{font-size:17px}
+  .close{border:none;padding:2px 8px;font-size:21px;line-height:1}
+  .priority-note{margin:12px 18px 0;color:#476078;font-size:13px}
+  .table-scroll{overflow:auto;padding:16px 18px}
+  table{width:100%;min-width:720px;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}
+  th,td{border:1px solid #e1e9f4;padding:10px}
+  th{font-size:13px;background:#f6f8fc;color:#304865}
+  th:first-child,td:first-child{text-align:center;width:38px}
+  .status{display:inline-block;border-radius:4px;padding:2px 7px;font-size:12px;white-space:nowrap}
+  .active{background:#e8f5ed;color:#1d6240}
+  .expired{background:#edf1f6;color:#516478}
+  .until{white-space:nowrap}
+  .until time.soon{color:#a92424;font-weight:600}
+  .link{border:0;background:none;padding:2px;color:#155bb7}
+  .details td{background:#f7faff;color:#38546f}
+  footer{justify-content:flex-end;border-top:1px solid #e0e8f3}
+  #feedback{margin-right:auto;color:#38546f;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <h1>保留时段排课</h1>
+  <p>查看失效时间、临近失效提醒和保留状态。</p>
+  <button type="button" id="open" class="primary">打开保留时段</button>
+</main>
+<dialog id="held" aria-labelledby="title">
+  <header><h2 id="title">保留时段排课</h2><button type="button" class="close" data-close aria-label="关闭">×</button></header>
+  <p class="priority-note">保留时段优先供当前学生排课，但其他学生仍可强制排课占用，最终可排情况以排课校验为准</p>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th><input type="checkbox" id="select-all" aria-label="全选有效时段"></th><th>授课老师</th><th>原课程</th><th>可排课时</th><th>保留状态</th><th>失效时间</th><th>操作</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+  <footer><span id="feedback" role="status"></span><button type="button" data-close>关闭</button><button type="button" id="schedule" class="primary" disabled>发起排课</button></footer>
+</dialog>
+<script>
+  const minute=60_000;
+  const openedAt=Date.now();
+  const records=[
+    ['李春玲','雅思-阅读-线上',2,45_000,'10:30–12:30'],
+    ['李春玲','ALEVEL-计算机-AQA-线上',2,23.5*minute,'13:30–15:30'],
+    ['常竞文','GCSE-物理-AQA-线上',4,138*minute,'18:30–20:30'],
+    ['出师签约测试5','ALEVEL-高数-WJEC-线上',2,24*60*minute,'10:30–12:30'],
+    ['李春玲','ALEVEL-商务-OCR-线上',2,55*minute,'13:30–15:30',true],
+    ['李春玲','ALEVEL-会计-EDX-线下',2,-35*minute,'16:00–18:00'],
+    ['常竞文','GCSE-数学-CAIE-线上',2,-28*60*minute,'13:30–15:30']
+  ].map(([teacher,course,hours,offset,slot,occupied=false],id)=>({id,teacher,course,hours,expiry:openedAt+offset,slot,occupied}));
+  const dialog=document.querySelector('#held');
+  const body=document.querySelector('#rows');
+  const all=document.querySelector('#select-all');
+  const schedule=document.querySelector('#schedule');
+  const feedback=document.querySelector('#feedback');
+  const selected=new Set();
+  const expanded=new Set();
+  const dayFormat=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+  const clockFormat=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  let timer;
+
+  const isAvailable=(record,now)=>!record.occupied&&record.expiry>now;
+  function updateControls(now=Date.now()){
+    const available=records.filter(record=>isAvailable(record,now));
+    const count=available.filter(record=>selected.has(record.id)).length;
+    all.checked=available.length>0&&count===available.length;
+    all.indeterminate=count>0&&!all.checked;
+    all.disabled=!available.length;
+    schedule.disabled=!count;
+  }
+  function refresh(){
+    clearTimeout(timer);
+    if(!dialog.open||document.hidden)return;
+    const now=Date.now();
+    const today=dayFormat.format(now);
+    let next=Date.parse(today.replaceAll('/','-')+'T00:00:00+08:00')+24*60*minute-now;
+    for(const record of records){
+      const left=record.expiry-now;
+      const active=isAvailable(record,now);
+      const row=body.querySelector('[data-record="'+record.id+'"]');
+      const checkbox=row.querySelector('input');
+      const status=row.querySelector('.status');
+      const time=row.querySelector('time');
+      const date=dayFormat.format(record.expiry);
+      const clock=clockFormat.format(record.expiry);
+      const label=date===today?'今天':date;
+      const display=label+' '+clock;
+      if(time.textContent!==display)time.textContent=display;
+      time.title=date+' '+clock+'（北京时间）';
+      time.classList.toggle('soon',active&&left<60*minute);
+      if(!active)selected.delete(record.id);
+      checkbox.disabled=!active;
+      checkbox.checked=selected.has(record.id);
+      status.className='status '+(active?'active':'expired');
+      status.textContent=active?'有效':'失效';
+      row.querySelector('.hours').textContent=(active?record.hours:0)+' 课时';
+      if(active)next=Math.min(next,left<60*minute?left:left-60*minute+1);
+    }
+    updateControls(now);
+    if(Number.isFinite(next))timer=setTimeout(refresh,Math.max(50,next));
+  }
+
+  for(const record of records){
+    const {id,teacher,course,slot,expiry}=record;
+    const row=body.insertRow();
+    row.dataset.record=id;
+    row.innerHTML='<td><input type="checkbox" aria-label="选择'+course+'"></td><td>'+teacher+'</td><td>'+course+'</td><td class="hours"></td><td><span class="status"></span></td><td class="until"><time datetime="'+new Date(expiry).toISOString()+'"></time></td><td><button type="button" class="link" aria-expanded="false">查看时段</button></td>';
+    const details=body.insertRow();
+    details.className='details';
+    details.hidden=true;
+    const cell=details.insertCell();
+    cell.colSpan=7;
+    cell.textContent='保留课节时段 '+slot+(record.occupied?' · 该时段已被其他学生占用':'');
+    row.querySelector('input').addEventListener('change',event=>{
+      if(event.target.checked&&isAvailable(record,Date.now()))selected.add(id);
+      else selected.delete(id);
+      refresh();
+    });
+    row.querySelector('button').addEventListener('click',event=>{
+      if(expanded.has(id))expanded.delete(id);
+      else expanded.add(id);
+      details.hidden=!expanded.has(id);
+      event.currentTarget.setAttribute('aria-expanded',String(!details.hidden));
+    });
+  }
+
+  function openDialog(){
+    feedback.textContent='';
+    dialog.showModal();
+    refresh();
+  }
+  document.querySelector('#open').addEventListener('click',openDialog);
+  dialog.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
+  dialog.addEventListener('close',()=>clearTimeout(timer));
+  document.addEventListener('visibilitychange',refresh);
+  all.addEventListener('change',()=>{
+    const checked=all.checked;
+    selected.clear();
+    if(checked)records.forEach(record=>{if(isAvailable(record,Date.now()))selected.add(record.id);});
+    refresh();
+  });
+  schedule.addEventListener('click',()=>{
+    const now=Date.now();
+    const expired=records.some(record=>selected.has(record.id)&&!isAvailable(record,now));
+    if(expired){
+      refresh();
+      feedback.textContent='所选时段已失效或被占用，请重新选择。';
+      return;
+    }
+    feedback.textContent='已选 '+selected.size+' 条有效记录（演示）';
+  });
+  openDialog();
+</script>
+</body>
+</html>
