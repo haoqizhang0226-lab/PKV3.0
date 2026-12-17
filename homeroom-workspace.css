@@ -147,8 +147,7 @@ dialog.hr-batch-drawer.hr-lesson-dialog {
 .hr-held-slots-table th:nth-child(4),
 .hr-held-slots-table th:nth-child(5) { width: 10%; }
 .hr-held-slots-table th:nth-child(6) { width: 16%; }
-.hr-held-slots-table th:nth-child(7) { width: 14%; }
-.hr-held-slots-table th:nth-child(8) { width: 18%; }
+.hr-held-slots-table th:nth-child(7) { width: 18%; }
 .hr-held-slots-table input[type="checkbox"] { margin: 0; vertical-align: middle; accent-color: var(--hr-blue); }
 .hr-held-action-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
 .hr-held-action-buttons .hr-service-link { margin-left: 0; white-space: nowrap; }
@@ -162,7 +161,7 @@ button.hr-service-link:disabled { opacity: .45; cursor: default; }
 @media (max-width: 680px) {
   #hrHeldSlotsDialog .hr-lesson-dialog-fields { padding-inline: 8px; }
   .hr-held-slots-table :is(th, td) { padding-inline: 4px; }
-  .hr-held-slots-table .hr-held-countdown { white-space: normal; }
+  .hr-held-slots-table .hr-held-expiry { white-space: normal; }
   .hr-held-slots-table .hr-held-state { white-space: normal; }
   .hr-held-action-buttons .hr-service-link { white-space: normal; }
 }
@@ -182,7 +181,9 @@ button.hr-service-link:disabled { opacity: .45; cursor: default; }
 .hr-held-times ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .hr-held-times li { padding: 4px 7px; border-radius: 4px; background: #eef3fc; color: #2a405f; font-size: 12px; }
 .hr-held-state { display:inline-block; padding:2px 6px; border-radius:4px; background:#edf2f8; color:#596a7e; white-space:nowrap; }
-.hr-held-countdown { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hr-held-expiry { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.hr-held-expiry .is-soon { color: #a92424; font-weight: 600; }
+.hr-held-priority-note { margin: 12px 18px 0; color: #476078; font-size: 13px; }
 .hr-held-state.is-active { background:#eaf7ee; color:#237148; }
 .hr-batch-operation.hr-lesson-dialog { width: min(760px, calc(100vw - 28px)); }
 .hr-batch-operation form { max-height: min(88vh, 810px); display: grid; grid-template-rows: auto minmax(0,1fr) auto; }

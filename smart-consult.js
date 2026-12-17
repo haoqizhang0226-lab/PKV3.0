@@ -527,7 +527,8 @@
   }
   function formCourseTable(group,type) {
     const courses = formCourses.map((course,index) => ({course,index})).filter(entry => entry.course.groupId === group.id);
-    return '<div class="smart-consult-form-table-scroll"><table class="smart-consult-form-table create-columns"><caption class="plan-course-table-caption"'+(group.item?'':' hidden')+'>' + safe(planPackageHeading(group,type)) + '</caption><thead><tr>' +
+    const caption = drawerMode === 'create' ? '' : '<caption class="plan-course-table-caption"'+(group.item?'':' hidden')+'>' + safe(planPackageHeading(group,type)) + '</caption>';
+    return '<div class="smart-consult-form-table-scroll"><table class="smart-consult-form-table create-columns">' + caption + '<thead><tr>' +
       ['科目','考试局','年级','模块',studentProgressColumn(group).label,'授课模式','校区','课时','操作'].map(label => '<th>' + label + '</th>').join('') +
       '</tr></thead><tbody class="consult-course-editors">' +
       (courses.length ? courses.map(entry => selectedCourseRow(entry.course,entry.index,group)).join('') : '<tr><td colspan="9" class="smart-consult-form-empty">请先选择课程包，再添加科目</td></tr>') +
@@ -547,9 +548,17 @@
       '<button type="button" class="smart-consult-remove-group" data-remove-group="' + safe(group.id) + '">移除课程包</button>' +
       '</div>' + formCourseTable(group,type) + '</div>';
   }
+  function isNewSelfClassConsult(form=byId('consultForm')) {
+    return drawerMode === 'create' && form?.elements.consultType.value === '自组班';
+  }
+  function syncAddConsultGroup() {
+    const button=byId('consultAddGroup');
+    if(button)button.hidden=isNewSelfClassConsult() && formGroups.length >= 1;
+  }
   function renderFormCourses() {
     const groups = byId('consultCourseGroups');
     if (groups) groups.innerHTML = formGroups.map(group=>formGroupMarkup(group,formConsultType())).join('');
+    syncAddConsultGroup();
     updateTotal();
   }
   const newConsultCourseGroup = () => ({id:'cg' + (++groupSequence),division:'',system:'',item:'',teacherLevels:['普通']});
@@ -582,6 +591,7 @@
     if (list) list.innerHTML = formAttachmentsMarkup(attachments);
   }
 
+  const consultCustomerPlaceholder = registered => registered ? '请搜索已入库客户姓名' : '请输入未入库客户姓名';
   function formMarkup(item,creating) {
     formCreating = creating;
     const isNew = drawerMode === 'create';
@@ -597,15 +607,15 @@
       return courses.map(course=>({...course,groupId:group.id}));
     });
     if (!formGroups.length) formGroups.push(newConsultCourseGroup());
-    return '<form id="consultForm" class="smart-consult-form' + (creating ? ' smart-consult-create-form' : '') + '">' +
+    return '<form id="consultForm" data-previous-consult-type="' + safe(data.consultType || '1V1') + '" class="smart-consult-form' + (creating ? ' smart-consult-create-form' : '') + '">' +
       '<section class="smart-consult-edit"><h3>基本信息</h3>' +
-      '<div class="smart-consult-basic-type"><span>方案类型</span><div role="radiogroup" aria-label="方案类型">' + consultTypes.map(type => '<label><input type="radio" name="consultType" value="' + type + '"' + ((data.consultType || '1V1') === type ? ' checked' : '') + '>' + type + '</label>').join('') + '</div></div>' +
-      '<label class="smart-consult-basic-type" id="consultClassTypeField"'+(data.consultType==='自组班'?'':' hidden')+'>班型<select name="classType"'+(data.consultType==='自组班'?' required':' disabled')+'><option value="">请选择班型</option>'+consultClassTypes.map(type=>'<option'+(data.classType===type?' selected':'')+'>'+type+'</option>').join('')+'</select></label>'+
+      '<div class="smart-consult-basic-type"><span>方案类型</span><div class="smart-consult-type-controls"><div class="smart-consult-type-options" role="radiogroup" aria-label="方案类型">' + consultTypes.map(type => '<label><input type="radio" name="consultType" value="' + type + '"' + ((data.consultType || '1V1') === type ? ' checked' : '') + '>' + type + '</label>').join('') + '</div>' +
+      '<div class="smart-consult-class-type" id="consultClassTypeField"'+(data.consultType==='自组班'?'':' hidden')+'><select name="classType" aria-label="班型"'+(data.consultType==='自组班'?' required':' disabled')+'><option value="">请选择班型</option>'+consultClassTypes.map(type=>'<option'+(data.classType===type?' selected':'')+'>'+type+'</option>').join('')+'</select></div></div></div>'+
       '<div class="smart-consult-edit-grid smart-consult-customer-grid">' +
-      '<div class="smart-consult-customer-entry"><div class="consult-customer-controls">' +
+      '<div class="smart-consult-customer-entry"><label class="smart-consult-customer-label" for="consultCustomerName">客户姓名</label><div class="consult-customer-controls">' +
       (creating ? '<div class="consult-customer-mode" role="group" aria-label="客户入库状态"><button type="button" data-consult-customer-mode="registered" aria-pressed="' + customerSearchMode + '">已入库</button><button type="button" data-consult-customer-mode="unregistered" aria-pressed="' + !customerSearchMode + '">未入库</button></div>' : '') +
-      '<label class="smart-consult-customer-field">客户姓名<input id="consultCustomerName" name="customerName" aria-label="客户姓名" type="' + (customerSearchMode?'search':'text') + '" value="' + safe(customerSearchMode && data.customerNo ? data.customerName + '（' + data.customerNo + '）' : data.customerName) +
-      '" autocomplete="off"' + (creating ? ' required' : '') + ' maxlength="80"' + (creating ? '' : ' readonly aria-readonly="true"') + ' placeholder="' + (customerSearchMode ? '输入姓名或客户编号搜索已入库客户' : '请填写未入库客户姓名') + '"><div id="consultCustomerSuggestions" class="smart-consult-suggestions" role="listbox" hidden></div></label>' +
+      '<div class="smart-consult-customer-field"><input id="consultCustomerName" name="customerName" aria-label="客户姓名" type="' + (customerSearchMode?'search':'text') + '" value="' + safe(customerSearchMode && data.customerNo ? data.customerName + '（' + data.customerNo + '）' : data.customerName) +
+      '" autocomplete="off"' + (creating ? ' required' : '') + ' maxlength="80"' + (creating ? '' : ' readonly aria-readonly="true"') + ' placeholder="' + consultCustomerPlaceholder(customerSearchMode) + '"><span class="smart-consult-customer-search-icon" aria-hidden="true"></span><div id="consultCustomerSuggestions" class="smart-consult-suggestions" role="listbox" hidden></div></div>' +
       '</div></div>' +
       '<input id="consultCustomerNo" name="customerNo" type="hidden" value="' + safe(data.customerNo) + '">' +
       '<input id="consultCustomerPureName" name="customerPureName" type="hidden" value="' + safe(data.customerName) + '">' +
@@ -619,6 +629,9 @@
       consultRequirementsMarkup(data,{isNew}) + '</form>';
   }
   function consultRequirementsMarkup(data,{isNew=false}={}) {
+    const timeLabel = isNew ? '排课时间要求' : '时间要求';
+    const otherLabel = isNew ? '其他排课要求' : '其他要求';
+    const otherPlaceholder = isNew ? '可补充其他排课要求' : '可补充其他匹配要求';
     const required = isNew ? ' required' : '';
     const requiredMark = isNew ? '<span class="smart-consult-required-mark" aria-hidden="true">* </span>' : '';
     const endMode = consultEndMode(data);
@@ -631,12 +644,12 @@
       '<button type="button" data-consult-end-mode="SPECIFIED_DATE" class="' + (endMode === 'SPECIFIED_DATE' ? 'active' : '') + '" aria-pressed="' + (endMode === 'SPECIFIED_DATE') + '">指定结课日期</button></div><input name="endMode" type="hidden" value="' + endMode + '"></div>' +
       '<label class="smart-consult-end-date"' + (endMode === 'FINISH_ALL' ? ' hidden' : '') + '><input name="end" type="date" aria-label="指定结课日期" value="' + safe(data.end) + '" min="' + safe(data.start) + '"' + (endMode === 'SPECIFIED_DATE' ? ' required' : '') + '></label>') +
       '</div><input name="scheduleType" type="hidden" value="' + safe(data.scheduleType || '此科目新排') + '"><input name="timeRequirement" type="hidden" value="vague">' +
-      '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><div class="full"><div class="student-timetable-preview-label"><label for="consultTimeRequirement"><span>' + requiredMark + '时间要求</span></label>' + (isNew&&salesConsultView?window.studentTimetablePreview.buttonMarkup:'') + '</div><textarea id="consultTimeRequirement" name="requirement"' + required + ' maxlength="1000" placeholder="请输入学生可上课的日期、时段及频次要求">' + safe(data.requirement) + '</textarea></div></div>' +
-      '<div class="smart-consult-attachments">' + attachments + '</div>' +
+      '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><div class="full"><div class="student-timetable-preview-label"><label for="consultTimeRequirement"><span>' + requiredMark + timeLabel + '</span></label>' + (isNew&&salesConsultView?window.studentTimetablePreview.buttonMarkup:'') + '</div><textarea id="consultTimeRequirement" name="requirement"' + required + ' maxlength="1000" placeholder="请输入学生可上课的日期、时段及频次要求">' + safe(data.requirement) + '</textarea></div></div>' +
+      window.orderAnalysisSummary.demoAnalysisHint() + '<div class="smart-consult-attachments">' + attachments + '</div>' +
       '<div class="smart-consult-choice-field"><span>' + requiredMark + '老师风格</span><div role="radiogroup" aria-label="老师风格">' + teacherStyles.map(style => '<label><input type="radio" name="teacherStyles" value="' + style + '"' + required + ((data.teacherStyles || [])[0] === style ? ' checked' : '') + '>' + style + '</label>').join('') + '</div></div>' +
       '<div class="smart-consult-choice-field"><span>' + requiredMark + '老师性别</span><div role="radiogroup" aria-label="老师性别">' + ['男老师','女老师','都可以'].map(gender => '<label><input type="radio" name="teacherGender" value="' + gender + '"' + required + (data.teacherGender === gender ? ' checked' : '') + '>' + gender + '</label>').join('') + '</div></div>' +
       '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><label class="full">目前校内进度/需要听的知识点<textarea name="progress" maxlength="500"' + (isNew ? '' : ' required') + ' placeholder="请输入学生目前校内进度和需要学习的知识点">' + safe(data.progress) + '</textarea></label></div>' +
-      '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><label class="full">其他要求<textarea name="otherRequirement" maxlength="500" placeholder="可补充其他匹配要求">' + safe(data.otherRequirement) + '</textarea></label></div>' +
+      '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><label class="full">' + otherLabel + '<textarea name="otherRequirement" maxlength="500" placeholder="' + otherPlaceholder + '">' + safe(data.otherRequirement) + '</textarea></label></div>' +
       '</section>';
   }
   function checkConsultStartDate(field) {
@@ -679,15 +692,9 @@
     });
   }
   function consultIssue(data,reply='') {
-    const content = [data.requirement,data.transferRequirement].filter(Boolean).join('\n').trim();
-    if (reply.trim().length>=6 && /(周|月|日|时|节|课|老师|教师|日期|时间|按照|确认)/.test(reply) && !/仍有冲突|继续报错|待定|不确定|不知道/.test(reply)) return '';
-    if (/仍有冲突|继续报错|待定|不确定|不知道/.test(content+' '+reply)) return '1. 排课要求中仍有待定或冲突的内容，请明确可上课的日期、时段及课程安排。';
-    if (/老师时间(排课|安排|上课)?(即可|就行)?/.test(content)) return '';
-    if (data.timeRequirement==='precise' && (data.preciseTime?.slots?.length||data.preciseTime?.custom?.length)) return '';
-    if (content.length < 8)
-      return '1. 排课要求尚未明确学生可上课的日期或时段。请补充学生的可排时间与需要避开的时间。';
-    if (/冲突|展示报错|报错/.test(content)) return '1. 排课要求中存在前后冲突的时段，请明确最终采用的课程与上课时间。';
-    return '';
+    const analysis=window.orderAnalysisSummary;
+    const input=reply.trim()||data.requirement;
+    return analysis.demoAnalysisMatch('schedule',input)?'':analysis.demoAnalysisFailure;
   }
   function consultReadonlyRequirementsMarkup(item) {
     const history=consultRequirementParts(item);
@@ -716,7 +723,7 @@
   function consultIssueMarkup(draft,issue,reply,status='待补充') {
     const saved = current()?.pendingAnalysis?.newItem || consultAnalysisSourceMode !== 'create' ? current() : null;
     const preview = {...saved,...draft,created:saved?.created || currentTimestamp()};
-    const followup=status==='待补充';
+    const followup=Boolean(issue)||status==='待补充';
     const salesAnalysis=isSalesConsult(preview);
     const supplementLabel=salesAnalysis?'补充时间要求':'补充排课要求';
     const endMode=consultEndMode(preview);
@@ -733,7 +740,8 @@
       '<section class="smart-consult-edit"><h3>售前咨单要求</h3>' + consultReadonlyRequirementsMarkup(preview) + '</section>' +
       '</section><section class="smart-consult-detail smart-consult-issue-result" aria-labelledby="consultIssueHeading" tabindex="0"><div class="smart-consult-issue-heading"><h3 id="consultIssueHeading">智能分析结果</h3>'+window.orderAnalysisSummary.analysisStatusMarkup(status) +
       '</div><section class="analysis-followup">' +
-      (followup?window.orderAnalysisSummary.followupGuidanceMarkup([issue],{includeDates:!salesAnalysis}):'') +
+      (followup&&issue!==window.orderAnalysisSummary.demoAnalysisFailure?window.orderAnalysisSummary.followupGuidanceMarkup([issue],{includeDates:!salesAnalysis}):'') +
+      window.orderAnalysisSummary.demoAnalysisHint() +
       '<h3 class="student-timetable-preview-heading">'+supplementLabel+window.studentTimetablePreview.buttonMarkup+'</h3><div class="analysis-followup-reply">' +
       '<textarea id="consultIssueReply" maxlength="1000" aria-label="'+supplementLabel+'" placeholder="'+(followup?'针对上述问题'+supplementLabel:salesAnalysis?'请输入需要补充的时间要求':'请输入需要补充的排课信息')+'">' + safe(reply) + '</textarea>' +
       (followup?'<span class="analysis-followup-count" id="consultIssueReplyCount">'+reply.length+'/1000</span>':'') +
@@ -851,7 +859,7 @@
         const item=current();
         if(item){
           const pending=item.pendingAnalysis||{newItem:false,sourceMode:consultAnalysisSourceMode};
-          item.pendingAnalysis={...pending,draft,issue,reply:'',attachments:[],failedAttempts:(pending.failedAttempts||0)+1};
+          item.pendingAnalysis={...pending,draft,issue,reply:'',attachments:[],failedAttempts:(pending.failedAttempts||0)+(issue===window.orderAnalysisSummary.demoAnalysisFailure?0:1)};
           item.supplements=draft.supplements||[];
           save();
           renderConsults();
@@ -927,7 +935,7 @@
   }
 
   function consultPickerUrl(payload) {
-    return 'educator.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
+    return 'educator/index.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
   }
 
   function openConsultTeachers(item,{replaceAdvisorTeachers=false,processAssignedConsult=false,editPlan=false}={}) {
@@ -1453,7 +1461,10 @@
       mode==='view' ? (item.isRenewal?'<span>查看续排方案</span>':'<span>查看售前咨单</span>') : safe(titles[mode]);
     byId('consultDrawerBody').innerHTML = creating || mode === 'edit' ? formMarkup(item,creating) :
       mode === 'orders' ? linkedMarkup(item) : '';
-    if (mode === 'create') updateTotal();
+    if (mode === 'create') {
+      syncAddConsultGroup();
+      updateTotal();
+    }
     if (mode === 'view') byId('consultDrawerBody').innerHTML = detailMarkup(item);
     byId('consultDrawerFoot').innerHTML = creating || mode === 'edit' ?
       '<button type="submit" form="consultForm" class="primary">' + (mode === 'create' ? '发起售前咨单' : creating ? '提交咨单' : '保存') + '</button>' :
@@ -2243,7 +2254,7 @@
       const name = byId('consultCustomerName');
       name.value = '';
       name.type=registered?'search':'text';
-      name.placeholder = customerSearchMode ? '输入姓名或客户编号搜索已入库客户' : '请填写未入库客户姓名';
+      name.placeholder = consultCustomerPlaceholder(customerSearchMode);
       for(const choice of customerMode.parentElement.children)choice.setAttribute('aria-pressed',String(choice===customerMode));
       byId('consultCustomerNo').value = '';
       byId('consultCustomerPureName').value = '';
@@ -2318,6 +2329,7 @@
       return;
     }
     if (event.target.closest('#consultAddGroup')) {
+      if (isNewSelfClassConsult() && formGroups.length >= 1) return;
       syncFormState();
       formGroups.push(newConsultCourseGroup());
       renderFormCourses();
@@ -2360,15 +2372,23 @@
   });
   byId('consultDrawerBody').addEventListener('change',async event => {
     if(event.target.matches('[name="consultType"], [name="classType"], [data-group-levels] input')){
+      const form=byId('consultForm');
+      if(event.target.name==='consultType' && isNewSelfClassConsult(form) && formGroups.length > 1){
+        form.elements.consultType.value=form.dataset.previousConsultType;
+        toast('自组班仅支持一个课程包，请先移除多余的课程包');
+        return;
+      }
+      form.dataset.previousConsultType=form.elements.consultType.value;
       const field=byId('consultClassTypeField');
-      const enabled=byId('consultForm').querySelector('[name="consultType"]:checked')?.value==='自组班';
+      const enabled=form.elements.consultType.value==='自组班';
+      syncAddConsultGroup();
       field.hidden=!enabled;
       field.querySelector('select').disabled=!enabled;
       field.querySelector('select').required=enabled;
       byId('consultCourseGroups').querySelectorAll('[data-group-id]').forEach(element=>{
         const group=formGroups.find(entry=>entry.id===element.dataset.groupId);
         const caption=element.querySelector('.plan-course-table-caption');
-        caption.textContent=planPackageHeading({...group,teacherLevels:readGroupLevels(element)},formConsultType());
+        if(caption)caption.textContent=planPackageHeading({...group,teacherLevels:readGroupLevels(element)},formConsultType());
       });
       return;
     }
@@ -2465,7 +2485,7 @@
     const form = event.target;
     if (!form.reportValidity()) return;
     if (drawerMode === 'create' && !form.elements.requirement.value.trim()) {
-      toast('请填写时间要求');
+      toast('请填写排课时间要求');
       form.elements.requirement.focus();
       return;
     }
@@ -2486,6 +2506,9 @@
       toast('请添加科目，课时须为 0.25 的正倍数'); return;
     }
     const groups=readGroups();
+    if (isNewSelfClassConsult(form) && groups.length !== 1) {
+      toast('自组班请选择一个课程包'); return;
+    }
     if (groups.some(group => !group.teacherLevels.length)) {
       toast('请为每个课程包至少选择一个教师级别'); return;
     }

@@ -244,7 +244,7 @@
     change.innerHTML='<form class="sales-change-panel">'+dialogHeader('salesClassChangeTitle','排课单变更')+
       '<div class="sales-change-body"><section><h3>排课信息</h3>'+table('待选课节',['<input type="checkbox" id="salesChangeAll" aria-label="全选可变更课节" '+(current.lessons.some(lesson=>!lesson.confirmed)?'':'disabled')+'>','课节数','上课日期','星期','上课时间','授课老师','上课形式','状态'],rows,'暂无排课记录')+
       '</section><section class="sales-change-selection"><h3>变更课程</h3><div id="salesChangeSelected"></div></section>'+
-      '<label class="sales-change-field"><span><em>*</em> 变更要求</span><textarea name="requirement" maxlength="1000" required></textarea></label>'+
+      '<label class="sales-change-field"><span><em>*</em> 变更要求</span><textarea name="requirement" maxlength="1000" required></textarea></label>'+window.orderAnalysisSummary.demoAnalysisHint('change')+
       '<fieldset><legend><em>*</em> 变更类型</legend><div class="sales-change-choices">'+changeTypes.map(type=>
         '<label><input type="radio" name="type" value="'+esc(type)+'" required>'+esc(type)+'</label>').join('')+'</div>'+
         '<fieldset class="sales-change-subtypes" aria-label="非换老师的具体变更项（选填）" hidden disabled>'+checks('subtype',nonTeacherChangeTypes)+'</fieldset></fieldset>'+

@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
+<head><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>班主任工作台｜智慧排课原型</title>
   <script>if(new URLSearchParams(location.search).has('embed-wecom-renewal'))document.documentElement.classList.add('embedded-wecom-renewal');</script>
   <!-- workbench-styles
+    <link rel="stylesheet" href="demo-analysis-hint.css">
     <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs">
     <link rel="stylesheet" href="homeroom-workspace.css?v=plan-list-fields">
     <link rel="stylesheet" href="plan-course-tooltip.css">
@@ -18,7 +19,7 @@
     <link rel="stylesheet" href="processing-order-detail.css?v=combined-schedule-dates">
     <link rel="stylesheet" href="homeroom-class-list.css?v=1">
   -->
-  <link rel="stylesheet" data-workbench-bundle href="homeroom-workspace.bundle.css?v=combined-schedule-dates">
+  <link rel="stylesheet" data-workbench-bundle href="homeroom-workspace.bundle.css?v=39fde55ca753">
   <script src="course-catalog.js?v=replan-layout" defer></script>
   <script src="consult-package-picker.js?v=package-columns" defer></script>
   <script src="teacher-availability-calendar.js" defer></script>
@@ -27,26 +28,26 @@
   <script src="prototype-teacher-profiles.js" defer></script>
   <script src="class-change-examples.js?v=cancel-replan-history" defer></script>
   <script src="class-change-orders.js?v=combined-change-orders" defer></script>
-  <script src="homeroom-workspace.js?v=replan-new-order-analysis" defer></script>
+  <script src="homeroom-workspace.js?v=demo-analysis-review" defer></script>
   <script src="class-remarks.js?v=20261114b" defer></script>
   <script src="class-directory.js?v=homeroom-class-list" defer></script>
   <script src="homeroom-class-list.js?v=1" defer></script>
   <script src="teacher-level-picker.js?v=1" defer></script>
   <script src="homeroom-renewal-form.js?v=homeroom-renewal-flow" defer></script>
-  <script src="edu-teacher-schedule-export.js?v=student-schedule" defer></script>
+  <script src="educator/teacher-schedule-export.js?v=student-schedule" defer></script>
   <script src="homeroom-renewal-preview.js?v=1" defer></script>
-  <script src="processing-order-detail.js?v=combined-schedule-dates" defer></script>
+  <script src="processing-order-detail.js?v=combined-order-label" defer></script>
   <script src="self-class-order-examples.js?v=states" defer></script>
-  <script src="order-analysis-summary.js?v=change-requirement-validation" defer></script>
-  <script src="package-order-assignment.js?v=shared-one-to-one-sidebar" defer></script>
+  <script src="order-analysis-summary.js?v=demo-analysis-review" defer></script>
+  <script src="package-order-assignment.js?v=combined-order-routing" defer></script>
   <script src="plan-identifiers.js?v=plan-approval-column" defer></script>
   <script src="renewal-queue-data.js?v=transfer-status" defer></script>
   <script src="plan-course-tooltip.js" defer></script>
-  <script src="homeroom-scheduling.js?v=educator-plan-actions" defer></script>
+  <script src="homeroom-scheduling.js?v=combined-order-routing" defer></script>
   <script src="homeroom-lesson-approvals.js?v=cancel-approval-detail" defer></script>
 </head>
 <body class="prototype-doc-page homeroom-page">
-  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator.html">教务工作台</a><a class="active" aria-current="page" href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a></nav></header>
+  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator/index.html">教务工作台</a><a class="active" aria-current="page" href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a></nav></header>
 
   <div class="hr-shell">
     <aside class="hr-sidebar" aria-label="班主任工作台菜单">
@@ -243,10 +244,11 @@
   </dialog>
   <dialog class="hr-lesson-dialog hr-batch-operation" id="hrHeldSlotsDialog" aria-labelledby="hrHeldSlotsTitle">
     <header><h2 id="hrHeldSlotsTitle">保留时段排课</h2><button type="button" class="hr-dialog-close" data-close-held-slots aria-label="关闭">×</button></header>
+    <p class="hr-held-priority-note">保留时段优先供当前学生排课，但其他学生仍可强制排课占用，最终可排情况以排课校验为准</p>
     <p id="hrHeldListMessage" class="hr-room-status" role="alert" hidden></p>
     <div class="hr-lesson-dialog-fields hr-table-scroll">
       <table class="hr-table hr-held-slots-table">
-        <thead><tr><th scope="col"><input type="checkbox" id="hrSelectHeldSlots" aria-label="全选保留时段"></th><th>授课老师</th><th>原课程</th><th>可排课时</th><th>保留状态</th><th>失效时间</th><th>失效倒计时</th><th>操作</th></tr></thead>
+        <thead><tr><th scope="col"><input type="checkbox" id="hrSelectHeldSlots" aria-label="全选保留时段"></th><th>授课老师</th><th>原课程</th><th>可排课时</th><th>保留状态</th><th>失效时间</th><th>操作</th></tr></thead>
         <tbody id="hrHeldSlotsRows"></tbody>
       </table>
     </div>
@@ -338,7 +340,6 @@
       </button>
     </div>
   </div>
-  <datalist id="hrCustomLessonTimes"></datalist>
   <dialog class="hr-lesson-dialog hr-change-surface" id="hrLessonDialog" aria-labelledby="hrLessonDialogTitle">
     <form id="hrLessonEditForm">
       <header><h2 id="hrLessonDialogTitle">变更课节</h2><button type="button" class="hr-dialog-close" data-close-lesson-edit aria-label="关闭">×</button></header>
@@ -347,31 +348,6 @@
         <p id="hrHoldLessonNotice" class="hr-original-lesson hr-hold-notice" hidden>原上课时段保留6小时，到期后自动释放。</p>
         <div id="hrSingleReplanTarget" hidden></div>
         <input type="hidden" name="changeType">
-        <div class="hr-time-modes" id="hrLessonTimeMode" role="radiogroup" aria-label="排课方式" hidden>
-          <strong class="hr-schedule-mode-heading">排课方式</strong>
-          <label><input class="hr-sr-only" type="radio" name="adjustmentMode" value="manual" checked><span>人工排课</span></label>
-          <label><input class="hr-sr-only" type="radio" name="adjustmentMode" value="ai"><span>智能排课</span></label>
-        </div>
-        <fieldset class="hr-change-time" id="hrChangeTimeFields" aria-label="人工排课">
-          <div class="hr-replan-manual-row hr-time-change-row">
-            <div class="hr-replan-direct-time">
-              <label class="hr-lesson-field hr-manual-date"><span>上课日期</span><input type="date" name="date" aria-label="上课日期" required></label>
-              <div id="hrSingleTimePeriod"></div>
-              <div class="hr-lesson-field hr-manual-duration">
-                <span id="hrLessonDurationLabel">课节时长</span>
-                <output id="hrLessonDuration" class="hr-time-duration" aria-labelledby="hrLessonDurationLabel">—</output>
-              </div>
-            </div>
-          </div>
-          <p class="hr-time-refund" id="hrRefundField" hidden>返还课时 <output id="hrRefundDuration"></output></p>
-
-        </fieldset>
-        <fieldset class="hr-change-time hr-batch-ai-card" id="hrReplanFields" hidden disabled>
-          <legend>变更要求</legend>
-          <textarea name="replanRequirement" aria-label="变更要求" rows="4" maxlength="2000" required placeholder="请输入变更要求，例如：希望排在周二或周四10:30～12:30"></textarea>
-          <div id="hrSingleTimePreferences" hidden></div>
-        </fieldset>
-        <div id="hrSingleTimeRooms" hidden></div>
         <label class="hr-lesson-field hr-location-line" id="hrChangeModeField">授课模式<select name="mode"><option>线上</option><option>线下</option><option>OMO</option></select></label>
         <div class="hr-location-fields" id="hrLessonLocationFields" hidden>
           <label class="hr-lesson-field hr-location-line">授课校区<select name="campus" aria-label="授课校区" disabled><option value="">请选择授课校区</option></select></label>
@@ -417,6 +393,7 @@
             <label><input type="checkbox" name="changeReason" value="指定老师" checked>指定老师</label>
           </div>
           <label class="hr-lesson-field"><span>变更要求 <b aria-hidden="true">*</b></span><textarea data-teacher-change-requirement required rows="3" maxlength="1000" placeholder="请写明具体变更内容和要求，如保留原上课时间，改由有同类课程授课经验的老师授课"></textarea></label>
+          <div data-demo-analysis-hint="teacher"></div>
           <fieldset class="hr-specified-teacher-fields" id="hrSpecifiedLessonTeacherFields" hidden disabled>
             <div class="hr-specified-course-list" data-specified-courses></div>
           </fieldset>
@@ -442,7 +419,7 @@
           </div></div>
         </fieldset>
       </div>
-      <footer><button type="button" class="hr-button" data-close-lesson-edit>取消</button><button type="submit" class="hr-button hr-primary" id="hrSubmitLessonEdit" disabled>提交</button></footer>
+      <footer><button type="button" class="hr-button" data-close-lesson-edit>取消</button><button type="submit" class="hr-button hr-primary" id="hrSubmitLessonEdit" disabled>提交</button><button type="button" class="hr-button" id="hrSingleManualReplan" hidden>人工排课</button><button type="button" class="hr-button hr-primary" id="hrSingleSmartReplan" hidden>智能排课</button></footer>
     </form>
   </dialog>
 </body>

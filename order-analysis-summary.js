@@ -207,5 +207,17 @@
     ].map(([label,value])=>aiPrecheckDetail(label,value)).join('')}</div></section>`:renderStudentInformation(submission);
     return `${includeStudent?basics:''}<section class="ai-precheck-readonly-card"><h2>${esc(courseTitle)}</h2>${packageCards}</section>${detailCards}`;
   }
-  window.orderAnalysisSummary={render,renderStudentInformation,analysisStatusMarkup,fieldGroups,selfClassDetailGroups,historyMarkup,changeRequirementMarkup,otherRequirements,preciseDescription,editableSupplementsMarkup,readEditableSupplements,isDateGuidanceIssue,isPlaceholderChangeRequirement,followupGuidanceMarkup};
+  const demoAnalysisExamples={
+    schedule:'每周安排1节，按老师时间安排。',
+    change:'请按所选变更类型处理，调整时间时优先周六，其他安排保持不变。',
+    teacher:'请更换授课老师，原上课时间保持不变。',
+    shift:'每节课顺延1天。'
+  };
+  const demoAnalysisFailure='AI分析未通过，请输入下方的演示示例后重新提交。';
+  const demoAnalysisMatch=(kind,value)=>String(value??'').trim().replace(/[。.]$/u,'')===demoAnalysisExamples[kind].replace(/。$/u,'');
+  const demoAnalysisHint=(kind='schedule')=>'<p class="demo-analysis-hint">原型演示：输入「<strong>'+demoAnalysisExamples[kind]+'</strong>」可进入下一步，其他内容提交后进入「待确认以下信息」。</p>';
+  document.addEventListener('DOMContentLoaded',()=>{
+    document.querySelectorAll('[data-demo-analysis-hint]').forEach(host=>{host.innerHTML=demoAnalysisHint(host.dataset.demoAnalysisHint);});
+  },{once:true});
+  window.orderAnalysisSummary={demoAnalysisExamples,demoAnalysisFailure,demoAnalysisMatch,demoAnalysisHint,render,renderStudentInformation,analysisStatusMarkup,fieldGroups,selfClassDetailGroups,historyMarkup,changeRequirementMarkup,otherRequirements,preciseDescription,editableSupplementsMarkup,readEditableSupplements,isDateGuidanceIssue,isPlaceholderChangeRequirement,followupGuidanceMarkup};
 })();

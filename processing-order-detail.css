@@ -177,19 +177,47 @@
 .one-to-one-package-group + .one-to-one-package-group {
   margin-top: 18px;
 }
-.one-to-one-order-detail .one-to-one-package-heading {
+.one-to-one-package-heading {
   display: flex;
   align-items: center;
-  gap: 6px;
   flex-wrap: wrap;
-  width: fit-content;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+}
+.order-package-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  min-height: 35px;
   max-width: 100%;
-  margin: 0 0 10px;
-  padding: 6px 10px;
-  border-radius: 4px;
-  background: #eff6ff;
-  color: #233b57;
-  font-size: 12px;
+  padding: 6px 12px;
+  border: 1px solid #dfe8f3;
+  border-bottom: 0;
+  border-radius: 7px 7px 0 0;
+  background: linear-gradient(#e8f2fd, #f8fbff);
+  color: #293541;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.order-package-icon {
+  position: relative;
+  flex: 0 0 15px;
+  height: 13px;
+  border-top: 3px solid #54a8ff;
+  border-radius: 2px;
+  background: #237dec;
+}
+.order-package-icon::after {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  width: 7px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+  content: "";
 }
 .one-to-one-schedule-heading {
   display: flex;
@@ -206,12 +234,6 @@
   flex-wrap: wrap;
   gap: 6px 16px;
   margin: 0;
-}
-.one-to-one-package-heading > span {
-  color: #2472d6;
-}
-.one-to-one-package-heading .combined-suborder-link {
-  color: #2472d6;
 }
 .processing-order-detail .one-to-one-package-group {
   margin: 0 17px 17px;

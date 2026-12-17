@@ -66,14 +66,6 @@
     return `<span class="processing-order-stamp" data-status="${value(status)}" aria-hidden="true">${value(status)}</span>`;
   }
 
-  function renderPackageStatus(order){
-    return `<dl class="one-to-one-package-status">
-      <div><dt>排课单状态</dt><dd data-status="${value(order.status)}">${value(order.status)}</dd></div>
-      <div><dt>处理人</dt><dd>${value(order.handler)}</dd></div>
-      <div><dt>完成时间</dt><dd>${value(order.finished)}</dd></div>
-    </dl>`;
-  }
-
   function render(order, packages, groupedCourses, {showStamp=true,title='排课单详情',showCombinedStamp=false}={}) {
     const summary=renderScheduleStatus(order,order.childOrders||[order]);
     return '<section class="processing-order-detail" aria-label="'+title+'">'
@@ -85,6 +77,10 @@
   }
 
   const value = text => escapeHtml(display(text));
+
+  function renderPackageLabel(name){
+    return `<span class="order-package-label"><span class="order-package-icon" aria-hidden="true"></span><span>${value(name)}</span></span>`;
+  }
   const isCompletedChange=order=>['已完成','已完结'].includes(order.status);
   const scheduleHandlers=orders=>[...new Set(orders.map(order=>order.handler).filter(name=>name&&name!=='--'))].join('、');
   const isSalesClassChange=order=>/^(1v1|自组班)排课单$/i.test(order.type||'')&&
@@ -109,9 +105,7 @@
       return `<tr><td>${index+1}</td><td>${value(lesson.date)}</td><td>${value(time)}</td><td>${course}</td><td>${star}${teacherCell(teacher)}</td><td>${value(lesson.mode)}</td><td>${value(hours)}</td></tr>`;
     }).join('');
     const title=original?'原课节':'变更后课程信息';
-    const orderHeading=heading?`<div class="ai-precheck-readonly-package-name">
-      <span aria-hidden="true">▣</span> ${heading}
-    </div>`:'';
+    const orderHeading=heading?`<div class="one-to-one-package-heading">${heading}</div>`:'';
     return `<div class="sales-order-change-table" tabindex="0" role="region" aria-label="${title}">${orderHeading}<table aria-label="${title}">
       ${styledChange?'<colgroup><col><col><col><col><col><col><col></colgroup>':''}
       <thead><tr>${columns.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
@@ -140,7 +134,7 @@
     const lessonTable=(lessons,original,heading)=>renderChangeLessonTable(lessons,{
       original,heading,styledChange,packageLevel:order.packageLevel
     });
-    const childHeading=child=>packageHeading?.(child)||value(child.course);
+    const childHeading=child=>packageHeading?.(child)||renderPackageLabel(child.course);
     const groups=new Map();
     for(const reason of change.reasons||[]){
       const [group,label]=reason.includes(' / ')?reason.split(' / '):['',reason];
@@ -167,7 +161,7 @@
     const originalLessons=`${analysis?'':'<h3>变更详情</h3>'}${combined
       ?children.map(child=>{
         const table=lessonTable(child.change?.original||[],true,childHeading(child));
-        return unifiedDetail?`<div class="one-to-one-change-package">${table}${analysis?'':renderPackageStatus(child)}</div>`:table;
+        return unifiedDetail?`<div class="one-to-one-change-package">${table}</div>`:table;
       }).join('')
       :lessonTable(change.original||[],true,'')}`;
     const showReasons=unifiedDetail||!change.types?.includes('取消重排');
@@ -261,18 +255,18 @@
   function renderNewOneToOneDetail(order, packages, {packageHeading}={}){
     const completed=isCompletedChange(order);
     const children=order.childOrders||[];
-    const packageTitle=heading=>`<h3 class="one-to-one-package-heading"><span aria-hidden="true">▣</span> ${heading}</h3>`;
+    const packageTitle=heading=>`<h3 class="one-to-one-package-heading">${heading}</h3>`;
     const packageGroup=content=>`<section class="one-to-one-package-group">${content}</section>`;
     const scheduleFor=(child,scheduleHeading)=>renderCompletion(child,[child],null,{scheduleOnly:true,scheduleHeading});
     const schedule=completed?`<section class="order-schedule-card" aria-label="排课信息">
       <header class="processing-order-heading"><h2>排课信息</h2>${renderOrderStamp('已完成')}</header>
       <div class="educator-schedule-completion one-to-one-schedule-body">${children.length
-        ?children.map(child=>packageGroup(scheduleFor(child,packageTitle(value(child.course))))).join('')
+        ?children.map(child=>packageGroup(scheduleFor(child,packageTitle(renderPackageLabel(child.course))))).join('')
         :scheduleFor(order)}</div>
     </section>`:'';
     const groupedCourses=children.map(child=>{
       const table=renderCourseTable(child,[{...child.submission.packages?.[0],courses:child.submission.courses}]);
-      return packageGroup(packageTitle(packageHeading?.(child)||value(child.course))+table+renderPackageStatus(child));
+      return packageGroup(packageTitle(packageHeading?.(child)||renderPackageLabel(child.course))+table);
     }).join('');
     const info=render(completed?{...order,status:'已完成'}:order,packages,groupedCourses,
       {title:'排课单信息',showStamp:!completed,showCombinedStamp:true});
@@ -438,5 +432,5 @@
       </section>`;
     return {classFields,content};
   }
-  window.processingOrderDetail = { renderChangeLessonTable, renderTransferRecord, renderOneToOneSidebar, usesNewOneToOneDetail, renderNewOneToOneDetail, renderSelfClassOrder, render, renderScheduleCard, renderScheduleStatus, renderCompletion, isSalesClassChange, usesStyledChangeLayout, renderClassChange, renderChangeAnalysis };
+  window.processingOrderDetail = { renderPackageLabel, renderChangeLessonTable, renderTransferRecord, renderOneToOneSidebar, usesNewOneToOneDetail, renderNewOneToOneDetail, renderSelfClassOrder, render, renderScheduleCard, renderScheduleStatus, renderCompletion, isSalesClassChange, usesStyledChangeLayout, renderClassChange, renderChangeAnalysis };
 })();

@@ -54,6 +54,22 @@
     {...diagnostic,id:100006,date:'2026-12-14',time:'10:30-12:30'},
     {...accounting,id:100007,date:'2026-12-13',time:'13:30-15:30',classNo:'01077801261020-0002',campus:'雅仕校区',room:'数学2',roomCampus:'雅仕校区',confirmed:true,homeworkAssigned:true},
     {...computing,id:100008,type:'supervised',course:'ALEVEL-计算机督学-线上',date:'2026-12-12',time:'16:00-17:00',confirmed:true,homeworkAssigned:true},
+    {...computing,id:90001,date:'2026-12-20',time:'08:20-10:20',confirmed:true},
+    {...aprilClass,id:90002,course:'雅思-阅读-线上',date:'2026-12-20',time:'13:30-15:30',homeworkAssigned:true,confirmed:true},
+    {...accounting,id:90003,date:'2026-12-21',time:'18:30-20:30',classNo:'01077801261020-0004',campus:'雅仕校区',room,roomCampus:'雅仕校区',confirmed:true},
+    {...diagnostic,id:90004,date:'2026-12-22',time:'10:30-12:30',confirmed:true},
+    {...aprilClass,id:90005,course:'雅思-听力督学-线下',type:'supervised',date:'2026-12-22',time:'16:00-17:00',campus:'舜元中心',room:'舜元 101',roomCampus:'舜元中心'},
+    {...advancedMath,id:90006,date:'2026-12-23',time:'18:30-20:30',room:'',confirmed:true},
+    {...computing,id:90007,package:gcsePackage,course:'GCSE-数学-CAIE-GCSE-线上',className:student.student+'-英联邦学科-GCSE-数学-1v1',classNo:'01077801260826-0003',date:'2026-12-24',time:'10:30-12:30',confirmed:true,homeworkAssigned:true},
+    {...computing,id:90008,course:'ALEVEL-计算机督学-线上',type:'supervised',date:'2026-12-24',time:'16:00-17:00',confirmed:true},
+    {...aprilClass,id:90009,course:'雅思-听力-线下',date:'2026-12-25',time:'10:30-12:30',campus:'舜元中心',room:'舜元 102',roomCampus:'舜元中心',confirmed:true},
+    {...accounting,id:90010,date:'2026-12-26',time:'13:30-15:30',classNo:'01077801261020-0002',campus:'雅仕校区',room:'数学2',roomCampus:'雅仕校区'},
+    {...computing,id:90011,date:'2026-12-26',time:'16:00-18:00',confirmed:true},
+    {...aprilClass,id:90012,course:'雅思-写作-线上',date:'2026-12-27',time:'10:30-12:30'},
+    {...advancedMath,id:90013,date:'2026-12-28',time:'18:30-20:30',room:''},
+    {...aprilClass,id:90014,course:'雅思-写作督学-线上',type:'supervised',date:'2026-12-29',time:'16:00-17:00',confirmed:true,homeworkAssigned:true},
+    {...accounting,id:90015,date:'2026-12-30',time:'18:30-20:30',classNo:'01077801261020-0004',campus:'雅仕校区',room,roomCampus:'雅仕校区',confirmed:true},
+    {...aprilClass,id:90016,course:'雅思-阅读-线上',date:'2026-12-31',time:'10:30-12:30'},
   ].map((lesson,index) => {
     const id = lesson.id ?? index + 1;
     const lock = window.studentSlotLocks.forLesson(student.customerNo, id);
@@ -126,7 +142,6 @@
   };
   let batchChangeType='';
   let batchChangeLabel='';
-  let singleTimeRooms=new Map();
   const batchCourses = byId('hrBatchCourses');
   const batchRows = byId('hrBatchRows');
   const selectAll = byId('hrSelectLessons');
@@ -154,10 +169,7 @@
   const lessonEditForm = byId('hrLessonEditForm');
   const lessonFields = lessonEditForm.elements;
   const originalLesson = byId('hrOriginalLesson');
-  const changeTimeFields = byId('hrChangeTimeFields');
-  const adjustmentMode = byId('hrLessonTimeMode');
   const changeModeField = byId('hrChangeModeField');
-  const replanFields = byId('hrReplanFields');
   const lessonChangeStatus = byId('hrLessonChangeStatus');
   const refundedMinutesByOrder = new Map();
   const minutesOf = time => Number(time.slice(0,2)) * 60 + Number(time.slice(3,5));
@@ -167,7 +179,6 @@
     if (!start || !(duration > 0) || end > 1440) return '';
     return `${String(Math.floor(end / 60)).padStart(2,'0')}:${String(end % 60).padStart(2,'0')}`;
   }
-  const hoursText = minutes => Number((minutes / 60).toFixed(2)) + ' 小时';
   const locationFields = byId('hrLessonLocationFields');
   const changeReasonGroups={
     cancel:byId('hrCancelLessonReasons'),
@@ -176,6 +187,7 @@
   };
   const fixedChangeReasons={hold:'不可抗力客观原因/换排标签'};
   const submitLessonEdit=byId('hrSubmitLessonEdit');
+  const singleReplanActions=[byId('hrSingleManualReplan'),byId('hrSingleSmartReplan')];
   const conflictPanel = byId('hrLessonConflict');
   const conflictMessage = byId('hrLessonConflictMessage');
   const singleClassroom = byId('hrSingleClassroom');
@@ -284,31 +296,19 @@
   }
 
   const heldRows=byId('hrHeldSlotsRows');
-  function formatHeldCountdown(expiresAt, now){
-    const seconds=Math.max(0,Math.ceil((expiresAt-now)/1000));
-    const units=[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60];
-    return units.map((value,index)=>String(value).padStart(2,'0')+'hms'[index]).join(' ');
-  }
-  function updateHeldCountdowns(){
-    const now=Date.now();
-    for(const cell of heldRows.querySelectorAll('[data-held-expiry]')){
-      const expiresAt=Number(cell.dataset.heldExpiry);
-      if(expiresAt<=now){
-        renderHeldSlotList();
-        renderLessons();
-        return;
-      }
-      cell.textContent=formatHeldCountdown(expiresAt,now);
-    }
-  }
-  function renderHeldSlotList(){
+  const heldDayFormat=new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"});
+  const heldTimeFormat=new Intl.DateTimeFormat("zh-CN",{timeZone:"Asia/Shanghai",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+  const heldWarningWindow=60*60*1000;
+  let heldExpiryTimer;
+  function renderHeldSlotList(preserveSelection=false){
+    clearTimeout(heldExpiryTimer);
+    const selectedIds=new Set(preserveSelection?selectedHeldGroups().flatMap(({group})=>group.records.map(lock=>lock.id)):[]);
     const records=window.studentSlotLocks.listFor(student.customerNo)
       .sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
-    const formatExpiry=new Intl.DateTimeFormat('zh-CN',{
-      timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false
-    });
     const groups=new Map();
     const now=Date.now();
+    const today=heldDayFormat.format(now);
+    let nextChange=Date.parse(today.replaceAll("/","-")+"T00:00:00+08:00")+24*heldWarningWindow;
     for(const lock of records){
       const source=lessons.find(lesson=>lock.id===`${student.customerNo}:${lesson.id}`);
       const course=lock.course||source?.course||'—';
@@ -324,19 +324,23 @@
     heldRows.innerHTML=currentHeldGroups.map((group,index)=>{
       const hours=group.records.reduce((sum,lock)=>sum+durationOf(...lock.time.split('-')),0)/60;
       const expiry=Math.min(...group.records.map(lock=>lock.usedAt||lock.expiresAt));
+      const day=heldDayFormat.format(expiry);
+      const time=heldTimeFormat.format(expiry);
+      const soon=group.active&&expiry-now<heldWarningWindow;
+      if(group.active)nextChange=Math.min(nextChange,soon?expiry:expiry-heldWarningWindow+1);
+      const checked=group.active&&group.records.every(lock=>selectedIds.has(lock.id));
       const popoverId=`hrHeldTimes-${index}`;
       const times=group.records.map(lock=>{
         const weekday='日一二三四五六'[new Date(`${lock.date}T00:00:00Z`).getUTCDay()];
         return `<li>${escape(lock.date)}（周${weekday}） ${escape(lock.time)}</li>`;
       }).join('');
       return `<tr>
-        <td><input type="checkbox" class="hr-held-select" value="${index}"${group.active?'':' disabled'} aria-label="选择 ${escape(group.teacher)} ${escape(group.course)}"></td>
+        <td><input type="checkbox" class="hr-held-select" value="${index}"${group.active?'':' disabled'}${checked?' checked':''} aria-label="选择 ${escape(group.teacher)} ${escape(group.course)}"></td>
         <td>${escape(group.teacher)}</td>
         <td>${escape(group.course)}</td>
         <td>${group.active?Number(hours.toFixed(2)):0} 课时</td>
         <td><span class="hr-held-state${group.active?' is-active':''}">${group.active?'有效':'失效'}</span></td>
-        <td title="最早失效时间">${formatExpiry.format(expiry)}</td>
-        <td class="hr-held-countdown"${group.active?` data-held-expiry="${expiry}"`:''}>${formatHeldCountdown(group.active?expiry:now,now)}</td>
+        <td class="hr-held-expiry" title="${day} ${time}（北京时间）"><time datetime="${new Date(expiry).toISOString()}"${soon?' class="is-soon"':''}>${day===today?'今天':day} ${time}</time></td>
         <td>
           <div class="hr-held-action-buttons">
             <button type="button" class="hr-service-link" popovertarget="${popoverId}">查看时段</button>
@@ -345,8 +349,14 @@
           <div class="hr-held-times" id="${popoverId}" popover aria-label="保留时段"><ul>${times}</ul></div>
         </td>
       </tr>`;
-    }).join('')||'<tr><td class="hr-empty" colspan="8">暂无保留时段</td></tr>';
+    }).join('')||'<tr><td class="hr-empty" colspan="7">暂无保留时段</td></tr>';
     syncHeldGroupSelection();
+    if(records.length&&heldSlotsDialog.open&&!document.hidden){
+      heldExpiryTimer=setTimeout(()=>{
+        renderHeldSlotList(true);
+        if(location.hash===studentHash)renderLessons();
+      },Math.max(50,nextChange-Date.now()));
+    }
   }
   function selectedHeldGroups(){
     const checked=new Set([...heldRows.querySelectorAll('.hr-held-select:checked:not(:disabled)')]
@@ -649,7 +659,7 @@
 
 
 
-  function mountReplanTarget(host,selected,onChange,{batch=false}={}){
+  function mountReplanTarget(host,selected,onChange){
     const packages=new Map();
     for(const lesson of selected){
       if(!packages.has(lesson.package))packages.set(lesson.package,[]);
@@ -660,19 +670,31 @@
       <div class="lesson-change-module-body" data-replan-groups></div>
     </section>`;
     const groups=host.querySelector('[data-replan-groups]');
-    const schedule=mountReplanSchedule(onChange,batch);
     const packageForms=[...packages].map(([packageName,source])=>mountReplanPackage(groups,packageName,source,onChange));
-    groups.append(schedule.element);
+    groups.insertAdjacentHTML('beforeend',schedulingDateFields());
+    groups.querySelector('[data-ai-start]').value=selected[0].date;
+    const preferences=document.createElement('div');
+    preferences.className='hr-ai-date-fields';
+    preferences.innerHTML='<label>老师性别<select data-ai-teacher-gender></select></label><label>老师风格<select data-ai-teacher-style></select></label>';
+    const gender=preferences.querySelector('[data-ai-teacher-gender]');
+    const style=preferences.querySelector('[data-ai-teacher-style]');
+    gender.replaceChildren(...['不限','男老师','女老师'].map(value=>new Option(value,value)));
+    style.replaceChildren(...['不限','风趣幽默','可全英文','热情活泼','严格严肃','循序善诱','疑难专家','生动形象','温柔耐心'].map(value=>new Option(value,value)));
+    const roomHost=document.createElement('div');
+    groups.append(preferences,roomHost);
+    const roomPreferences=mountAutomaticRoomPreferences(roomHost);
     return ()=>{
       const forms=packageForms.map(form=>form());
-      const targets=forms.flatMap(form=>form.targets);
-      const plan=schedule.read(targets);
-      const hasLessons=plan?.method==='direct'?plan.rows.length>0:targets.some(target=>target.minutes>0);
-      return forms.every(form=>form.complete)&&hasLessons&&plan?{targets,plan}:null;
+      const targets=forms.flatMap(form=>form.targets).filter(target=>target.minutes>0);
+      const dates=readSchedulingDates(groups);
+      preferences.hidden=!targets.some(target=>!target.details.specifiedTeacher);
+      roomPreferences.sync(targets.some(target=>target.details.campus));
+      if(!forms.every(form=>form.complete)||!targets.length||!dates)return null;
+      targets.forEach(target=>{if(target.details.campus)target.autoRoomRequest=roomPreferences.read();});
+      return {targets,dates,teacherGender:preferences.hidden?'':gender.value,teacherStyle:preferences.hidden?'':style.value};
     };
   }
 
-  let replanControlNumber=0;
   const automaticReplanRoom={auto:true,room:'',preferMultimedia:false,multimediaFloor:''};
   const multimediaFloors=['','1F','2F','3F','36F'];
 
@@ -744,7 +766,6 @@
     trigger.focus({preventScroll:true});
   },true);
 
-  const singleTimePreferences=mountAutomaticRoomPreferences(byId('hrSingleTimePreferences'));
 
   function mountAutomaticRoomPreferences(host){
     host.classList.add('hr-replan-ai-room');
@@ -761,13 +782,9 @@
     }};
   }
 
-  function timeClassroomCampus(lesson){
-    return /(线下|OMO)$/.test(lesson.course)?lesson.campus||lesson.roomCampus||'':'';
-  }
-
-  const schedulingDateFields=(chooseEndMode=false)=>`<div class="hr-ai-date-fields">
+  const schedulingDateFields=()=>`<div class="hr-ai-date-fields">
     <label>开课日期<input type="date" data-ai-start aria-required="true"></label>
-    ${chooseEndMode?'<label>结课方式<select data-ai-end-mode><option value="SPECIFIED_DATE">指定结课日期</option><option value="FINISH_ALL">排完全部课程结束</option></select></label>':''}
+    <label>结课方式<select data-ai-end-mode><option value="FINISH_ALL">排完全部课程结束</option><option value="SPECIFIED_DATE">指定结课日期</option></select></label>
     <label>结课日期<input type="date" data-ai-end aria-required="true"></label>
   </div>`;
   function readSchedulingDates(host){
@@ -779,202 +796,6 @@
     endInput.disabled=endInput.parentElement.hidden=finishAll;
     const end=finishAll?'':endInput.value;
     return start&&(finishAll||end&&start<=end)?{start,end,endMode}:null;
-  }
-
-  function mountReplanSchedule(onChange,batch){
-    const preferenceOptions=values=>['请选择','不限',...values].map((label,index)=>
-      `<option value="${index?label:''}">${label}</option>`).join('');
-    const element=document.createElement('div');
-    element.className='hr-replan-schedule';
-    element.innerHTML=`
-      <div class="hr-replan-list-heading"><strong>排课方式</strong>
-        <div class="hr-replan-methods" role="group" aria-label="排课方式">
-          <button type="button" data-replan-method="direct" aria-pressed="true">人工排课</button>
-          <button type="button" data-replan-method="ai" aria-pressed="false">智能排课</button>
-        </div>
-      </div>
-      <div class="hr-replan-schedule-grid">
-        <section class="hr-replan-direct" aria-label="人工排课">
-          <div data-replan-manual-slots></div>
-          <p class="hr-reason-required" data-replan-manual-error role="status" hidden></p>
-        </section>
-        <section class="hr-replan-ai" aria-label="智能排课" hidden>
-          ${schedulingDateFields(true)}
-          <label class="hr-replan-time-requirement">排课时间要求
-            <textarea data-ai-requirement rows="4" maxlength="2000" aria-required="true" placeholder="请输入 排课要求，例如：希望排在周二或周四10:30～12:30"></textarea>
-          </label>
-          <div class="hr-replan-attachments"><label class="hr-upload-file"><span>上传文件</span><input type="file" data-ai-files multiple><small>点击上传补充信息 或将文件拖拽到此处只支持图片</small></label><ul data-ai-file-list hidden></ul></div>
-          <div class="hr-ai-date-fields" data-ai-teacher-preferences hidden>
-            <label>老师性别<select data-ai-teacher-gender aria-required="true">${preferenceOptions(['男老师','女老师'])}</select></label>
-            <label>老师风格<select data-ai-teacher-style aria-required="true">${preferenceOptions(['风趣幽默','可全英文','热情活泼','严格严肃','循序善诱','疑难专家','生动形象','温柔耐心'])}</select></label>
-          </div>
-          ${batch?'':'<div data-ai-room-options hidden></div>'}
-        </section>
-      </div>
-      ${batch?'<div data-ai-room-options hidden></div>':''}`;
-    let method='direct';
-    const manualCourses=new Map();
-    const directTab=element.querySelector('[data-replan-method="direct"]');
-    const aiTab=element.querySelector('[data-replan-method="ai"]');
-    const directPanel=element.querySelector('.hr-replan-direct');
-    const aiPanel=element.querySelector('.hr-replan-ai');
-    const manualSlots=directPanel.querySelector('[data-replan-manual-slots]');
-    const manualError=directPanel.querySelector('[data-replan-manual-error]');
-    const ai=element.querySelector('[data-ai-requirement]');
-    const preferences=element.querySelector('[data-ai-teacher-preferences]');
-    const gender=preferences.querySelector('[data-ai-teacher-gender]');
-    const style=preferences.querySelector('[data-ai-teacher-style]');
-    const uploads=element.querySelector('[data-ai-files]');
-    const attachmentList=element.querySelector('[data-ai-file-list]');
-    let attachments=[];
-    function renderAttachments(){
-      attachmentList.hidden=!attachments.length;
-      attachmentList.innerHTML=attachments.map((name,index)=>`<li>${escape(name)} <button type="button" class="hr-button" data-remove-ai-file="${index}" aria-label="移除${escape(name)}">移除</button></li>`).join('');
-    }
-    uploads.onchange=()=>{
-      attachments=[...new Set([...attachments,...Array.from(uploads.files,file=>file.name)])];
-      uploads.value='';
-      renderAttachments();
-    };
-    attachmentList.onclick=event=>{
-      const button=event.target.closest('[data-remove-ai-file]');
-      if(!button)return;
-      attachments.splice(Number(button.dataset.removeAiFile),1);
-      renderAttachments();
-    };
-    const automaticRooms=mountAutomaticRoomPreferences(element.querySelector('[data-ai-room-options]'));
-    function selectMethod(active){
-      method=active;
-      const manual=method==='direct';
-      directTab.setAttribute('aria-pressed',String(manual));
-      aiTab.setAttribute('aria-pressed',String(!manual));
-      directPanel.hidden=!manual;
-      aiPanel.hidden=manual;
-    }
-    directTab.onclick=()=>{selectMethod('direct');onChange();};
-    aiTab.onclick=()=>{selectMethod('ai');onChange();};
-    function mountManualCourse(target){
-      const card=document.createElement('section');
-      card.className='hr-replan-manual-course';
-      const inPerson=!target.name.endsWith('-线上');
-      card.innerHTML=`
-        <header>
-          <h4>${escape(target.name)}</h4>
-          <p>应排 <strong data-required-hours></strong>课时 · 未排 <strong data-unplanned-hours></strong>课时</p>
-        </header>
-        <div class="hr-replan-manual-course-body">
-          <div data-manual-rows></div>
-          <button type="button" class="hr-button" data-add-manual-time>＋ 添加上课时间</button>
-        </div>`;
-      const rows=card.querySelector('[data-manual-rows]');
-      let roomSection,roomEditor;
-      if(inPerson&&!batch){
-        roomSection=document.createElement('div');
-        roomSection.className='hr-replan-course-room';
-        roomSection.innerHTML='<p class="hr-original-lesson" data-room-campus-required><strong>教室</strong> · 请先选择授课校区。</p>';
-        roomEditor=mountChangeClassroom(roomSection);
-        card.querySelector('.hr-replan-manual-course-body').insertBefore(roomSection,card.querySelector('[data-add-manual-time]'));
-        roomSection.hidden=true;
-      }
-      function addManualRow(){
-        const row=document.createElement('div');
-        row.className='hr-replan-manual-row';
-        row.setAttribute('data-manual-row','');
-        row.innerHTML=`
-          <div class="hr-replan-lesson-number" data-replan-lesson-number></div>
-          <div class="hr-replan-direct-time">
-            <label>上课日期<input type="date" data-manual-field="date"></label>
-            ${lessonTimePicker()}
-            <button type="button" class="hr-replan-remove" aria-label="移除上课时间">移除</button>
-          </div>`;
-        rows.append(row);
-        row.querySelector('button').onclick=()=>{row.remove();onChange();};
-        return row;
-      }
-      card.querySelector('[data-add-manual-time]').onclick=()=>{
-        addManualRow().querySelector('input').focus();
-        onChange();
-      };
-      addManualRow();
-      manualSlots.append(card);
-      return {card,rows,roomSection,roomEditor};
-    }
-
-    function syncAutomaticRooms(targets,visible){
-      const courses=targets.filter(target=>!target.name.endsWith('-线上'));
-      automaticRooms.sync(visible&&courses.length>0);
-      const preferences=automaticRooms.read();
-      for(const target of courses)target.autoRoomRequest=preferences;
-    }
-
-    function manualCourseData(target,course){
-      const lessonRows=[...course.rows.querySelectorAll('[data-manual-row]')];
-      let requestedRoom=batch&&target.details.campus?target.autoRoomRequest:null;
-      if(course.roomEditor){
-        const anchor=lessonRows.length===1?lessonRows[0]:course.rows.parentElement;
-        if(course.roomSection.parentElement!==anchor){
-          if(anchor===course.rows.parentElement)anchor.insertBefore(course.roomSection,anchor.querySelector('[data-add-manual-time]'));
-          else anchor.append(course.roomSection);
-        }
-        course.roomSection.hidden=false;
-        course.roomSection.querySelector('[data-room-campus-required]').hidden=Boolean(target.details.campus);
-        course.roomEditor.sync(target.details.campus||'');
-        course.roomEditor.setAutoOnly(lessonRows.length>1);
-        requestedRoom=course.roomEditor.read();
-      }
-      const rows=lessonRows.map((row,index)=>{
-        row.querySelector('[data-replan-lesson-number]').textContent=`课节 ${index+1}`;
-        const date=row.querySelector('[data-manual-field="date"]').value;
-        const {startTime:start,endTime:end}=readPeriodPicker(row);
-        const minutes=date&&start&&end?Math.max(0,durationOf(start,end)):0;
-        return {target,date,start,end,minutes,requestedRoom};
-      });
-      const total=rows.reduce((sum,row)=>sum+row.minutes,0);
-      course.card.querySelector('[data-required-hours]').textContent=Number((target.minutes/60).toFixed(2));
-      course.card.querySelector('[data-unplanned-hours]').textContent=Number((Math.max(0,target.minutes-total)/60).toFixed(2));
-      return rows;
-    }
-
-    return {element,read(targets){
-      directTab.disabled=targets.some(target=>!target.historical);
-      if(directTab.disabled)selectMethod('ai');
-      const keys=new Set(targets.map(target=>JSON.stringify([target.packageName,target.key])));
-      for(const [key,course] of manualCourses){
-        if(keys.has(key))continue;
-        course.card.remove();
-        manualCourses.delete(key);
-      }
-      manualSlots.querySelector('[data-empty-manual]')?.remove();
-      if(!targets.length)manualSlots.insertAdjacentHTML('afterbegin','<p data-empty-manual>请选择目标课程</p>');
-      const manual=(method==='direct');
-      const needsPreferences=targets.some(target=>target.minutes>0&&!target.details.specifiedTeacher);
-      preferences.hidden=manual||!needsPreferences;
-      gender.disabled=style.disabled=preferences.hidden;
-      syncAutomaticRooms(targets,batch||!manual);
-      const result=[];
-      let invalid=false;
-      let incompleteRoom=false;
-      for(const target of targets){
-        const key=JSON.stringify([target.packageName,target.key]);
-        if(!manualCourses.has(key))manualCourses.set(key,mountManualCourse(target));
-        const course=manualCourses.get(key);
-        if(!manual)continue;
-        const rows=manualCourseData(target,course);
-        invalid||=rows.some(row=>!row.minutes);
-        incompleteRoom||=!target.name.endsWith('-线上')&&rows.some(row=>row.minutes&&(!row.requestedRoom||!roomReady(row.requestedRoom)));
-        result.push(...rows);
-      }
-      if(!manual){
-        const dates=readSchedulingDates(aiPanel);
-        if(!dates||!ai.value.trim()||needsPreferences&&(!gender.value||!style.value))return null;
-        return {method,...dates,requirement:ai.value.trim(),attachments:[...attachments],
-          teacherGender:needsPreferences?gender.value:'',teacherStyle:needsPreferences?style.value:''};
-      }
-      manualError.hidden=!invalid&&!incompleteRoom;
-      manualError.textContent=invalid?'请填写有效的上课日期和起止时间。'
-        :incompleteRoom?'请设置线下课程的教室。':'';
-      return manualError.hidden?{method,rows:result}:null;
-    }};
   }
 
   function mountReplanPackage(host,packageName,source,onChange){
@@ -1212,21 +1033,6 @@
     batchReplanDialog.showModal();
   }
 
-  function replanUsingTarget(selected,{targets,plan},reasons){
-    if(plan.method==='ai'){
-      const revised=allocateReplanTargets(targets);
-      openChangeAnalysis('duration-replan',selected,revised,reasons,{requirement:plan.requirement,intake:plan});
-      return '';
-    }
-    const replacements=plan.rows.map(({target,date,start,end,minutes,requestedRoom})=>{
-      const source=target.source.find(lesson=>target.originalNames?.has(lesson.course))||target.source[0];
-      const lesson=makeReplanLesson(target,source,minutes,requestedRoom);
-      return {...lesson,date,time:start+'-'+end,teacher:lesson.specifiedTeacher||lesson.teacher};
-    });
-    openChangeAnalysis('replan',selected,replacements,reasons,{manual:true});
-    return '';
-  }
-
   function syncBatchOperation() {
     const selected = selectedBatchLessons();
     const reasonState=syncChangeReasons(batchChangeType,batchOperationForm);
@@ -1240,63 +1046,6 @@
 
 
   const standardLessonStarts=window.teacherAvailabilityCalendar.standardSlots.map(slot=>slot.split('-')[0]);
-  const customTimeOptions=[...new Set(window.teacherAvailabilityCalendar.standardSlots.flatMap(slot=>slot.split('-')))].sort();
-  byId('hrCustomLessonTimes').replaceChildren(...customTimeOptions.map(value=>new Option(value,value)));
-
-  function lessonTimePicker(lesson,labelPrefix=''){
-    const key='lesson-time-'+(++replanControlNumber);
-    const original=lesson?.time||'';
-    const [start='',end='']=original.split('-');
-    const periods=lesson
-      ?standardLessonStarts.map(from=>[from,endAfter(from,durationOf(start,end))]).filter(([,to])=>to).map(pair=>pair.join('-'))
-      :window.teacherAvailabilityCalendar.standardSlots;
-    const standard=!lesson||periods.includes(original);
-    const customInput=(field,label,value)=>`<label>${label}<input type="text" list="hrCustomLessonTimes" aria-label="${labelPrefix+label}"
-      placeholder="HH:mm" data-custom-time="${field}" value="${escape(value)}"></label>`;
-    return `<div class="hr-replan-period" data-time-period-picker>
-      <div class="hr-replan-period-mode">
-        <strong>选择时段</strong>
-        <div class="hr-replan-period-switch" role="group" aria-label="${labelPrefix}选择时段">
-          <label><input type="radio" name="${key}" value="standard" data-period-mode${standard?' checked':''}>标准时段</label>
-          <label><input type="radio" name="${key}" value="custom" data-period-mode${standard?'':' checked'}>自定义时段</label>
-        </div>
-      </div>
-      <label data-standard-time${standard?'':' hidden'}>选择标准时段
-        <select aria-label="${labelPrefix}选择标准时段">
-          <option value="">请选择标准时段</option>
-          ${periods.map(slot=>`<option value="${slot}"${slot===original?' selected':''}>${slot}</option>`).join('')}
-        </select>
-      </label>
-      <div class="hr-time-custom" data-custom-period${standard?' hidden':''}>${customInput('start','开始时间',start)}${customInput('end','结束时间',end)}</div>
-    </div>`;
-  }
-
-  function updatePeriodPicker(target){
-    if(!target.matches('[data-period-mode]'))return;
-    const picker=target.closest('[data-time-period-picker]');
-    const custom=target.value==='custom';
-    picker.querySelector('[data-standard-time]').hidden=custom;
-    picker.querySelector('[data-custom-period]').hidden=!custom;
-  }
-
-  function normalizeLessonClock(input,allowMidnight=false){
-    const value=input.trim();
-    if(allowMidnight&&value==='24:00')return value;
-    const match=value.match(/^(\d{1,2}):([0-5]\d)$/);
-    return match&&Number(match[1])<24?match[1].padStart(2,'0')+':'+match[2]:'';
-  }
-
-  function readPeriodPicker(picker){
-    const mode=picker.querySelector('input[data-period-mode]:checked, select[data-period-mode]');
-    if(mode.value==='standard'){
-      const selected=picker.querySelector('select[data-standard-time], [data-standard-time] select');
-      const [startTime='',endTime='']=(selected?.value||'').split('-');
-      return {startTime,endTime};
-    }
-    const read=field=>normalizeLessonClock(picker.querySelector(`[data-custom-time="${field}"]`).value,field==='end');
-    return {startTime:read('start'),endTime:read('end')};
-  }
-
   function openBatchOperation(action) {
     const selected=selectedBatchLessons().sort(latestLessonFirst);
     if(!selected.length)return;
@@ -1514,16 +1263,16 @@
     aiChangeDialog.addEventListener('close',cleanup,{once:true});
     for(const dialog of [lessonDialog,batchOperationDialog,batchDialog])if(dialog.open)dialog.close();
     setStatus('正在分析变更要求…');
-    frame.src='educator.html?embed-homeroom-supplement=1&submit-teacher-change=1#flow-order='+encodeURIComponent(JSON.stringify(order));
+    frame.src='educator/index.html?embed-homeroom-supplement=1&submit-teacher-change=1#flow-order='+encodeURIComponent(JSON.stringify(order));
   }
 
-  function openChangeAnalysis(type, original, revised, reasons, {requirement = '', description = '', intake = null, manual = false} = {}) {
+  function openChangeAnalysis(type, original, revised, reasons, {requirement = '', description = '', intake = null, manual = false, openOperation = false} = {}) {
     const selectedIds = new Set(original.map(lesson => lesson.id));
     const untouched = () => lessons.filter(lesson => !selectedIds.has(lesson.id) && !lesson.cancelled);
     const groups = new Map();
     for (const [index,lesson] of revised.entries()) {
-      const targetMinutes=type==='duration-replan'&&intake?.method==='ai'?lesson.targetMinutes:null;
-      const key = JSON.stringify([lesson.package,lesson.course,lesson.module,lesson.classNo,lesson.specifiedTeacher||lesson.teacher,lesson.requestedRoom,manual?(type==='replan'?index:lesson.id):null]);
+      const targetMinutes=type==='replan'&&openOperation||type==='duration-replan'&&intake?.method==='ai'?lesson.targetMinutes:null;
+      const key = JSON.stringify([lesson.package,lesson.course,lesson.module,lesson.classNo,lesson.specifiedTeacher||lesson.teacher,lesson.requestedRoom,manual&&!openOperation?lesson.id:null]);
       if (!groups.has(key)) groups.set(key, { base: lesson, slots: [] });
       groups.get(key).slots.push([lesson.date,lesson.time,...(targetMinutes?[targetMinutes]:[])]);
     }
@@ -1557,7 +1306,8 @@
       change:{
         ...record.change,description,batch:batchDialog.open,manualSchedule:manual,
         ...(intake?{dateRange:range}:{}),
-        ...(intake?.batchReplan?{batchReplan:true,openOperation:intake.openOperation}:{}),
+        ...(intake?.batchReplan?{batchReplan:true}:{}),
+        ...(openOperation||intake?.openOperation?{openOperation:true}:{}),
         ...(intake?.batchTime?{batchTime:true}:{}),
         autoAnalyze:Boolean(requirement||type==='teacher'&&revised.some(lesson=>lesson.specifiedTeacher)),
         groups:changeGroups.map(({base,slots}) => ({
@@ -1581,8 +1331,8 @@
     if(keepDraft)window.classChangeOrders.save({...record,strategyAnalysis:{status:'PENDING'}});
     const frame = document.createElement('iframe');
     frame.title = '变更排课';
-    const openFrame=()=>{frame.src='educator.html?embed-homeroom-supplement=1#flow-order='+encodeURIComponent(JSON.stringify(order));};
-    const fullAnalysis=Boolean(!manual&&intake&&!intake.openOperation&&(cancelReplan||intake.batchTime));
+    const openFrame=()=>{frame.src='educator/index.html?embed-homeroom-supplement=1#flow-order='+encodeURIComponent(JSON.stringify(order));};
+    const fullAnalysis=!manual&&!openOperation&&!intake?.openOperation&&(cancelReplan||smartTimeChange);
     aiChangeDialog.classList.toggle('hr-batch-change-frame',batchDialog.open&&!fullAnalysis);
     aiChangeDialog.classList.toggle('hr-batch-analysis-frame',fullAnalysis);
     aiChangeDialog.replaceChildren(frame);
@@ -1621,7 +1371,7 @@
         return {...base,date,time,teacher:teachers[courseId],changeReasons:reasons,changeDescription:description};
       });
       const originalMinutes = totalLessonMinutes(original);
-      const incorrectDuration = manual&&cancelReplan ? totalLessonMinutes(replacements)!==totalLessonMinutes(revised) : manual ? replacements.length!==original.length||new Set(replacements.map(lesson=>lesson.id)).size!==original.length||replacements.some(lesson=>durationOf(...lesson.time.split('-'))>durationOf(...original.find(item=>item.id===lesson.id).time.split('-'))) : type === 'duration-replan' ? changeGroups.some(({slots},index)=>{
+      const incorrectDuration = manual&&cancelReplan ? totalLessonMinutes(replacements)!==revised.reduce((sum,lesson)=>sum+(lesson.targetMinutes||durationOf(...lesson.time.split('-'))),0) : manual ? replacements.length!==original.length||new Set(replacements.map(lesson=>lesson.id)).size!==original.length||replacements.some(lesson=>durationOf(...lesson.time.split('-'))>durationOf(...original.find(item=>item.id===lesson.id).time.split('-'))) : type === 'duration-replan' ? changeGroups.some(({slots},index)=>{
         const expected=slots.reduce((sum,[,time,minutes])=>sum+(minutes||durationOf(...time.split('-'))),0);
         const actual=totalLessonMinutes(replacements.filter((_,row)=>Number(proposed[row][2].slice(7))-1===index));
         return smartTimeChange&&!automatic?actual<=0||actual>expected:actual!==expected;
@@ -1675,7 +1425,7 @@
     }
     window.addEventListener('message',receive);
     aiChangeDialog.addEventListener('close',onClose);
-    if(manual&&!order.change.batch&&(type==='replan'||type==='time')){
+    if(manual&&!openOperation&&!order.change.batch&&(type==='replan'||type==='time')){
       const proposed=changeGroups.flatMap(({slots},index)=>slots.map(([date,time])=>[date,time,'course-'+(index+1)]));
       const teachers=Object.fromEntries(order.change.groups.map(({teacher},index)=>['course-'+(index+1),teacher]));
       const outcome=validateAndApplyChange({lessons:proposed,teachers,automatic:true});
@@ -1756,82 +1506,6 @@
   }
 
 
-  let classroomEditorNumber=0;
-  function mountChangeClassroom(parent,lesson={}){
-    const host=singleClassroom.cloneNode(true);
-    host.removeAttribute('id');
-    host.classList.add('hr-change-classroom');
-    parent.append(host);
-    const fields={};
-    for(const field of host.querySelectorAll('select,input[type="checkbox"]')){
-      fields[field.name]=field;
-      field.removeAttribute('name');
-    }
-    const modeName='change-classroom-'+(++classroomEditorNumber);
-    const modes=[...host.querySelectorAll('.hr-room-mode input')];
-    const defaultMode=lesson.roomAssignmentAt?'auto':lesson.room?'manual':'';
-    let autoOnly=false;
-    let savedMode='';
-    for(const radio of modes){
-      radio.name=modeName;
-      radio.checked=radio.value===defaultMode;
-    }
-    setMultimediaPreference(fields.preferMultimedia,lesson.preferMultimedia,lesson.multimediaFloor);
-    fields.room.replaceChildren(new Option(lesson.room||'',lesson.room||''));
-    let campus;
-    function refresh(){
-      syncClassroom(host,fields,campus,roomsByCampus.get(campus)||[],Boolean(campus));
-      if(autoOnly)modes.find(radio=>radio.value==='manual').disabled=true;
-    }
-    host.addEventListener('input',refresh);
-    return {sync(value){
-      if(campus===value)return;
-      campus=value;
-      refresh();
-    },setAutoOnly(only){
-      if(autoOnly===only)return;
-      if(only)savedMode=modes.find(radio=>radio.checked)?.value||'';
-      autoOnly=only;
-      for(const radio of modes)radio.checked=radio.value===(only?'auto':savedMode);
-      refresh();
-    },read(){
-      if(!campus)return null;
-      const mode=modes.find(radio=>radio.checked)?.value;
-      const auto=mode==='auto';
-      return {auto,room:mode==='manual'?fields.room.value:'',...readMultimediaPreference(fields.preferMultimedia,auto)};
-    }};
-  }
-
-  function mountTimeClassrooms(host,selected){
-    host.replaceChildren();
-    const editors=new Map();
-    for(const lesson of selected){
-      const campus=lesson.campus||lesson.roomCampus;
-      if(!campus||!/(线下|OMO)$/.test(lesson.course))continue;
-      const section=document.createElement('section');
-      section.className='hr-time-classroom-card';
-      if(selected.length>1){
-        const title=document.createElement('h3');
-        title.textContent=lesson.course+' · '+lesson.date+' '+lesson.time;
-        section.append(title);
-      }
-      host.append(section);
-      const editor=mountChangeClassroom(section,lesson);
-      editor.sync(campus);
-      editors.set(lesson.id,editor);
-    }
-    host.hidden=!editors.size;
-    return editors;
-  }
-
-  const roomReady=room=>!room||room.auto||Boolean(room.room);
-  function roomConfigurationChanged(lesson,request){
-    if(!request)return false;
-    return request.auto!==Boolean(lesson.roomAssignmentAt)||(request.auto?
-      request.preferMultimedia!==Boolean(lesson.preferMultimedia)||(request.multimediaFloor||'')!==(lesson.multimediaFloor||''):
-      request.room!==lesson.room);
-  }
-
   function applyRequestedClassroom(lesson,bookings){
     const request=lesson.requestedRoom;
     if(!request)return lesson;
@@ -1898,59 +1572,36 @@
     conflictMessage.focus();
   }
   function readLessonEdit() {
-    const {date,mode,campus,room} = lessonFields;
+    const {mode,campus,room} = lessonFields;
     const [originalStart,originalEnd] = editingLesson.time.split('-');
     const online = mode.value === '线上';
     const original = {date:editingLesson.date,startTime:originalStart,endTime:originalEnd};
     const autoRoom=!online&&lessonFields.roomAssignmentMode.value==='auto';
     const location = {mode:mode.value,campus:online?'':campus.value.trim(),room:online||autoRoom?'':room.value.trim(),autoRoom,
       ...readMultimediaPreference(lessonFields.preferMultimedia,autoRoom)};
-    if (!initialLessonValues || lessonFields.changeType.value === 'location') return {...original,...location};
-    if (lessonFields.changeType.value !== 'time') return {...initialLessonValues};
-    return {...initialLessonValues,date:date.value,...readPeriodPicker(byId('hrSingleTimePeriod'))};
+    return initialLessonValues&&lessonFields.changeType.value!=='location'?{...initialLessonValues}:{...original,...location};
   }
 
-  function syncDuration() {
-    const {startTime,endTime} = readLessonEdit();
-    const adjusted = startTime && endTime ? durationOf(startTime,endTime) : 0;
-    const remaining = durationOf(...editingLesson.time.split('-')) - adjusted;
-    byId('hrLessonDuration').value = adjusted > 0 ? Number((adjusted / 60).toFixed(2)) + ' 课时' : '—';
-    byId('hrRefundField').hidden = !(adjusted > 0 && remaining > 0);
-    byId('hrRefundDuration').textContent = remaining > 0 ? hoursText(remaining) : '';
-  }
-
-  const usesAiTimeAdjustment = () => lessonFields.changeType.value === 'time' && lessonFields.adjustmentMode.value === 'ai';
-  function syncChangeType() {
-    const type = lessonFields.changeType.value;
-    changeModeField.hidden = type !== 'location';
-    adjustmentMode.hidden = type !== 'time';
-    changeTimeFields.hidden = changeTimeFields.disabled = type !== 'time' || usesAiTimeAdjustment();
-    const intelligent=usesAiTimeAdjustment();
-    replanFields.hidden=replanFields.disabled=!intelligent;
-    byId('hrSingleTimeRooms').hidden=intelligent||!singleTimeRooms.size;
-    const campus=type==='time'?timeClassroomCampus(editingLesson):'';
-    singleTimePreferences.sync(intelligent&&Boolean(campus));
-    if (!changeTimeFields.hidden) syncDuration();
+  function syncChangeType(){
+    changeModeField.hidden=lessonFields.changeType.value!=='location';
     syncLessonLocation();
   }
+
   function refreshLessonReasons(values = readLessonEdit()) {
     const type = lessonFields.changeType.value;
-    const manualTime = type === 'time' && !usesAiTimeAdjustment();
-    const editExisting = manualTime || type === 'location';
-    const requestedRoom=singleTimeRooms.get(editingLesson.id)?.read();
-    const changed = editExisting && initialLessonValues !== null &&
-      (Object.keys(values).some(key => values[key] !== initialLessonValues[key])||
-        (manualTime&&roomConfigurationChanged(editingLesson,requestedRoom)));
+    const changed=initialLessonValues!==null&&Object.keys(values).some(key=>values[key]!==initialLessonValues[key]);
     for(const [reasonType,group] of Object.entries(changeReasonGroups)){
       group.hidden=group.disabled=reasonType!==type;
     }
     const {reasons,incomplete}=syncChangeReasons(type,lessonEditForm);
+    const replan=type==='replan';
+    const scheduling=replan||type==='time';
+    const target=replan?readSingleTarget():null;
+    submitLessonEdit.hidden=scheduling;
+    singleReplanActions.forEach(button=>{button.hidden=!scheduling;button.disabled=!scheduling||replan&&!target;});
+    singleReplanActions[0].disabled||=Boolean(target?.targets.some(course=>!course.historical));
     submitLessonEdit.textContent=changeSubmitLabels[type];
-    const invalidManualTime = manualTime && (!changed || !values.date || !values.startTime ||
-      !values.endTime || durationOf(values.startTime,values.endTime) <= 0);
-    submitLessonEdit.disabled = (type === 'replan' && !readSingleTarget()) || invalidManualTime || (type === 'location' && !changed) ||
-      incomplete || (manualTime&&!roomReady(requestedRoom)) ||
-      (usesAiTimeAdjustment() && !lessonFields.replanRequirement.value.trim());
+    submitLessonEdit.disabled=scheduling||(type==='location'&&!changed)||incomplete;
     return reasons;
   }
   function openLessonEdit(lesson, type, title) {
@@ -1961,13 +1612,9 @@
     byId('hrLessonDialogTitle').textContent = title;
     lessonChangeStatus.hidden = true;
     initialLessonValues = null;
-    changeTimeFields.hidden = false;
     const mode = lesson.course.match(/-(线上|线下|OMO)$/)?.[1] || '线上';
     originalLesson.innerHTML=window.lessonChangeCard.renderSingle(lesson);
     if(type==='teacher')mountSpecifiedCourses(changeReasonGroups.teacher,[lesson]);
-    lessonFields.date.value=lesson.date;
-    byId('hrSingleTimePeriod').innerHTML=type==='time'?lessonTimePicker(lesson):'';
-    singleTimeRooms=mountTimeClassrooms(byId('hrSingleTimeRooms'),type==='time'?[lesson]:[]);
     singleReplanTarget.hidden=type!=='replan';
     singleReplanTarget.replaceChildren();
     readSingleTarget=singleReplanTarget.hidden?()=>null:mountReplanTarget(singleReplanTarget,[lesson],refreshLessonReasons);
@@ -2042,26 +1689,12 @@
         }
       }
     }
-    updatePeriodPicker(target);
     if (target.name !== 'changeReason') {
       syncChangeType();
       clearLessonConflict();
     }
     refreshLessonReasons();
   });
-
-  function startManualTimeChange(changes,reasons) {
-    const revised=[];
-    for(const {lesson,date,startTime,endTime,requestedRoom} of changes){
-      if(!date||!startTime||!endTime||endTime<=startTime)return '请选择有效的时段，课节须在当天结束。';
-      const duration=durationOf(startTime,endTime);
-      const originalMinutes=durationOf(...lesson.time.split('-'));
-      if(duration>originalMinutes)return `${lesson.date} ${lesson.time} 的调整后时长不能超过原课的 ${hoursText(originalMinutes)}。`;
-      revised.push({...lesson,date,time:`${startTime}-${endTime}`,requestedRoom,changeReasons:reasons});
-    }
-    openChangeAnalysis('time',changes.map(({lesson})=>lesson),revised,reasons,{manual:true});
-    return '';
-  }
 
   function applyManualChanges(type,original,replacements){
     for(const replacement of replacements){
@@ -2077,6 +1710,25 @@
     renderLessons();
   }
 
+  singleReplanActions.forEach((button,index)=>button.addEventListener('click',()=>{
+    if(!editingLesson||button.disabled)return;
+    const manual=index===0;
+    if(lessonFields.changeType.value==='time'){
+      const {room,roomAssignmentAt,preferMultimedia,multimediaFloor}=editingLesson;
+      const requestedRoom=roomAssignmentAt?{auto:true,preferMultimedia,multimediaFloor}:room?{auto:false,room}:null;
+      openChangeAnalysis(manual?'time':'duration-replan',[editingLesson],[{...editingLesson,requestedRoom}],[],{manual,openOperation:manual});
+      return;
+    }
+    const target=readSingleTarget();
+    if(lessonFields.changeType.value!=='replan'||!target)return;
+    const revised=allocateReplanTargets(target.targets).map(lesson=>manual?{...lesson,
+      teacher:lesson.specifiedTeacher||lesson.historicalTeacher?.split('、')[0]||lesson.teacher}:lesson);
+    openChangeAnalysis(manual?'replan':'duration-replan',[editingLesson],revised,[],{
+      manual,openOperation:manual,intake:{...target.dates,method:manual?'manual':'ai',
+        teacherGender:target.teacherGender,teacherStyle:target.teacherStyle}
+    });
+  }));
+
   lessonEditForm.addEventListener('submit', event => {
     event.preventDefault();
     if (!editingLesson) return;
@@ -2089,21 +1741,6 @@
       cancelLessons([editingLesson],reasons,type!=='cancel');
       renderLessons();
       lessonDialog.close();
-      return;
-    }
-    if (type === 'replan' || usesAiTimeAdjustment()) {
-      const requirement=lessonFields.replanRequirement.value.trim();
-      if(type==='replan'){
-        const target=readSingleTarget();
-        const error=replanUsingTarget([editingLesson],target,reasons);
-        if(error)showLessonConflict(error);
-      }else openChangeAnalysis('duration-replan',[editingLesson],[{...editingLesson,requestedRoom:timeClassroomCampus(editingLesson)?singleTimePreferences.read():null}],reasons,
-        {requirement});
-      return;
-    }
-    if (type === 'time') {
-      const error = startManualTimeChange([{lesson:editingLesson,...values,requestedRoom:singleTimeRooms.get(editingLesson.id)?.read()}],reasons);
-      if (error) { showLessonConflict(error); return; }
       return;
     }
     if (type === 'teacher') {
@@ -2211,16 +1848,21 @@
     for(const lesson of lessons){
       if(ids.has(lesson.id)||window.studentSlotLocks.forLesson(student.customerNo,lesson.id))lesson.cancelled=true;
     }
-    if(heldSlotsDialog.open)renderHeldSlotList();
+    if(heldSlotsDialog.open&&!document.hidden)renderHeldSlotList(true);
     if (window.location.hash === studentHash) renderLessons();
   });
   byId('hrViewHeldSlots').addEventListener('click',()=>{
-    renderHeldSlotList();
     setHeldMessage(heldListMessage);
     heldSlotsDialog.showModal();
+    renderHeldSlotList();
   });
   heldSlotsDialog.querySelectorAll('[data-close-held-slots]').forEach(button=>{
     button.addEventListener('click',()=>heldSlotsDialog.close());
+  });
+  heldSlotsDialog.addEventListener('close',()=>clearTimeout(heldExpiryTimer));
+  document.addEventListener('visibilitychange',()=>{
+    clearTimeout(heldExpiryTimer);
+    if(heldSlotsDialog.open&&!document.hidden)renderHeldSlotList(true);
   });
   startHeldSlotOrder.addEventListener('click',()=>openHeldOrderDialog());
   selectAllHeld.addEventListener('change',()=>{
@@ -2266,9 +1908,6 @@
     heldOrderDialog.close();
   });
   window.setInterval(runRoomAssignment,5000);
-  window.setInterval(()=>{
-    if(heldSlotsDialog.open)updateHeldCountdowns();
-  },1000);
   renderStudents();
   renderLessons();
   showPage();

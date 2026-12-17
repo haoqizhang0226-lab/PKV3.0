@@ -130,12 +130,25 @@
 .smart-consult-course-pager span:last-child{margin-left:10px}
 .smart-consult-total{text-align:right;color:#566b85;font-size:12px}.smart-consult-total strong{color:#1b6acc;font-size:16px}
 .smart-consult-form-hint{margin:12px 0 0;color:#8190a4;font-size:11px}
-.smart-consult-basic-type{display:flex;align-items:flex-start;gap:18px;margin-bottom:18px;color:#526784;font-size:12px}
-.smart-consult-basic-type>span{flex:none;min-width:58px;padding-top:7px}
-.smart-consult-basic-type>div{display:flex;flex-wrap:wrap;gap:8px 16px}
-.smart-consult-basic-type label{display:inline-flex;align-items:center;gap:6px;min-height:30px;color:#344d6b;cursor:pointer}
-.smart-consult-basic-type input{margin:0;accent-color:#337fec}
-.smart-consult-customer-field{position:relative}
+.smart-consult-basic-type{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:12px;margin-bottom:18px;color:#30343b;font-size:14px}
+.smart-consult-basic-type>.smart-consult-type-controls,.smart-consult-type-options{display:flex;align-items:center;flex-wrap:wrap;gap:8px 30px}
+.smart-consult-basic-type>.smart-consult-type-controls{column-gap:12px}
+.smart-consult-basic-type label{display:inline-flex;align-items:center;gap:8px;min-height:34px;color:#30343b;cursor:pointer;white-space:nowrap}
+.smart-consult-basic-type input{width:16px;height:16px;margin:0;accent-color:#337fec}
+.smart-consult-class-type select{width:132px;min-height:34px;padding:5px 8px;border:1px solid #d5d8de;border-radius:5px;background:#fff;color:#30343b;font:inherit}
+.smart-consult-customer-field{position:relative;flex:0 1 280px;min-width:0}
+.smart-consult-customer-grid .smart-consult-customer-label{color:#30343b;font-size:14px}
+.smart-consult-customer-grid .consult-customer-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.smart-consult-customer-grid .consult-customer-mode{gap:0;padding:3px;background:#eff1f5}
+.smart-consult-customer-grid .consult-customer-mode button{min-width:78px;min-height:28px;padding:4px 8px;color:#626770;font-size:14px}
+.smart-consult-customer-grid .consult-customer-mode button[aria-pressed=true]{color:#287ce5;font-weight:600;box-shadow:none}
+.smart-consult-customer-grid .smart-consult-customer-field input{box-sizing:border-box;border-color:#d5d8de;border-radius:5px;color:#30343b;font-size:14px}
+.smart-consult-customer-grid .smart-consult-customer-field input:focus-visible,.smart-consult-class-type select:focus-visible{outline:2px solid #84b8fa;outline-offset:1px}
+.smart-consult-customer-field input[type=search]:not([readonly]){padding-right:36px}
+.smart-consult-customer-field input[type=search]::-webkit-search-cancel-button{display:none}
+.smart-consult-customer-search-icon{display:none;position:absolute;top:50%;right:14px;width:12px;height:12px;box-sizing:border-box;border:1.5px solid #848b96;border-radius:50%;transform:translateY(-62%);pointer-events:none}
+.smart-consult-customer-search-icon::after{content:"";position:absolute;right:-4px;bottom:-2px;width:6px;height:1.5px;background:#848b96;transform:rotate(45deg)}
+.smart-consult-customer-field input[type=search]:not([readonly])+.smart-consult-customer-search-icon{display:block}
 .smart-consult-customer-grid:has(.smart-consult-customer-number[hidden]) .smart-consult-customer-field{grid-column:1/-1}
 .smart-consult-customer-number{display:flex;flex-direction:column;justify-content:center;gap:7px;color:#526784;font-size:12px}
 .smart-consult-customer-number[hidden]{display:none}
@@ -306,13 +319,12 @@
 .smart-consult-attachments{display:block}
 .smart-consult-attachments>.create-voucher-drop{width:100%;box-sizing:border-box}
 .smart-consult-attachments>.create-voucher-list{margin-top:8px}
-.smart-consult-customer-entry{display:flex;align-items:flex-end;gap:12px;grid-column:1/-1}
-.smart-consult-customer-entry .smart-consult-customer-field{flex:1;min-width:0}
+.smart-consult-customer-entry{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:12px;grid-column:1/-1}
 .smart-consult-customer-toggle{height:35px;flex:none;padding:0 13px;border:1px solid #8db8f0;border-radius:4px;background:#f5f9ff;color:#2473cf;font-size:12px;cursor:pointer}
 .smart-consult-customer-toggle:hover{background:#eaf3ff}
 .smart-consult-customer-radio{display:inline-block;width:13px;height:13px;margin-right:8px;border:1px solid #aebed2;border-radius:50%;vertical-align:-2px}
 .smart-consult-customer-no-match{padding:10px;color:#8b9bb0;font-size:12px}
-@media(max-width:620px){.smart-consult-customer-entry{align-items:stretch;flex-direction:column}.smart-consult-customer-toggle{align-self:flex-start}}
+@media(max-width:620px){.smart-consult-customer-entry,.smart-consult-basic-type{grid-template-columns:minmax(0,1fr);gap:8px}.smart-consult-type-options{column-gap:14px}.smart-consult-customer-toggle{align-self:flex-start}}
 .smart-consult-table{min-width:2070px}
 .smart-consult-table th:nth-child(1){width:6%}.smart-consult-table th:nth-child(2){width:7%}.smart-consult-table th:nth-child(3){width:8%}.smart-consult-table th:nth-child(4){width:15%}.smart-consult-table th:nth-child(5){width:5%}.smart-consult-table th:nth-child(6){width:7%}.smart-consult-table th:nth-child(7){width:6%}.smart-consult-table th:nth-child(8){width:9%}.smart-consult-table th:nth-child(9){width:6%}.smart-consult-table th:nth-child(10){width:7%}.smart-consult-table th:nth-child(11){width:9%}.smart-consult-table th:nth-child(12){width:8%}.smart-consult-table th:nth-child(13){width:17%}
 .smart-consult-drawer-head-actions{display:flex;align-items:center;gap:14px}

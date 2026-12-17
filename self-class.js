@@ -80,6 +80,7 @@
   function stageThree() {
     return `<div class="self-class-stage-three">
       <label class="self-class-field"><span><em>*</em> 排课时间要求</span><textarea id="selfClassDescription" required placeholder="请填写具体的排课日期、频次和上课时段">${safe(draft.description)}</textarea></label>
+      ${window.orderAnalysisSummary.demoAnalysisHint()}
       <div class="self-class-field" id="selfClassTimeAttachments">
         <label class="self-class-upload" for="selfClassFiles"><span class="self-class-upload-cloud">☁</span><span>将排课时间要求附件拖到此处，或 <b>点击上传</b></span><input id="selfClassFiles" aria-label="排课时间要求附件" type="file" accept=".jpeg,.jpg,.png,.bmp,.mp3,.m4a,.wav" multiple hidden></label>
         <small>仅支持 jpeg、jpg、png、bmp、mp3、m4a、wav，最多上传20个文件，单份文件大小限制20M以内。</small>

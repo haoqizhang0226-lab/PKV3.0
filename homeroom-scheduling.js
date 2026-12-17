@@ -93,7 +93,7 @@
       return row;
     });
     const parent = summary ? {...rowFor(summary),order,suborders:rows} : null;
-    return {rows,parent};
+    return {rows:parent?assignment.detachedOrders(order).map(rowFor):rows,parent};
   }
 
   const renewals = [
@@ -567,7 +567,7 @@
     pageNumber = 1;
     const field=panel.querySelector('select[name="status"]');
     if(page?.rows===orders&&field){
-      const options=mode==='combined'?['待分配','处理中','已完成']:statuses;
+      const options=mode==='combined'?['待分配','处理中','已驳回','已完成']:statuses;
       const current=field.value;
       field.innerHTML='<option value="">全部</option>'+options.map(label=>'<option>'+label+'</option>').join('');
       field.value=options.includes(current)?current:'';
@@ -600,7 +600,7 @@
       <div class="hr-role">班主任角色: <span>班课班主任</span><button type="button" class="hr-role-switch" role="switch" aria-label="专属班主任" aria-checked="${dedicated}"></button><span>专属班主任</span></div>
       ${ordersPage?'<p class="hr-lesson-status" id="hrOrderSubmissionStatus" role="status" hidden></p>':''}
       <form class="hr-filters hr-service-filters ${ordersPage?'':'hr-renewal-filters'}">
-        ${ordersPage ? input('排课单名称', 'name', '课程') + select('排课单状态', 'status', orderMode==='combined'?['待分配','处理中','已完成']:statuses)
+        ${ordersPage ? input('排课单名称', 'name', '课程') + select('排课单状态', 'status', orderMode==='combined'?['待分配','处理中','已驳回','已完成']:statuses)
           + select('排课单属性', 'property', properties) + select('排课单类型', 'type', types)
           + input('申请人姓名', 'applicant', '请输入姓名') : renewalFilters()}
         <div class="hr-filter-actions"><button type="reset" class="hr-button">重置</button><button type="submit" class="hr-button hr-primary">查询</button></div>
@@ -782,7 +782,7 @@
   }
 
   function schedulingFrameUrl(order,params){
-    return `educator.html?${params}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+    return `educator/index.html?${params}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   }
 
   function openSelfScheduling(row,{resume=false}={}){
@@ -904,7 +904,8 @@
       source = orderMode === 'combined' ? [...shared.map(({parent})=>parent).filter(Boolean),...combinedOrders].map(row => {
         const summary = assignment.summarize(row.order);
         return {...row,status:summary.status==='已完结'?'已完成':summary.status,handler:summary.handler,end:summary.finished||row.end};
-      }) : [...shared.flatMap(({rows})=>rows),...orders].map(currentRow);
+      }) : [...new Map([...shared.flatMap(({rows})=>rows),...orders,...combinedOrders.flatMap(row=>orderRowsFor(row.order,row.dedicated).rows)]
+        .map(row=>[row.order?.id??row.id,row])).values()].map(currentRow);
     } else {
       const approvals=renewalApprovals();
       source=renewals.filter(row=>!educatorRenewals||row.transferredAt).map(row=>renewalListRow(row,approvals));

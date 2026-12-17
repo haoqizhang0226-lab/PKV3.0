@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多科目联动选师 Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7fb;color:#172b45;font:15px/1.65 system-ui,sans-serif}main{max-width:1140px;margin:38px auto;padding:0 20px 40px}h1,h2,h3,p{margin:0}h1{font-size:32px}h2{font-size:20px}h3{font-size:16px}p,.muted,small{color:#465a72}a{color:#145bb4}.panel{background:#fff;border:1px solid #d9e4ef;border-radius:12px;padding:20px;margin:18px 0}.toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}.courses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.course{background:#f6f9fd;border:1px solid #dfe8f3;border-radius:10px;padding:13px}.teacher{appearance:none;font:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid #cad9ea;border-radius:6px;background:white;color:#172b45;text-align:left;padding:9px 10px;margin-top:9px;cursor:pointer}.teacher:hover{border-color:#2875d3}.teacher[aria-pressed=true]{border-color:#145bb4;background:#e7f1ff}.teacher .badge{color:#16663d;font-weight:700}.teacher .metric{flex-shrink:0;color:#1859a0;font-weight:700}.teacher .metric.zero{color:#a23225}.teacher small{display:block;font-size:11px}.button{font:inherit;cursor:pointer;border:1px solid #aec3df;border-radius:6px;padding:5px 12px;background:white;color:#174e8b}.steps ol{margin:8px 0 0;padding-left:23px}.table-wrap{overflow:auto;margin-top:12px;max-height:280px}table{border-collapse:collapse;width:100%;min-width:630px;text-align:left;font-variant-numeric:tabular-nums}th,td{padding:9px 10px;border-bottom:1px solid #dce7f3}thead th{position:sticky;top:0;background:#e9f0f8}.check-pass{color:#16663d;font-weight:700}.check-fail{color:#a23225;font-weight:700}tr.incompatible{color:#576980;background:#f5f6f8}code{color:#183d69}.examples{margin-top:6px}button:focus-visible,a:focus-visible{outline:2px solid #145bb4;outline-offset:2px}@media(max-width:850px){.courses{grid-template-columns:1fr}}
+</style>
+<script id="recommendation-data" type="application/json">{"courses":[{"id":"course-1","name":"ALEVEL-数学-AQA-线下","hours":6},{"id":"course-2","name":"ALEVEL-物理-AQA-线上","hours":6},{"id":"course-3","name":"ALEVEL-化学-AQA-线上","hours":6}],"candidates":{"course-1":["郑扬扬(VA000755)","荷超(VA000144)","崔昕瑜(VA001736)","周文博(DEMO091)","沈嘉宁(DEMO092)"],"course-2":["王紫(VA001968)","夏红微(VA002413)","梁可欣(DEMO093)","陈一帆(DEMO094)","宋明远(DEMO095)"],"course-3":["郑迪丽热巴普提(VA001688)","杨红艳(VA001642)","姜雪竹(VA002901)","徐思齐(DEMO096)","许安然(DEMO097)"]},"combinations":[{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"夏红微(VA002413)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-3":360,"course-2":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"梁可欣(DEMO093)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"王紫(VA001968)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-2":360,"course-3":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"梁可欣(DEMO093)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-2":360,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"王紫(VA001968)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"夏红微(VA002413)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-1":360,"course-2":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"梁可欣(DEMO093)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":240}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"梁可欣(DEMO093)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":240}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"陈一帆(DEMO094)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-3":360,"course-2":240}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"陈一帆(DEMO094)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-3":360,"course-2":240}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"宋明远(DEMO095)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-3":240,"course-2":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"宋明远(DEMO095)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":240}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"梁可欣(DEMO093)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":240,"course-2":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"陈一帆(DEMO094)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-2":240,"course-3":360,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"王紫(VA001968)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":240}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"王紫(VA001968)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":240}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"夏红微(VA002413)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":240,"course-1":360,"course-2":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"陈一帆(DEMO094)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":240}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"陈一帆(DEMO094)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":240}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"陈一帆(DEMO094)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":240}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"宋明远(DEMO095)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-1":360,"course-2":240}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"宋明远(DEMO095)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":360,"course-1":360,"course-2":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"王紫(VA001968)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-3":360,"course-2":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"王紫(VA001968)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":240,"course-3":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"夏红微(VA002413)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-3":360,"course-2":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"梁可欣(DEMO093)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"梁可欣(DEMO093)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"梁可欣(DEMO093)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"宋明远(DEMO095)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-3":240,"course-2":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"宋明远(DEMO095)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-3":240,"course-2":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"王紫(VA001968)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-2":360,"course-3":240,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"王紫(VA001968)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":240}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"梁可欣(DEMO093)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-2":240,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"梁可欣(DEMO093)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":360,"course-2":240,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"陈一帆(DEMO094)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-2":360,"course-3":240,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"陈一帆(DEMO094)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-2":360,"course-3":240,"course-1":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"夏红微(VA002413)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":120}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"夏红微(VA002413)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":120}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"陈一帆(DEMO094)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-3":240,"course-2":240}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"宋明远(DEMO095)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":360,"course-3":120}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"王紫(VA001968)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":120}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"王紫(VA001968)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":120}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"陈一帆(DEMO094)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-2":240,"course-3":240,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"宋明远(DEMO095)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-1":360,"course-2":120}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"王紫(VA001968)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":240,"course-3":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"夏红微(VA002413)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-3":240,"course-2":240}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"王紫(VA001968)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-2":360,"course-1":360,"course-3":120}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"夏红微(VA002413)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-1":360,"course-2":120}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"王紫(VA001968)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-3":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"王紫(VA001968)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-3":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"王紫(VA001968)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-3":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"夏红微(VA002413)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"夏红微(VA002413)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"梁可欣(DEMO093)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"梁可欣(DEMO093)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"宋明远(DEMO095)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"宋明远(DEMO095)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"王紫(VA001968)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"王紫(VA001968)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"夏红微(VA002413)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"夏红微(VA002413)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-3":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"梁可欣(DEMO093)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"梁可欣(DEMO093)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"梁可欣(DEMO093)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"陈一帆(DEMO094)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-2":240,"course-1":360,"course-3":120}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"宋明远(DEMO095)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-3":240,"course-1":360,"course-2":120}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"宋明远(DEMO095)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":240,"course-1":360,"course-2":120}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"王紫(VA001968)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"王紫(VA001968)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"夏红微(VA002413)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"夏红微(VA002413)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"夏红微(VA002413)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"梁可欣(DEMO093)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"梁可欣(DEMO093)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-3":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"梁可欣(DEMO093)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":360,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"陈一帆(DEMO094)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"陈一帆(DEMO094)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"宋明远(DEMO095)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":240,"course-3":120}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"夏红微(VA002413)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":240,"course-3":120}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"梁可欣(DEMO093)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"梁可欣(DEMO093)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"陈一帆(DEMO094)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-3":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"陈一帆(DEMO094)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-3":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"宋明远(DEMO095)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"宋明远(DEMO095)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"宋明远(DEMO095)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"王紫(VA001968)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"王紫(VA001968)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"夏红微(VA002413)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-3":240,"course-1":360,"course-2":120}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"夏红微(VA002413)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":240,"course-1":360,"course-2":120}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"梁可欣(DEMO093)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-2":240,"course-1":360,"course-3":120}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"陈一帆(DEMO094)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"陈一帆(DEMO094)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"陈一帆(DEMO094)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-2":360,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"宋明远(DEMO095)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-3":360,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"宋明远(DEMO095)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":360,"course-1":360}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"王紫(VA001968)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-3":240}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"陈一帆(DEMO094)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-2":240}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"陈一帆(DEMO094)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-2":240}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"夏红微(VA002413)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-3":240,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"陈一帆(DEMO094)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-2":240,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"陈一帆(DEMO094)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-2":240,"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"梁可欣(DEMO093)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-3":240}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"宋明远(DEMO095)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360,"course-2":240}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"宋明远(DEMO095)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"王紫(VA001968)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-2":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"王紫(VA001968)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-2":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"夏红微(VA002413)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"夏红微(VA002413)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360,"course-2":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"陈一帆(DEMO094)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360,"course-3":240}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"陈一帆(DEMO094)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-3":240}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"梁可欣(DEMO093)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-2":240,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"梁可欣(DEMO093)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-2":240,"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"宋明远(DEMO095)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-3":240,"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"夏红微(VA002413)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-3":120}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"宋明远(DEMO095)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":120}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"宋明远(DEMO095)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":120}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"夏红微(VA002413)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-2":120}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"夏红微(VA002413)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360,"course-2":120}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"宋明远(DEMO095)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360,"course-3":120}},{"teachers":{"course-1":"郑扬扬(VA000755)","course-2":"王紫(VA001968)","course-3":"郑迪丽热巴普提(VA001688)"},"scheduledMinutes":{"course-1":360}},{"teachers":{"course-1":"荷超(VA000144)","course-2":"夏红微(VA002413)","course-3":"杨红艳(VA001642)"},"scheduledMinutes":{"course-1":360}},{"teachers":{"course-1":"崔昕瑜(VA001736)","course-2":"梁可欣(DEMO093)","course-3":"姜雪竹(VA002901)"},"scheduledMinutes":{"course-1":360}},{"teachers":{"course-1":"周文博(DEMO091)","course-2":"陈一帆(DEMO094)","course-3":"徐思齐(DEMO096)"},"scheduledMinutes":{"course-1":360}},{"teachers":{"course-1":"沈嘉宁(DEMO092)","course-2":"宋明远(DEMO095)","course-3":"许安然(DEMO097)"},"scheduledMinutes":{"course-1":360}}]}</script>
+</head>
+<body>
+<main>
+  <h1>多科目联动选师</h1>
+  <p>数学、物理、化学各需 6 课时，每科 5 名候选老师，三个科目共 15 位不同老师。数据来自教务原型示例单 <code>PK20261214DEMO09</code> 的联合试排。</p>
+  <section class="panel">
+    <div class="toolbar"><h2>算法输出的老师组合方案</h2><div class="toolbar"><label>组合筛选 <select id="combination-filter" class="button"><option value="all">全部</option><option value="valid">有效组合</option><option value="invalid">无效组合</option></select></label><label><input type="checkbox" id="compatible-only"> 仅看与已选老师兼容的组合</label></div></div>
+    <p>每行是一套联合试排方案，同时校验各科覆盖度。组合中每位老师对对应科目的覆盖度均 ≥ 60%，才算有效组合。</p>
+    <p id="combination-count" class="examples" role="status"></p>
+    <div class="table-wrap" tabindex="0" aria-label="联合试排组合表"><table>
+      <thead><tr><th scope="col">组合</th><th scope="col">数学</th><th scope="col">物理</th><th scope="col">化学</th><th scope="col">合计</th><th scope="col">组合校验</th></tr></thead>
+      <tbody id="combinations"></tbody>
+    </table></div>
+  </section>
+  <section class="panel">
+    <div class="toolbar"><h2>按科目选择老师</h2><button type="button" class="button" id="clear">清空选择</button></div>
+    <p class="examples">依次把数学老师选为周文博、荷超、郑扬扬，观察物理老师王紫的覆盖度如何从 67% 变为 100%，再隐藏标签。再次点击已选老师可取消。</p>
+    <div id="courses" class="courses"></div>
+    <p id="summary" class="examples" role="status"></p>
+    <section class="examples"><h3>已选授课老师</h3><div id="chosen" class="courses"></div></section>
+  </section>
+  <section class="panel">
+    <div class="toolbar"><h2>同一老师在不同组合中的覆盖度</h2><label>对照老师 <select id="compare-teacher" class="button"></select></label></div>
+    <p>以物理的王紫为例，有效组合里既有可排 4/6 课时（约 67%），也有可排 6/6 课时（100%）。组合编号与上方算法输出一致。</p>
+    <div class="table-wrap" tabindex="0" aria-label="同一老师的组合覆盖度对照"><table>
+      <thead><tr><th scope="col">实际可排 / 目标</th><th scope="col">覆盖度</th><th scope="col">全部组合编号</th><th scope="col">有效组合编号</th><th scope="col">与其他科目当前选择兼容的组合</th></tr></thead>
+      <tbody id="comparison"></tbody>
+    </table></div>
+  </section>
+  <section class="panel steps">
+    <h2>数据与交互规则</h2>
+    <ol>
+      <li>试排结果中，每个组合包含各科对应老师 <code>teachers</code> 和各科实际排出的分钟数 <code>scheduledMinutes</code>。学生的课节不能重叠。</li>
+      <li>组合表可按有效性筛选，也可只看与当前全部选择一致的组合。计算某科候选老师的覆盖度时，固定其他科目的选择，允许替换该科老师。</li>
+      <li>每个组合独立校验。覆盖度等于该组合实际排出的课时 ÷ 该科所需课时。组合内每一科覆盖度均 ≥ 60%，该组合才通过。</li>
+      <li>未选老师时，候选卡片取该老师在全部有效组合中的最高覆盖度。选定后，其他科目只从与已选老师兼容的有效组合中取最高值，显示「系统推荐」。</li>
+      <li>选师后按覆盖度降序排列，同分沿用原推荐顺序。无法与已选老师形成有效组合的候选仍保留卡片，隐藏推荐和覆盖度。已选老师无法同时落在同一套有效组合时，已选区全部隐藏推荐和覆盖度。</li>
+    </ol>
+    <p class="examples">各科展示的是各自的最大覆盖度。查看能否同时达到这些数值时，以一行完整组合的试排结果为准。</p>
+  </section>
+</main>
+<script>
+const {courses,candidates,combinations}=JSON.parse(document.querySelector('#recommendation-data').textContent);
+const selected=new Map();
+const clean=name=>name.replace(/\(.*\)$/,'');
+const courseLabel=name=>name.split('-')[1];
+const combinationFilter=document.querySelector("#combination-filter");
+const compatibleOnly=document.querySelector("#compatible-only");
+const courseList=document.querySelector('#courses');
+const compareTeacher=document.querySelector('#compare-teacher');
+const comparisonChoices=courses.flatMap(course=>candidates[course.id].map(teacher=>({course,teacher})));
+compareTeacher.replaceChildren(...comparisonChoices.map(({course,teacher},index)=>new Option(courseLabel(course.name)+' · '+clean(teacher),index)));
+compareTeacher.value=String(comparisonChoices.findIndex(({course,teacher})=>courseLabel(course.name)==='物理'&&clean(teacher)==='王紫'));
+const coveredMinutes=(combination,id)=>combination.scheduledMinutes[id]??0;
+const meetsCourseCoverage=(minutes,hours)=>minutes>=hours*60*0.6;
+const shortCourses=combination=>courses.filter(({id,hours})=>!meetsCourseCoverage(coveredMinutes(combination,id),hours));
+const passingCombinations=new Set(combinations.filter(combination=>shortCourses(combination).length===0));
+const matching=combination=>[...selected].every(([id,name])=>combination.teachers[id]===name);
+function cell(value,tag='td'){
+  const node=document.createElement(tag);
+  node.textContent=value;
+  return node;
+}
+const compatibleWithOtherCourses=(combination,courseId)=>[...selected].every(([id,teacher])=>id===courseId||combination.teachers[id]===teacher);
+function renderComparison(){
+  const {course,teacher}=comparisonChoices[Number(compareTeacher.value)];
+  const groups=new Map();
+  combinations.forEach((combination,index)=>{
+    if(combination.teachers[course.id]!==teacher)return;
+    const minutes=coveredMinutes(combination,course.id);
+    if(!groups.has(minutes))groups.set(minutes,{all:[],valid:[],compatible:[]});
+    const group=groups.get(minutes);
+    group.all.push(index+1);
+    if(passingCombinations.has(combination))group.valid.push(index+1);
+    if(compatibleWithOtherCourses(combination,course.id))group.compatible.push(index+1);
+  });
+  const rows=[...groups].sort(([a],[b])=>b-a).map(([minutes,{all,valid,compatible}])=>{
+    const row=document.createElement("tr");
+    row.append(cell(minutes/60+"/"+course.hours+" 课时"),cell(Math.round(minutes/(course.hours*60)*100)+"%"),cell(all.join("、")),cell(valid.join("、")||"—"),cell(compatible.join("、")||"—"));
+    return row;
+  });
+  document.querySelector("#comparison").replaceChildren(...rows);
+}
+function render(focus){
+  const compatible=combinations.filter(matching);
+  document.querySelector('#summary').textContent='已选择 '+selected.size+' / '+courses.length+' 科，当前兼容 '+compatible.length+' / '+combinations.length+' 组，其中 '+compatible.filter(combination=>passingCombinations.has(combination)).length+' 组通过 60% 校验';
+  const panels=courses.map(({id,name,hours})=>{
+    const panel=document.createElement('section');
+    panel.className='course';
+    const title=cell(courseLabel(name)+' · 目标 '+hours+' 课时','h3');
+    panel.append(title);
+    const scores=candidates[id].flatMap(teacher=>{
+      const all=[...passingCombinations].filter(combination=>combination.teachers[id]===teacher);
+      if(!all.length)return [];
+      const compatible=all.filter(combination=>compatibleWithOtherCourses(combination,id));
+      return [{teacher,minutes:compatible.length?Math.max(...compatible.map(combination=>coveredMinutes(combination,id))):null,
+        recommended:compatible.length>0}];
+    });
+    if(selected.size)scores.sort((left,right)=>(right.minutes??-1)-(left.minutes??-1));
+    for(const {teacher,minutes,recommended} of scores){
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='teacher';
+      button.dataset.course=id;
+      button.dataset.teacher=teacher;
+      button.setAttribute('aria-pressed',String(selected.get(id)===teacher));
+      const who=cell(clean(teacher),'span');
+      who.append(cell(teacher.match(/\(([^)]+)\)$/)?.[1]||'','small'));
+      if(recommended){const badge=cell('系统推荐','small');badge.className='badge';who.append(badge);}
+      const metric=cell(minutes===null?'—':minutes/60+'/'+hours+' · '+Math.round(minutes/(hours*60)*100)+'%','span');
+      metric.className='metric'+(minutes===0?' zero':'');
+      button.append(who);
+      if(recommended)button.append(metric);
+      panel.append(button);
+    }
+    return panel;
+  });
+  courseList.replaceChildren(...panels);
+  const chosenCombinations=compatible.filter(combination=>passingCombinations.has(combination));
+  const chosen=courses.filter(({id})=>selected.has(id)).map(({id,name,hours})=>{
+    const card=document.createElement("div");
+    card.className="course";
+    card.append(cell(courseLabel(name)+" · "+clean(selected.get(id)),"h3"));
+    if(chosenCombinations.length){
+      const minutes=Math.max(...chosenCombinations.map(combination=>coveredMinutes(combination,id)));
+      const label=cell("系统推荐 · "+minutes/60+"/"+hours+" 课时 · "+Math.round(minutes/(hours*60)*100)+"%","small");
+      label.className="check-pass";
+      card.append(label);
+    }
+    return card;
+  });
+  document.querySelector("#chosen").replaceChildren(...(chosen.length?chosen:[cell("尚未选择老师","p")]));
+  if(focus) [...courseList.querySelectorAll('button')].find(button=>button.dataset.course===focus.course&&button.dataset.teacher===focus.teacher)?.focus();
+  const rows=combinations.flatMap((combination,index)=>{
+    const compatible=matching(combination);
+    const valid=passingCombinations.has(combination);
+    if((compatibleOnly.checked&&!compatible)||(combinationFilter.value!=="all"&&valid!==(combinationFilter.value==="valid")))return [];
+    const row=document.createElement("tr");
+    if(!compatible)row.className="incompatible";
+    const total=courses.reduce((sum,{id})=>sum+coveredMinutes(combination,id),0);
+    const short=shortCourses(combination);
+    const result=cell(short.length?'无效 · '+short.map(({name})=>courseLabel(name)).join('、'):'有效');
+    result.className=short.length?'check-fail':'check-pass';
+    row.append(cell(index+1),...courses.map(({id,hours})=>{
+      const minutes=coveredMinutes(combination,id);
+      const subject=cell(clean(combination.teachers[id])+' · '+minutes/60+'/'+hours+' 课时 · '+Math.round(minutes/(hours*60)*100)+'%');
+      if(!meetsCourseCoverage(minutes,hours))subject.className='check-fail';
+      return subject;
+    }),cell(total/60+' 课时'),result);
+    return [row];
+  });
+  document.querySelector('#combination-count').textContent='显示 '+rows.length+' / '+combinations.length+' 组';
+  if(!rows.length){
+    const empty=document.createElement('tr');
+    const message=cell('暂无符合筛选条件的组合');
+    message.colSpan=6;
+    empty.append(message);
+    rows.push(empty);
+  }
+  document.querySelector('#combinations').replaceChildren(...rows);
+  renderComparison();
+}
+courseList.addEventListener('click',event=>{
+  const button=event.target.closest('button[data-course]');
+  if(!button)return;
+  const {course,teacher}=button.dataset;
+  if(selected.get(course)===teacher) selected.delete(course);
+  else selected.set(course,teacher);
+  render({course,teacher});
+});
+document.querySelector('#clear').addEventListener('click',()=>{selected.clear();render();});
+combinationFilter.addEventListener('change',()=>render());
+compatibleOnly.addEventListener('change',()=>render());
+compareTeacher.addEventListener('change',renderComparison);
+render();
+</script>
+</body>
+</html>
