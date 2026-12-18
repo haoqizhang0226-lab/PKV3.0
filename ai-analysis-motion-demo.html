@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>排课要求智能分析 · 动效 Demo</title>
@@ -140,7 +140,7 @@
       </div>
       <div class="analysis-mask" id="mask" aria-hidden="true">
         <div class="wave"></div>
-        <div class="loading-card"><span class="spinner"></span><strong>正在分析排课要求</strong><small>正在读取课程和时段信息</small></div>
+        <div class="loading-card"><span class="spinner"></span><strong>AI正在分析排课要求</strong><small>排课要求正在进行智能检测</small></div>
       </div>
     </section>
     <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
@@ -197,7 +197,7 @@
       return;
     }
     setBusy(true);
-    announcement.textContent = '正在分析排课要求。';
+    announcement.textContent = 'AI正在分析排课要求。排课要求正在进行智能检测。';
     analysisTimer = setTimeout(showResult, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 500 : 3400);
   }
   byId('openDrawer').addEventListener('click', () => drawer.showModal());

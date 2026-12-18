@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">
+<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>教师推荐优先级</title>
@@ -467,9 +467,9 @@ body{background:#f5f7fb;color:#1d2433}
 @media(max-width:720px){.org-hover-popover{position:fixed;top:auto;right:16px;bottom:16px;left:16px;width:auto;max-width:none}.org-hover-popover::before{display:none}}
 </style>
   
-  <link rel="stylesheet" href="workspace-unified.css">
-  <link rel="stylesheet" href="scheduling-drawers.css?v=20261127-full-screen">
-  <link rel="stylesheet" href="edu-teacher-priority-layout.css?v=three-scopes">
+  <link rel="stylesheet" href="workspace-unified.css?rev=f334029a81c8">
+  <link rel="stylesheet" href="scheduling-drawers.css?v=20261127-full-screen&amp;rev=86ccc6f62bbe">
+  <link rel="stylesheet" href="edu-teacher-priority-layout.css?v=three-scopes&amp;rev=9ea8860fcc53">
 </head>
 <body class="teacher-management-workspace">
   <main class="page-shell">
@@ -500,7 +500,7 @@ body{background:#f5f7fb;color:#1d2433}
 
   <div class="modal-backdrop" id="modalBackdrop" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><header><h2 id="modalTitle"></h2><button type="button" class="icon-button" id="closeModal" aria-label="关闭">×</button></header><div class="modal-body" id="modalBody"></div><footer id="modalActions"></footer></div></div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script data-source="edu-app.js">
+<script data-source="app.js">
 (() => {
   'use strict';
   const STORAGE_KEY = 'teacher-org-priority-demo-v4';

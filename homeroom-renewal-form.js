@@ -63,7 +63,7 @@ window.homeroomRenewalForm = (() => {
   const courseName = (item, course) => [item, course.subject, course.board, course.grade, course.mode]
     .filter(value => value && value !== '--').join('-');
 
-  function open(dialog, onSave, onTransfer) {
+  function open(dialog, onSave, onTransfer, formalActions) {
     const formState = initialState();
     const packages = () => history[formState.student] || {};
     const historyGroup = group => {
@@ -255,19 +255,21 @@ window.homeroomRenewalForm = (() => {
       const row=onSave(formState.student,entries,buildRenewalOrder(formState.student,entries));
       if(!row){showError('当日方案编号已用尽，无法新增续排方案');return;}
       form.hidden = true;
-      const order=row.previewOrder;
+      const order={...row.previewOrder,renewalPackageOptions:studentPackages(row.student)};
       openSchedule(dialog, order, {
         transfer:snapshot=>onTransfer?.(row,dialog,snapshot),
+        submitEducator:(ids,snapshot,requestId)=>formalActions.submitEducator(row,order,ids,snapshot,requestId),
+        associatePackages:links=>formalActions.associatePackages(row,order,links),
         progress: snapshot => {
           onSave(formState.student,entries,{...row.previewOrder,renewalProgress:snapshot},row);
         },
-        ready: (snapshot,operation) => {
+        ready: (snapshot,operation,planSnapshot) => {
           const courseIds = new Map(order.submission.courses.map((course, index) => [course.renewalIndex, `course-${index + 1}`]));
           const chosen = entries.map((entry, index) => {
             const id = courseIds.get(index);
             return { ...entry, teacher: snapshot.direct[id] || snapshot.selected[id] || '系统推荐' };
           });
-          return onSave(formState.student,chosen,{...row.previewOrder,renewalPreview:snapshot},row,operation);
+          return onSave(formState.student,chosen,{...row.previewOrder,renewalPreview:snapshot},row,operation,planSnapshot);
         },
         preview:updated=>dialog.dispatchEvent(new CustomEvent('renewal-view-generated-plan',{bubbles:true,detail:{id:updated.id}})),
         confirm:()=>dialog.dispatchEvent(new CustomEvent('renewal-view-generated-plan',{bubbles:true,detail:{id:row.id,confirmOnOpen:true}})),
@@ -381,7 +383,7 @@ window.homeroomRenewalForm = (() => {
     });
     const groups = [...packages.values()];
     return {
-      id: Date.now(), source: 'homeroom-renewal', canLaunchRenewalFormal: false, course: `${student}-续排方案`,
+      id: Date.now(), source: 'homeroom-renewal', canLaunchRenewalFormal: true, course: `${student}-续排方案`,
       submission: {
         student, start: new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }),
         endMode: 'FINISH_ALL', packages: groups, courses: groups.flatMap(group => group.courses)
@@ -407,7 +409,7 @@ window.homeroomRenewalForm = (() => {
       if (event.source !== frame.contentWindow || event.origin !== origin) return;
       if(event.data?.kind==='homeroom-renewal-transfer'&&event.data.snapshot)callbacks.transfer?.(event.data.snapshot);
       if (event.data?.kind === 'homeroom-renewal-ready' && event.data.snapshot) {
-        const row=callbacks.ready?.(event.data.snapshot,event.data.operation);
+        const row=callbacks.ready?.(event.data.snapshot,event.data.operation,event.data.planSnapshot);
         if(event.data.operation?.action==='学管生成排课方案'){
           frame.contentWindow.postMessage({kind:'homeroom-renewal-plan-published',saved:Boolean(row)},location.protocol==='file:'?'*':location.origin);
           return;

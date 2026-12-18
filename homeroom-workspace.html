@@ -1,50 +1,51 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">
+<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>班主任工作台｜智慧排课原型</title>
   <script>if(new URLSearchParams(location.search).has('embed-wecom-renewal'))document.documentElement.classList.add('embedded-wecom-renewal');</script>
   <!-- workbench-styles
-    <link rel="stylesheet" href="demo-analysis-hint.css">
-    <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs">
-    <link rel="stylesheet" href="homeroom-workspace.css?v=plan-list-fields">
-    <link rel="stylesheet" href="plan-course-tooltip.css">
-    <link rel="stylesheet" href="lesson-change-card.css?v=manual-replan-courses">
-    <link rel="stylesheet" href="consult-package-picker.css?v=package-columns">
-    <link rel="stylesheet" href="homeroom-renewal-preview.css?v=1">
-    <link rel="stylesheet" href="scheduling-drawers.css?v=batch-change-drawer">
-    <link rel="stylesheet" href="order-list-mode.css?v=20261124-homeroom-form">
-    <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview">
-    <link rel="stylesheet" href="processing-order-detail.css?v=combined-schedule-dates">
-    <link rel="stylesheet" href="homeroom-class-list.css?v=1">
+    <link rel="stylesheet" href="demo-analysis-hint.css?rev=d69c0fad9b36">
+    <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs&amp;rev=99994f06251f">
+    <link rel="stylesheet" href="homeroom-workspace.css?v=plan-list-fields&amp;rev=07ee1cf4cf70">
+    <link rel="stylesheet" href="plan-course-tooltip.css?rev=d83948f355c6">
+    <link rel="stylesheet" href="lesson-change-card.css?v=manual-replan-courses&amp;rev=e252127bd0ac">
+    <link rel="stylesheet" href="consult-package-picker.css?v=package-columns&amp;rev=8a93760c58b1">
+    <link rel="stylesheet" href="homeroom-renewal-preview.css?v=1&amp;rev=634a2f3d12b8">
+    <link rel="stylesheet" href="scheduling-drawers.css?v=batch-change-drawer&amp;rev=86ccc6f62bbe">
+    <link rel="stylesheet" href="order-list-mode.css?v=20261124-homeroom-form&amp;rev=cdd70f4bddbc">
+    <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview&amp;rev=7a57f6a3f76d">
+    <link rel="stylesheet" href="processing-order-detail.css?v=combined-schedule-dates&amp;rev=aea45a19f1e0">
+    <link rel="stylesheet" href="homeroom-class-list.css?v=1&amp;rev=a6981af37934">
   -->
-  <link rel="stylesheet" data-workbench-bundle href="homeroom-workspace.bundle.css?v=39fde55ca753">
-  <script src="course-catalog.js?v=replan-layout" defer></script>
-  <script src="consult-package-picker.js?v=package-columns" defer></script>
-  <script src="teacher-availability-calendar.js" defer></script>
-  <script src="student-slot-locks.js?v=held-slot-capacity" defer></script>
-  <script src="lesson-change-card.js?v=manual-replan-courses" defer></script>
-  <script src="prototype-teacher-profiles.js" defer></script>
-  <script src="class-change-examples.js?v=cancel-replan-history" defer></script>
-  <script src="class-change-orders.js?v=combined-change-orders" defer></script>
-  <script src="homeroom-workspace.js?v=demo-analysis-review" defer></script>
-  <script src="class-remarks.js?v=20261114b" defer></script>
-  <script src="class-directory.js?v=homeroom-class-list" defer></script>
-  <script src="homeroom-class-list.js?v=1" defer></script>
-  <script src="teacher-level-picker.js?v=1" defer></script>
-  <script src="homeroom-renewal-form.js?v=homeroom-renewal-flow" defer></script>
-  <script src="edu-teacher-schedule-export.js?v=student-schedule" defer></script>
-  <script src="homeroom-renewal-preview.js?v=1" defer></script>
-  <script src="processing-order-detail.js?v=combined-order-label" defer></script>
-  <script src="self-class-order-examples.js?v=states" defer></script>
-  <script src="order-analysis-summary.js?v=demo-analysis-review" defer></script>
-  <script src="package-order-assignment.js?v=combined-order-routing" defer></script>
-  <script src="plan-identifiers.js?v=plan-approval-column" defer></script>
-  <script src="renewal-queue-data.js?v=transfer-status" defer></script>
-  <script src="plan-course-tooltip.js" defer></script>
-  <script src="homeroom-scheduling.js?v=combined-order-routing" defer></script>
-  <script src="homeroom-lesson-approvals.js?v=cancel-approval-detail" defer></script>
+  <link rel="stylesheet" data-workbench-bundle href="homeroom-workspace.bundle.css?v=0d9c1306036d&amp;rev=0d9c1306036d">
+  <script src="course-catalog.js?v=replan-layout&amp;rev=684011fca95d" defer></script>
+  <script src="consult-package-picker.js?v=package-columns&amp;rev=36c2470e6461" defer></script>
+  <script src="teacher-availability-calendar.js?rev=dced56474e68" defer></script>
+  <script src="student-slot-locks.js?v=held-slot-owner&amp;rev=f2c0b2a251e1" defer></script>
+  <script src="lesson-change-card.js?v=manual-replan-courses&amp;rev=6466ff8dd783" defer></script>
+  <script src="prototype-teacher-profiles.js?rev=ed645ee0ccbf" defer></script>
+  <script src="class-change-examples.js?v=educator-change-intake&amp;rev=08e2fe0f9e97" defer></script>
+  <script src="class-change-orders.js?v=combined-change-orders&amp;rev=190040582676" defer></script>
+  <script src="homeroom-workspace.js?v=teacher-change-original-order&amp;rev=c61c899386d8" defer></script>
+  <script src="class-remarks.js?v=payment-status-remarks&amp;rev=61962d1b8ea5" defer></script>
+  <script src="class-directory.js?v=homeroom-class-list&amp;rev=4543089bcf06" defer></script>
+  <script src="homeroom-class-list.js?v=1&amp;rev=3fe76c841135" defer></script>
+  <script src="teacher-level-picker.js?v=1&amp;rev=dfa0c7389431" defer></script>
+  <script src="homeroom-renewal-form.js?v=renewal-formal-flow&amp;rev=2baa887e338a" defer></script>
+  <script src="edu-teacher-schedule-export.js?v=student-schedule&amp;rev=7fdb4ddfc1cd" defer></script>
+  <script src="homeroom-renewal-preview.js?v=1&amp;rev=e1a0899561e7" defer></script>
+  <script src="processing-order-detail.js?v=teacher-change-original-order&amp;rev=e374a012316a" defer></script>
+  <script src="self-class-order-examples.js?v=states&amp;rev=55d9885a5a14" defer></script>
+  <script src="order-analysis-summary.js?v=copy-analysis-example&amp;rev=1ae2902a4638" defer></script>
+  <script src="package-order-assignment.js?v=combined-pending-child-actions&amp;rev=6fea69b75966" defer></script>
+  <script src="plan-identifiers.js?v=unified-plan-status&amp;rev=5a490be021c5" defer></script>
+  <script src="renewal-queue-data.js?v=transfer-status&amp;rev=980b470980bd" defer></script>
+  <script src="plan-course-tooltip.js?rev=3690c2a2d87a" defer></script>
+  <script src="homeroom-scheduling.js?v=renewal-formal-flow&amp;rev=6c4057d2cabd" defer></script>
+  <script src="homeroom-lesson-approvals.js?v=cancel-approval-detail&amp;rev=de6207985c5f" defer></script>
+  <link rel="stylesheet" href="urgent-lesson-start.css?v=consult-urgent-copy&amp;rev=6aca2efd47d7">
 </head>
 <body class="prototype-doc-page homeroom-page">
   <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator.html">教务工作台</a><a class="active" aria-current="page" href="homeroom-workspace.html">班主任工作台</a><a href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a></nav></header>
@@ -306,6 +307,7 @@
       <header><h2 id="hrBatchOperationTitle"></h2><button type="button" class="hr-dialog-close" data-close-batch-operation aria-label="关闭">×</button></header>
       <div class="hr-batch-operation-body">
         <div id="hrBatchOperationLessons"></div>
+        <section id="hrBatchOriginalOrderInfo" class="change-original-course-info" hidden></section>
         <p id="hrBatchOperationNotice" class="hr-original-lesson" hidden></p>
         <div id="hrBatchOperationReasons"></div>
       </div>
@@ -345,6 +347,7 @@
       <header><h2 id="hrLessonDialogTitle">变更课节</h2><button type="button" class="hr-dialog-close" data-close-lesson-edit aria-label="关闭">×</button></header>
       <div class="hr-lesson-dialog-fields">
         <div id="hrOriginalLesson"></div>
+        <section id="hrOriginalOrderInfo" class="change-original-course-info" hidden></section>
         <p id="hrHoldLessonNotice" class="hr-original-lesson hr-hold-notice" hidden>原上课时段保留6小时，到期后自动释放。</p>
         <div id="hrSingleReplanTarget" hidden></div>
         <input type="hidden" name="changeType">
@@ -390,7 +393,7 @@
             <label><input type="checkbox" name="changeReason" value="授课校区/模式变更">授课校区/模式变更</label>
             <label><input type="checkbox" name="changeReason" value="原老师未扩科" checked>原老师未扩科</label>
             <label><input type="checkbox" name="changeReason" value="客诉换老师">客诉换老师</label>
-            <label><input type="checkbox" name="changeReason" value="指定老师" checked>指定老师</label>
+            <label><input type="checkbox" name="changeReason" value="指定老师">指定老师</label>
           </div>
           <label class="hr-lesson-field"><span>变更要求 <b aria-hidden="true">*</b></span><textarea data-teacher-change-requirement required rows="3" maxlength="1000" placeholder="请写明具体变更内容和要求，如保留原上课时间，改由有同类课程授课经验的老师授课"></textarea></label>
           <div data-demo-analysis-hint="teacher"></div>
@@ -422,5 +425,6 @@
       <footer><button type="button" class="hr-button" data-close-lesson-edit>取消</button><button type="submit" class="hr-button hr-primary" id="hrSubmitLessonEdit" disabled>提交</button><button type="button" class="hr-button" id="hrSingleManualReplan" hidden>人工排课</button><button type="button" class="hr-button hr-primary" id="hrSingleSmartReplan" hidden>智能排课</button></footer>
     </form>
   </dialog>
+  <script src="urgent-lesson-start.js?v=consult-urgent-copy&amp;rev=159daf45a76e"></script>
 </body>
 </html>

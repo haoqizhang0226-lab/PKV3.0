@@ -18,7 +18,7 @@
   const tabFor=item=>item.status==='待审批'?'pending':item.result==='通过'?'approved':'rejected';
   function openDetail(item,action){
     openedId=String(item.id);
-    const params=new URLSearchParams({'approval-detail':openedId,v:'teaching-approval-design'});
+    const params=new URLSearchParams({'approval-detail':openedId,v:'approval-schedule-by-type'});
     if(action)params.set('action',action);
     frame.src='teaching-workspace.html?'+params;
     approval.hidden=true;

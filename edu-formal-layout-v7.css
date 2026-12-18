@@ -163,6 +163,12 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-teacher-slot.is-shared { background: var(--teacher-schedule-shared); color: #16345f; }
 .formal-teacher-slot.is-rest { background: var(--teacher-schedule-rest); color: #434b64; }
 .formal-teacher-slot.is-unavailable { background: var(--teacher-schedule-unavailable); color: #687481; }
+.formal-teacher-slot.is-unavailable:has(.formal-slot-occupied) { position: relative; }
+.formal-slot-occupied {
+  position: absolute; top: 2px; left: 2px; padding: 0 4px;
+  border: 1px dashed #bdc2c9; border-radius: 2px; background: #e7e8ea; color: #555b62;
+  font-size: 11px; line-height: 16px;
+}
 .formal-teacher-slot.is-available { background: var(--teacher-schedule-free); color: #4b6380; cursor: pointer; }
 .formal-teacher-slot.is-available:hover { background: #f3f9ef; box-shadow: inset 0 0 0 2px #8fd97f; }
 .formal-link-button { padding: 0; border: 0; color: #2a7ce7; background: transparent; }

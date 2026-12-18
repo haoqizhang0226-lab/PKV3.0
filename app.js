@@ -713,7 +713,6 @@ function submitOrderForPrecheck(submitted){
   openAiPrecheckLoading(draft);
   setTimeout(()=>{
     if(pendingSubmissions.includes(draft)&&draft.precheckIssues===undefined&&activeAnalysisOrderId===draft.id&&!$('aiPrecheckDrawer').hidden&&$('aiPrecheckDrawer').dataset.mode==='loading'){
-      $('aiPrecheckLoadingText').textContent='正在分析排课策略，可稍后查看';
       $('deferAiPrecheck').hidden=false;
     }
   },60000);
@@ -801,8 +800,7 @@ function setAiPrecheckMode(mode,order){
     $('aiPrecheckReply').value='';
     $('aiPrecheckReplyCount').textContent='0/1000';
   }
-  $('closeAiPrecheck').hidden=mode==='loading';
-  if(mode==='loading')window.analysisMotion.start(drawer,{
+  if(mode==='loading')window.analysisMotion.startAnalysis(drawer,{
     layer:$('aiPrecheckLoading'),header:drawer.firstElementChild,surface:[$('aiPrecheckBody'),$('aiPrecheckFooter')]
   });
   else if(mode==='success'){
@@ -835,7 +833,6 @@ function openPrecheckStrategyReview(order){
 $('closeAiPrecheckSuccess').onclick=()=>closeAiPrecheck();
 function openAiPrecheckLoading(order){
   activeAnalysisOrderId=order.id;
-  $('aiPrecheckLoadingText').textContent='正在分析排课策略';
   $('deferAiPrecheck').hidden=true;
   $('aiPrecheckBackdrop').hidden=false;
   $('aiPrecheckDrawer').hidden=false;
@@ -876,7 +873,7 @@ function createDemoOrder(submission,supplements=[],precheckIssues='',originalSub
   if(change)Object.assign(order,{
     type:change.orderType||order.type,attribute:'变更排课单',change,
     classNumber:change.classNumber,className:change.className,classTeacher:change.classTeacher,classOwner:change.classOwner,
-    strategyAnalysis:strategy?{status:'SUCCESS',strategy}:{status:'NOT_REQUIRED'}
+    strategyAnalysis:{status:'NOT_STARTED'}
   });
   Object.assign(order,window.packageOrderAssignment.initialRouting(order));
   if(homeroomOrderEmbed&&submission.schedulingHandler==='self')order.strategyAnalysis={status:'NOT_STARTED'};
@@ -1191,12 +1188,18 @@ function cancelAiPrecheck(){
   activeFormDraftId=null;
 }
 $('aiPrecheckFab').onclick=()=>openAiPrecheck();
-$('closeAiPrecheck').onclick=()=>{if($('aiPrecheckDrawer').dataset.mode!=='loading'){if(activeFormDraftId!==null)cancelAiPrecheck();else closeAiPrecheck()}};
+function closeAiPrecheckFromHeader(){
+  if($('aiPrecheckDrawer').dataset.mode==='loading')deferOpenAiPrecheck();
+  else if(activeFormDraftId!==null)cancelAiPrecheck();
+  else closeAiPrecheck();
+}
+$('closeAiPrecheck').onclick=closeAiPrecheckFromHeader;
 $('aiPrecheckBackdrop').onclick=()=>{if($('aiPrecheckDrawer').dataset.mode!=='loading'){if(activeFormDraftId!==null)cancelAiPrecheck();else closeAiPrecheck()}};
-$('deferAiPrecheck').onclick=()=>{
+function deferOpenAiPrecheck(){
   closeAiPrecheck();
   if(activeFormDraftId!==null){closeCreateOrder();activeFormDraftId=null;window.clearPendingConsultId?.();showList(false)}
-};
+}
+$('deferAiPrecheck').onclick=deferOpenAiPrecheck;
 $('dismissAiPrecheck').onclick=cancelAiPrecheck;
 function prefillHeldSlotOrder(){
   if(!requestedHeldSlots.length)return;
@@ -1243,6 +1246,7 @@ if(homeroomOrderEmbed)document.addEventListener('DOMContentLoaded',()=>{
       form.dataset.handler='self';
       window.createOrderPackages.refreshHistory();
       const apply=form.querySelector('.create-self-apply');
+      apply.textContent='人工排课';
       apply.addEventListener('click',()=>{
         if(!form.reportValidity()||!validateCreateForm())return;
         const submission=readCreateOrder();
@@ -1360,7 +1364,7 @@ $('submitAiPrecheckReply').onclick=()=>{
     setTimeout(analyzeReply,1600);
   }
 };
-window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('aiPrecheckDrawer').hidden&&$('aiPrecheckDrawer').dataset.mode!=='loading'){if(activeFormDraftId!==null)cancelAiPrecheck();else closeAiPrecheck()}});
+window.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('aiPrecheckDrawer').hidden)closeAiPrecheckFromHeader();});
 refreshAiPrecheckList();
 const aiPrecheckDemoMode=new URLSearchParams(location.search).get('ai-precheck-demo');
 if(aiPrecheckDemoMode!==null){

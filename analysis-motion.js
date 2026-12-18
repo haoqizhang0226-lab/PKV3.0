@@ -1,6 +1,7 @@
 (() => {
   const active = new WeakMap();
   const successTimers = new WeakMap();
+  const analysisCopy = Object.freeze({title:'AI正在分析排课要求',description:'排课要求正在进行智能检测'});
 
   function cancelSuccessClose(host) {
     clearTimeout(successTimers.get(host));
@@ -18,7 +19,8 @@
   function stop(host, fade = true) {
     const state = active.get(host);
     if (!state) return;
-    const {layer, surface, reusable, reading} = state;
+    const {layer, surface, reusable, reading, headerObserver} = state;
+    headerObserver?.disconnect();
     for (const [element, wasInert] of surface) element.inert = wasInert;
     reading.forEach(element => {
       element.classList.remove('analysis-motion-reading');
@@ -47,12 +49,23 @@
       layer.className = 'analysis-motion-layer';
       layer.innerHTML = '<div class="analysis-motion-wave" aria-hidden="true"></div><div class="analysis-motion-status" role="status" aria-live="polite"><span class="analysis-motion-spinner" aria-hidden="true"></span><strong></strong><p></p></div>';
       host.append(layer);
+    }
+    if (title) {
       layer.querySelector('strong').textContent = title;
       const detail = layer.querySelector('p');
       detail.textContent = description || '';
       detail.hidden = !description;
     }
-    if (header) layer.style.setProperty('--analysis-motion-top', `${header.getBoundingClientRect().bottom - host.getBoundingClientRect().top}px`);
+    let headerObserver;
+    if (header) {
+      const positionBelowHeader = () => {
+        const top = header.getBoundingClientRect().bottom - host.getBoundingClientRect().top - host.clientTop;
+        layer.style.setProperty('--analysis-motion-top', `${Math.max(0,Math.ceil(top))}px`);
+      };
+      positionBelowHeader();
+      headerObserver = new ResizeObserver(positionBelowHeader);
+      headerObserver.observe(header);
+    }
     const blocked = surface.map(element => [element, element.inert]);
     blocked.forEach(([element]) => { element.inert = true; });
     const reading = surface.flatMap(element => [...element.querySelectorAll(
@@ -66,7 +79,7 @@
     layer.removeAttribute('aria-hidden');
     layer.inert = false;
     layer.hidden = false;
-    active.set(host, {layer, surface: blocked, reusable, reading});
+    active.set(host, {layer, surface: blocked, reusable, reading, headerObserver});
   }
 
   function reveal(root, selector) {
@@ -80,5 +93,6 @@
     });
   }
 
-  window.analysisMotion = {start, stop, reveal, closeAfterSuccess, cancelSuccessClose};
+  const startAnalysis = (host, options) => start(host, {...options,...analysisCopy});
+  window.analysisMotion = {start, startAnalysis, analysisCopy, stop, reveal, closeAfterSuccess, cancelSuccessClose};
 })();

@@ -225,6 +225,38 @@
     return order;
   });
   scenarioOrders.push(...pendingCombinationExamples);
+  const operationPackages = [
+    {name:'英联邦学科-ALEVEL-1V1',system:'英联邦学科',item:'ALEVEL',
+      courses:[mathScenario,physicsScenario]},
+    {name:'英联邦学科-GCSE-1V1',system:'英联邦学科',item:'GCSE',courses:[computingScenario]}
+  ].map((pack,index)=>({...pack,
+    className:`演示学员13-英联邦学科-${pack.item}-${pack.courses.map(course=>course.subject).join('&')}-1V1`,
+    classNumber:`DEMO-CLASS-13-${index+1}`,
+    courses:pack.courses.map(course=>({...course,package:pack.name}))
+  }));
+  const operationCombination = makeScenarioOrder(13,'组合排课操作示例',{
+    courses:operationPackages.flatMap(pack=>pack.courses),
+    created:'2026-12-17 10:00:00',
+    requirement:'数学、物理和计算机各4课时，每节2课时。数学优先周二晚课，物理优先周四晚课，计算机优先周六上午。'
+  });
+  Object.assign(operationCombination.submission,{packages:operationPackages,schedulingHandler:'educator'});
+  scenarioOrders.unshift(operationCombination);
+  const coverageExamples=[true,false].map((full,index)=>{
+    const teacher='郑扬扬(VA000755)';
+    const dates={start:'2026-12-21',end:'2026-12-22'};
+    const courses=[mathScenario,physicsScenario].map(course=>({...course,hours:2}));
+    const order=makeScenarioOrder(14+index,full?'指定老师·全覆盖':'指定老师·覆盖预警',{
+      courses,analysis:'SUCCESS',start:dates.start,created:`2026-12-17 10:0${index+1}:00`});
+    Object.assign(order.submission,dates,{specifiedTeachers:{'course-1':teacher,'course-2':teacher}});
+    order.strategyAnalysis.strategy={...dates,frequencyPeriod:'week',frequencyMin:1,frequencyMax:1,
+      timeRules:[{type:'常规',weekdays:[],allDay:false,start:'',end:''}]};
+    order.demoTeacherAvailability={[teacher]:{
+      '2026-12-21':['18:30-20:30'],
+      ...(full?{'2026-12-22':['10:30-12:30']}: {})
+    }};
+    return order;
+  });
+  scenarioOrders.unshift(...coverageExamples);
   const readSaved = key => {
     try { const value=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(value)?value.filter(order=>order?.submission&&Array.isArray(order.submission.courses)):[]; }
     catch { return []; }
@@ -395,8 +427,7 @@
   const consultFrame=$('#educatorConsultFrame');
   window.addEventListener('message',event=>{
     if(event.source!==consultFrame.contentWindow||event.data?.kind!=='CONSULT_CATALOG'||!Array.isArray(event.data.consults))return;
-    setMenuBadge('#consultPendingCount',event.data.consults.filter(consult=>['待分配','教务处理中'].includes(consult.status)||
-      consult.status==='待确认'&&consult.transferredToEducator).length);
+    setMenuBadge('#consultPendingCount',event.data.consults.filter(consult=>['教务待分配','教务处理中'].includes(consult.status)).length);
   });
   consultFrame.addEventListener('load',()=>consultFrame.contentWindow?.postMessage({kind:'REQUEST_CONSULT_CATALOG'},'*'));
   consultFrame.contentWindow?.postMessage({kind:'REQUEST_CONSULT_CATALOG'},'*');

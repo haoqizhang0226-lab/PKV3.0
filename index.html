@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=">
+<head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>智慧排课V3.2｜顾问发起</title>
@@ -15,37 +15,38 @@
     }
   </script>
   <!-- workbench-styles
-    <link rel="stylesheet" href="demo-analysis-hint.css">
-    <link rel="stylesheet" href="sales-workspace-base.css?v=20261127-layout">
-    <link rel="stylesheet" href="order-list-mode.css?v=sales-order-attribute">
-    <link rel="stylesheet" href="detail-drawer.css?v=20261110g">
-    <link rel="stylesheet" href="package-order.css?v=20261110g">
-    <link rel="stylesheet" href="create-order.css?v=20261110g">
-    <link rel="stylesheet" href="lesson-change-card.css?v=manual-replan-courses">
-    <link rel="stylesheet" href="precheck.css?v=20261116a">
-    <link rel="stylesheet" href="analysis-motion.css?v=20261126-success">
-    <link rel="stylesheet" href="flow-integration.css?v=20261110g">
-    <link rel="stylesheet" href="workspace-tabs.css?v=20261110g">
-    <link rel="stylesheet" href="workspace-unified.css?v=20261110g">
-    <link rel="stylesheet" href="smart-consult.css?v=analysis-status">
-    <link rel="stylesheet" href="create-order-legacy-extras.css?v=20261110g">
-    <link rel="stylesheet" href="create-order-reference.css?v=20261114b">
-    <link rel="stylesheet" href="self-class.css?v=self-class-vouchers">
-    <link rel="stylesheet" href="embedded-consult.css?v=20261116c">
-    <link rel="stylesheet" href="consult-list-v32.css?v=plan-list-fields">
-    <link rel="stylesheet" href="plan-course-tooltip.css">
-    <link rel="stylesheet" href="consult-package-picker.css?v=package-columns">
-    <link rel="stylesheet" href="consult-detail-reference.css?v=formal-order-name">
-    <link rel="stylesheet" href="prototype-notes.css?v=20261116-full-tabs">
-    <link rel="stylesheet" href="sales-order-detail-v32.css?v=package-detail-layout">
-    <link rel="stylesheet" href="precheck-four-categories.css?v=20261211-analysis-orders">
-    <link rel="stylesheet" href="scheduling-drawers.css?v=class-detail-scope">
-    <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview">
-    <link rel="stylesheet" href="processing-order-detail.css?v=combined-schedule-dates">
-    <link rel="stylesheet" href="self-class-order-detail.css?v=shared-order-sidebar">
-    <link rel="stylesheet" href="student-timetable-preview.css?v=analysis-button-right">
+    <link rel="stylesheet" href="demo-analysis-hint.css?rev=d69c0fad9b36">
+    <link rel="stylesheet" href="sales-workspace-base.css?v=20261127-layout&amp;rev=ea18009b467f">
+    <link rel="stylesheet" href="order-list-mode.css?v=sales-order-attribute&amp;rev=cdd70f4bddbc">
+    <link rel="stylesheet" href="detail-drawer.css?v=20261110g&amp;rev=b3ec4b2bd11b">
+    <link rel="stylesheet" href="package-order.css?v=20261110g&amp;rev=811234ce1ec0">
+    <link rel="stylesheet" href="create-order.css?v=20261110g&amp;rev=9ac11877a722">
+    <link rel="stylesheet" href="lesson-change-card.css?v=manual-replan-courses&amp;rev=e252127bd0ac">
+    <link rel="stylesheet" href="precheck.css?v=20261116a&amp;rev=5d095c96afed">
+    <link rel="stylesheet" href="analysis-motion.css?v=20261126-success&amp;rev=907768c50ded">
+    <link rel="stylesheet" href="flow-integration.css?v=20261110g&amp;rev=b340bb8173c8">
+    <link rel="stylesheet" href="workspace-tabs.css?v=20261110g&amp;rev=d2a78036e386">
+    <link rel="stylesheet" href="workspace-unified.css?v=20261110g&amp;rev=f334029a81c8">
+    <link rel="stylesheet" href="smart-consult.css?v=analysis-status&amp;rev=316ef695c57c">
+    <link rel="stylesheet" href="create-order-legacy-extras.css?v=20261110g&amp;rev=af314b8e891d">
+    <link rel="stylesheet" href="create-order-reference.css?v=hide-form-order-names&amp;rev=a876f53ab23e">
+    <link rel="stylesheet" href="self-class.css?v=self-class-vouchers&amp;rev=465efa96f406">
+    <link rel="stylesheet" href="embedded-consult.css?v=20261116c&amp;rev=910391bf4aac">
+    <link rel="stylesheet" href="consult-list-v32.css?v=plan-list-fields&amp;rev=e5efc35a706a">
+    <link rel="stylesheet" href="plan-course-tooltip.css?rev=d83948f355c6">
+    <link rel="stylesheet" href="consult-package-picker.css?v=package-columns&amp;rev=8a93760c58b1">
+    <link rel="stylesheet" href="consult-detail-reference.css?v=formal-order-name&amp;rev=cb5e0b2253ac">
+    <link rel="stylesheet" href="prototype-notes.css?v=20261116-full-tabs&amp;rev=6075fec99abb">
+    <link rel="stylesheet" href="sales-order-detail-v32.css?v=package-detail-layout&amp;rev=1d5e6c67d7fb">
+    <link rel="stylesheet" href="precheck-four-categories.css?v=20261211-analysis-orders&amp;rev=291c1035c159">
+    <link rel="stylesheet" href="scheduling-drawers.css?v=class-detail-scope&amp;rev=86ccc6f62bbe">
+    <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview&amp;rev=7a57f6a3f76d">
+    <link rel="stylesheet" href="processing-order-detail.css?v=combined-schedule-dates&amp;rev=aea45a19f1e0">
+    <link rel="stylesheet" href="self-class-order-detail.css?v=shared-order-sidebar&amp;rev=a6b9fd2cd97b">
+    <link rel="stylesheet" href="student-timetable-preview.css?v=analysis-button-right&amp;rev=b245e236a604">
   -->
-  <link rel="stylesheet" data-workbench-bundle href="index.bundle.css?v=bf8e94321476">
+  <link rel="stylesheet" data-workbench-bundle href="index.bundle.css?v=1220419528c8&amp;rev=1220419528c8">
+  <link rel="stylesheet" href="urgent-lesson-start.css?v=consult-urgent-copy&amp;rev=6aca2efd47d7">
 </head>
 <body class="sales-workspace">
   <aside class="sidebar" aria-label="左侧导航">
@@ -336,7 +337,7 @@
   <div class="ai-precheck-backdrop" id="aiPrecheckBackdrop" hidden></div>
   <aside class="ai-precheck-drawer" id="aiPrecheckDrawer" role="dialog" aria-modal="true" aria-label="排课要求智能分析" hidden>
     <div class="ai-precheck-header"><button type="button" id="closeAiPrecheck" aria-label="关闭排课要求智能分析">×</button><div><strong>排课要求智能分析</strong></div></div>
-    <div class="analysis-motion-layer" id="aiPrecheckLoading" hidden><div class="analysis-motion-wave" aria-hidden="true"></div><div class="analysis-motion-status" role="status" aria-live="polite"><span class="analysis-motion-spinner" aria-hidden="true"></span><strong id="aiPrecheckLoadingText">正在分析排课策略</strong><p>核对排课要求，生成全局与各科目的排课策略</p><button type="button" id="deferAiPrecheck" hidden>稍后查看</button></div></div>
+    <div class="analysis-motion-layer" id="aiPrecheckLoading" hidden><div class="analysis-motion-wave" aria-hidden="true"></div><div class="analysis-motion-status" role="status" aria-live="polite"><span class="analysis-motion-spinner" aria-hidden="true"></span><strong></strong><p></p><button type="button" id="deferAiPrecheck" hidden>稍后查看</button></div></div>
     <div class="ai-precheck-body" id="aiPrecheckBody">
       <section class="ai-precheck-left" id="aiPrecheckLeft" aria-label="只读排课单信息"></section>
       <section class="ai-precheck-right" aria-label="智能分析结果与修改区"><div class="ai-precheck-right-scroll"><div class="ai-precheck-result-heading" id="aiPrecheckResultHeading"><h2>智能分析结果</h2></div>
@@ -368,33 +369,34 @@
     <footer><button type="button" id="selfClassBack" class="btn plain">上一步</button><span></span><button type="button" id="selfClassCancel" class="btn plain">取消</button><button type="button" id="selfClassNextStep" class="btn primary">下一步</button></footer>
   </section>
   <div class="self-class-course-backdrop" id="selfClassCourseBackdrop" hidden></div><section class="self-class-course-modal" id="selfClassCourseModal" role="dialog" aria-modal="true" aria-label="添加课程" hidden><header><strong>添加课程</strong><button type="button" id="selfClassCourseClose" aria-label="关闭">×</button></header><div class="self-class-course-body" id="selfClassCourseBody"></div><footer><button type="button" class="btn plain" id="selfClassCourseCancel">取消</button><button type="button" class="btn primary" id="selfClassCourseConfirm">确认添加</button></footer></section>
-  <script src="flow-demo-order.js?v=20261114a"></script>
-  <script src="self-class-order-examples.js?v=states-restored"></script>
-  <script src="analysis-motion.js?v=20261126-success"></script>
-  <script src="class-change-examples.js?v=cancel-replan-history"></script>
-  <script src="class-change-orders.js?v=combined-change-orders"></script>
-  <script src="processing-order-detail.js?v=combined-order-label"></script>
-  <script src="student-timetable-preview.js?v=workbench-course-legend"></script>
-  <script src="self-class-requirement-images.js?v=requirement-review-images"></script>
-  <script src="order-analysis-summary.js?v=demo-analysis-review"></script>
-  <script src="package-order-assignment.js?v=combined-order-routing"></script>
-  <script src="student-slot-locks.js?v=held-slot-orders"></script>
-  <script src="app.js?v=demo-analysis-review"></script>
-  <script src="course-catalog.js?v=replan-layout"></script>
-  <script src="lesson-change-card.js?v=replan-section-heading"></script>
-  <script src="create-order-groups.js?v=batch-replan-target-packages"></script>
-  <script src="create-order-form.js?v=requirement-review-images"></script>
-  <script src="consult-preplan-pdf.js?v=preplan-generated-at"></script>
-  <script src="consult-package-picker.js?v=package-columns"></script>
-  <script src="teacher-level-picker.js?v=2"></script>
-  <script src="plan-identifiers.js?v=plan-approval-column"></script>
-  <script src="renewal-queue-data.js?v=transfer-status"></script>
-  <script src="plan-course-tooltip.js"></script>
-  <script src="scheduling-approvals.js?v=teaching-approval-types"></script>
-  <script src="smart-consult.js?v=demo-analysis-review"></script>
-  <script src="class-remarks.js?v=sales-virtual-remarks"></script>
-  <script src="self-class-detail.js?v=demo-analysis-review"></script>
-  <script src="self-class.js?v=demo-analysis-review"></script>
-  <script src="prototype-nav.js?v=20261114c"></script>
+  <script src="flow-demo-order.js?v=20261114a&amp;rev=289fd8bda597"></script>
+  <script src="self-class-order-examples.js?v=states-restored&amp;rev=55d9885a5a14"></script>
+  <script src="analysis-motion.js?v=analysis-header-close&amp;rev=b9e8d1cd1a43"></script>
+  <script src="class-change-examples.js?v=educator-change-intake&amp;rev=08e2fe0f9e97"></script>
+  <script src="class-change-orders.js?v=combined-change-orders&amp;rev=190040582676"></script>
+  <script src="processing-order-detail.js?v=original-order-info&amp;rev=e374a012316a"></script>
+  <script src="student-timetable-preview.js?v=preview-close&amp;rev=2c972841d648"></script>
+  <script src="self-class-requirement-images.js?v=requirement-review-images&amp;rev=99271ec28352"></script>
+  <script src="order-analysis-summary.js?v=copy-analysis-example&amp;rev=1ae2902a4638"></script>
+  <script src="package-order-assignment.js?v=combined-pending-child-actions&amp;rev=6fea69b75966"></script>
+  <script src="student-slot-locks.js?v=held-slot-owner&amp;rev=f2c0b2a251e1"></script>
+  <script src="app.js?v=educator-change-intake&amp;rev=52a478b67f7e"></script>
+  <script src="course-catalog.js?v=replan-layout&amp;rev=684011fca95d"></script>
+  <script src="lesson-change-card.js?v=replan-section-heading&amp;rev=6466ff8dd783"></script>
+  <script src="create-order-groups.js?v=hide-form-order-names&amp;rev=18aca0d95be3"></script>
+  <script src="create-order-form.js?v=requirement-review-images&amp;rev=2da87c971bf7"></script>
+  <script src="consult-preplan-pdf.js?v=preplan-generated-at&amp;rev=bffc5d1319f4"></script>
+  <script src="consult-package-picker.js?v=package-columns&amp;rev=36c2470e6461"></script>
+  <script src="teacher-level-picker.js?v=2&amp;rev=dfa0c7389431"></script>
+  <script src="plan-identifiers.js?v=unified-plan-status&amp;rev=5a490be021c5"></script>
+  <script src="renewal-queue-data.js?v=transfer-status&amp;rev=980b470980bd"></script>
+  <script src="plan-course-tooltip.js?rev=3690c2a2d87a"></script>
+  <script src="scheduling-approvals.js?v=teaching-approval-types&amp;rev=bc14222c6ac2"></script>
+  <script src="smart-consult.js?v=unified-plan-status&amp;rev=d5e444dc44a0"></script>
+  <script src="class-remarks.js?v=payment-status-remarks&amp;rev=61962d1b8ea5"></script>
+  <script src="self-class-detail.js?v=original-order-info&amp;rev=d8c1c56e1c5f"></script>
+  <script src="self-class.js?v=demo-analysis-review&amp;rev=322edda886bb"></script>
+  <script src="prototype-nav.js?v=reset-course-info&amp;rev=85468a145cfb"></script>
+  <script src="urgent-lesson-start.js?v=consult-urgent-copy&amp;rev=159daf45a76e"></script>
 </body>
 </html>

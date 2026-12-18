@@ -94,8 +94,8 @@
     }
     const button = get('retrySubmit');
     button.disabled = true;
-    button.textContent = 'AI 正在重新分析…';
-    get('actionHint').textContent = '正在分析更新后的固定字段及补充排课要求。';
+    button.textContent = 'AI正在分析排课要求';
+    get('actionHint').textContent = '排课要求正在进行智能检测';
     setTimeout(() => {
       button.disabled = false;
       button.textContent = '重新分析并发起排课单';

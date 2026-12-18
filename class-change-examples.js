@@ -14,7 +14,7 @@
     const requirement='原课节需要调整，请优先安排在学生有空的时段。';
     const studentInfo={name:student,level:'黑金',advisor:'李春玲',homeroom:'李春玲',joinedAt:'2026-12-06 10:00:00'};
     const completed=status==='已完成';
-    const analysisStatus=index===1?'BUSINESS_FAILED':'SUCCESS';
+    const analysisStatus=['NOT_STARTED','BUSINESS_FAILED','SUCCESS'][index];
     return {
       id:`change-demo-${grouped?'group':'1v1'}-${index+1}`,
       orderNumber:`PK20261206DEMO0${serial}`,course:`${className}-变更`,
@@ -25,7 +25,7 @@
       classTeacher:'李春玲',classOwner:grouped?'无':'李春玲',packageLevel:'明星',
       submission:{student,studentInfo,requirement,originalTimeRequirement:requirement,start:original.date,end:'2026-12-15',
         endMode:'SPECIFIED_DATE',courses:[course],...(grouped?{selfClass:{division:'英联邦',system:'英联邦学科',item:'ALEVEL',classType,students:[studentInfo]}}:{})},
-      change:{original:[original],requirement,discussed:'是',types:['变更上课时间'],reasons:['学生原因 / 学校活动']},
+      change:{original:[original],requirement,discussed:'是',types:grouped&&index===0?['更换老师']:['变更上课时间'],reasons:['学生原因 / 学校活动']},
       supplements:index===0?[]:[
         {text:'周二下午参加学校活动，希望调整到周末。'},
         {text:completed?'已确认周六 16:00–18:00 可以上课。':'周末下午优先，具体时段还需要确认。'}

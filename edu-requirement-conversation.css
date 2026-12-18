@@ -356,3 +356,5 @@
   .wizard[data-step="1.5"] .requirement-chat-options { padding-left: 0; }
   .wizard[data-step="1.5"] .requirement-chat-composer-area { padding: 12px 14px 16px; }
 }
+
+.requirement-chat-loading-detail { display: block; font-size: 12px; }

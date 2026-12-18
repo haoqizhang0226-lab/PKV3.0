@@ -297,17 +297,27 @@
   .formal-schedule-audit .formal-audit-table-scroll { margin-inline: 10px; }
 }
 
-.formal-dialog-backdrop:has(> .formal-conflict-drawer) { inset: 0; display: block; padding: 0; background: #fff; }
-.formal-dialog-backdrop > .formal-conflict-drawer { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.formal-dialog-backdrop:has(> .formal-conflict-drawer) { justify-content: flex-end; align-items: stretch; padding: 0; background: #0008; }
+.formal-dialog-backdrop > .formal-conflict-drawer { width: min(1304px, 100%); height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; }
 .formal-conflict-drawer > header { display: flex; justify-content: flex-start; align-items: center; gap: 18px; min-height: 40px; padding: 4px 20px; }
 .formal-conflict-drawer > header > button { width: 29px; height: 29px; flex: none; background: #3284e9; color: #fff; border: 0; border-radius: 2px; font-size: 19px; line-height: 1; }
-.formal-conflict-drawer .formal-dialog-body { padding: 18px 20px; }
-.formal-conflict-drawer .result-period-table :is(th,td) { border: 1px solid #e5ebf5; text-align: center; padding: 8px 12px; }
+.formal-conflict-drawer .formal-dialog-body { flex: 1; padding: 20px 18px; }
+.formal-conflict-filters { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+.formal-conflict-filters select { width: 202px; height: 28px; padding: 0 10px; border: 1px solid #d7dee9; border-radius: 3px; background: #fff; color: #47566b; font-size: 12px; }
+.formal-conflict-filters select:focus { border-color: #3284e9; outline: 1px solid #3284e9; }
+.formal-conflict-drawer .result-period-table { width: 100%; min-width: 800px; table-layout: fixed; }
+.formal-conflict-drawer .result-period-table :is(th,td) { border: 1px solid #e5ebf5; text-align: center; padding: 10px 8px; line-height: 1.8; overflow-wrap: anywhere; white-space: normal; }
+.formal-conflict-drawer .result-period-table th:nth-child(1),
+.formal-conflict-drawer .result-period-table th:nth-child(2) { width: 10%; }
+.formal-conflict-drawer .result-period-table th:nth-child(3),
+.formal-conflict-drawer .result-period-table th:nth-child(4) { width: 15%; }
+.formal-conflict-drawer .result-period-table th:nth-child(6) { width: 8%; }
+.formal-conflict-drawer .result-period-table th:nth-child(7) { width: 16%; }
 .formal-conflict-drawer .result-period-table th:last-child { width: 48px; }
 .formal-conflict-drawer .result-period-table thead { background: #fafbfd; }
 .formal-conflict-drawer .result-period-table tbody tr:nth-child(even) { background: #f7f8fa; }
 .formal-conflict-drawer [data-conflict-sort] { border: 1px solid #e0e6ef; border-radius: 50%; background: #fff; width: 26px; height: 26px; color: #47566b; }
-.formal-conflict-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 28px; color: #536175; font-size: 12px; }
+.formal-conflict-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 16px; color: #536175; font-size: 12px; }
 .formal-conflict-pagination :is(button,input,select) { height: 27px; border: 1px solid #d7dee9; border-radius: 2px; background: #fff; color: inherit; }
 .formal-conflict-pagination button { min-width: 27px; }
 .formal-conflict-pagination button[aria-current="page"] { background: #3284e9; border-color: #3284e9; color: #fff; }
@@ -369,3 +379,54 @@
   .operation-teacher-filters { grid-template-columns: minmax(0,1fr); }
   .operation-teacher-filters fieldset { grid-column: auto; }
 }
+
+.formal-manual-class-picker .formal-toolbar-menu { left: 0; right: auto; min-width: 108px; }
+.formal-schedule-page .formal-manual-class-picker > button { border-color: #347ff0; color: #2d75df; background: #fff; }
+.formal-dialog-backdrop:has(> .formal-add-lesson-drawer) { justify-content: flex-end; align-items: stretch; padding: 0; }
+.formal-dialog-backdrop > .formal-add-lesson-drawer { width: min(1300px,100%); height: 100%; max-height: none; border-radius: 0; }
+.formal-add-lesson-drawer > header { flex: none; min-height: 42px; justify-content: flex-start; gap: 16px; }
+.formal-add-lesson-drawer > header > button { width: 29px; height: 29px; border-radius: 3px; background: #3284e9; color: #fff; }
+.formal-add-lesson-drawer > .formal-dialog-body { flex: 1; padding: 24px 20px; }
+.formal-add-lesson-drawer h3 { margin: 0 0 10px; color: #182840; font-size: 14px; }
+.formal-add-class-info { padding-bottom: 17px; border-bottom: 1px solid #dce3ed; }
+.formal-add-class-info dl, .formal-add-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 20px; margin: 0; }
+.formal-add-class-info dl > div { display: grid; grid-template-columns: 145px minmax(0,1fr); gap: 10px; }
+.formal-add-class-info dt { color: #637284; }
+.formal-add-class-info dd { margin: 0; color: #202e40; overflow-wrap: anywhere; }
+.formal-add-lesson-form { margin-top: 19px; }
+.formal-add-lesson-hint { margin-bottom: 13px !important; padding: 4px 8px; border-radius: 3px; background: #eaf1ff; font-size: 12px; }
+.formal-add-fields { margin: 0 0 14px; }
+.formal-add-field { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.formal-add-lesson-form :is(input[type=date],input[type=time],input[type=number],input[list],select) { min-height: 30px; max-width: 100%; padding: 4px 7px; border: 1px solid #d5deeb; border-radius: 3px; background: #fff; color: inherit; font: inherit; }
+.formal-add-choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 21px; min-inline-size: 0; margin: 0 0 14px; padding: 0; border: 0; }
+.formal-add-choices legend { float: left; width: 80px; padding: 0; font-weight: 500; }
+.formal-add-choices label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.formal-add-choices input { margin: 0; accent-color: #3284e9; }
+.formal-add-lesson-form [hidden] { display: none; }
+.formal-add-lesson-form [data-manual-custom] { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px 80px; }
+.formal-add-lesson-form :is(.formal-add-custom-time,[data-manual-custom-remove]) { border: 0; background: transparent; color: #287be6; cursor: pointer; }
+.formal-add-custom-time { margin-left: 80px; }
+.formal-add-lesson-submit { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.formal-add-lesson-submit [role=alert] { color: #b83236; }
+.formal-add-lesson-submit button { min-width: 56px; min-height: 30px; padding: 0 12px; border: 0; border-radius: 3px; color: #fff; background: #3284e9; cursor: pointer; }
+@media (max-width: 720px) {
+  .formal-add-class-info dl, .formal-add-fields { grid-template-columns: minmax(0,1fr); }
+  .formal-add-class-info dl > div { grid-template-columns: 118px minmax(0,1fr); }
+}
+
+.formal-association-dialog { width: min(460px,100%); }
+.formal-association-dialog .formal-dialog-body { display: flex; align-items: center; gap: 12px; min-height: 66px; }
+.formal-association-dialog label { flex: none; }
+.formal-association-dialog label span { color: #e45055; }
+.formal-association-dialog select { min-width: 0; flex: 1; min-height: 32px; border: 1px solid #cdd9ea; border-radius: 4px; background: #fff; color: #263950; }
+.formal-writeback-dialog { width: min(780px,100%); height: min(92vh,960px); }
+.formal-writeback-dialog .formal-dialog-body { flex: 1; }
+.formal-writeback-dialog h3 { margin: 18px 0 12px; font-size: 14px; color: #182840; }
+.formal-writeback-dialog .result-period-table { width: 100%; table-layout: fixed; }
+.formal-writeback-dialog .result-period-table th:nth-child(-n+2) { width: 22%; }
+.formal-writeback-dialog .result-period-table td { overflow-wrap: anywhere; }
+.formal-writeback-tabs { display: flex; gap: 0; border-bottom: 1px solid #dce5f0; }
+.formal-writeback-tabs button { padding: 8px 15px; border: 0; border-bottom: 2px solid transparent; background: #fff; color: #506780; }
+.formal-writeback-tabs button[aria-selected="true"] { border-bottom-color: #317ce6; color: #317ce6; }
+.formal-schedule-page .formal-manual-class-picker .formal-side-class-head { margin: 0; }
+.formal-schedule-page .formal-manual-class-picker button[aria-checked="true"] { background: #f0ebff; }

@@ -1,7 +1,5 @@
 (() => {
   const form = document.getElementById('createOrderForm');
-  const hidePackageOrderName = document.documentElement.classList.contains('embedded-homeroom-order') &&
-    !new URLSearchParams(location.search).has('batch-cancel-replan');
   const groups = document.getElementById('createCourseGroups');
   const courseHeading = document.querySelector('.create-course-section h2');
   courseHeading.innerHTML = '<span class="create-heading-text">课程信息</span><span class="create-course-grand-total">排课总课时: <b id="createAllNeededHours">0</b></span>';
@@ -123,11 +121,6 @@
     if (!group.querySelector('.create-included-heading')) {
       const heading = document.createElement('div');
       heading.className = 'create-included-heading';
-      heading.classList.toggle('is-without-order-name',hidePackageOrderName);
-      const title = document.createElement('span');
-      title.dataset.packageOrderName = '';
-      title.textContent = '排课单名称';
-      heading.append(title);
       group.querySelector('.create-course-table-scroll').before(heading);
     }
     const addCourse = group.querySelector('[data-add-package-course]');
@@ -153,14 +146,6 @@
       const displayedTotal = Number(total.toFixed(2));
       group.querySelector('[data-package-needed]').textContent = selectedStudentNumber === 'VA100012345' && group.querySelector('.course-package-line select').value ? '15' : displayedTotal;
       group.querySelector('[data-package-total]').textContent = displayedTotal;
-      const meta = packageMeta(group.dataset.selectedPackage);
-      const courses = [...group.querySelectorAll('tbody tr')].map(row => row.createCourseData || {subject:row.cells[0].textContent.trim()});
-      const student = document.querySelector('#createOrderForm .student-name-input').value.trim();
-      const title=group.querySelector('[data-package-order-name]');
-      title.hidden=hidePackageOrderName||consultCourses.length>0;
-      title.textContent = student && meta.name && courses.length
-        ? window.packageOrderAssignment.packageName({student}, {...meta,courses})
-        : '排课单名称';
       const removePackage = group.querySelector('[data-remove-package]');
       removePackage.hidden = removePackage.disabled || groups.children.length === 1;
     });
