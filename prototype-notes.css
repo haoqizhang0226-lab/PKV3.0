@@ -23,6 +23,8 @@ body.educator-workspace .modal-backdrop,body.educator-workspace .legacy-fixed-ac
 .prototype-global-nav .workspace-tabs{height:44px;gap:28px}
 .prototype-global-nav .workspace-tab{flex:none}
 .prototype-global-nav .workspace-tab{font-size:14px}
+.prototype-reset-data{flex:none;align-self:center;margin-left:auto;padding:5px 12px;border:1px solid #d6e2f3;border-radius:4px;background:#fff;color:#2366b8;font:inherit;font-size:13px;white-space:nowrap;cursor:pointer}
+.prototype-reset-data:hover{background:#edf5ff;border-color:#80b4f0}
 body.prototype-nav-active .sidebar{top:44px}
 body.prototype-nav-active .create-order-page,body.prototype-nav-active .detail-backdrop,body.prototype-nav-active .order-drawer,body.prototype-nav-active .ai-precheck-backdrop,body.prototype-nav-active .ai-precheck-drawer,body.prototype-nav-active .modal-backdrop{top:44px}
 body.prototype-nav-active.educator-workspace #modalBackdrop.flow-drawer-backdrop:not(.strategy-edit-modal)>.wizard[data-step]{height:calc(100dvh - 44px);max-height:calc(100dvh - 44px);min-height:0}

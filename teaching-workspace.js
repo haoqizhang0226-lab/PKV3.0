@@ -217,11 +217,12 @@
     { code: 'JZ0034', name: '潘正莉', dept: '唯寻上海/美联邦课程中心/教学产品中心/课程数学部/数学组', campus: '舜元中心', status: '可排', position: '兼职', level: '普通', subject: '数学-ALEVEL-IG', mode: '线下', gender: '女', style: '循序善诱', note: '--' },
     { code: 'JZ0033', name: '孙帅', dept: '美联邦课程中心', campus: '--', status: '可排', position: '兼职', level: '普通', subject: '物理-ALEVEL', mode: '线上', gender: '男', style: '严格严肃', note: '--' },
     { code: 'JZ0046', name: '赵晓媛', dept: '唯寻上海/美联邦课程中心/教学产品中心/课程数学部/物理组', campus: '舜元中心', status: '可排', position: '兼职', level: '普通', subject: '物理-ALEVEL-IAL', mode: '线下', gender: '女', style: '疑难专家', note: '--' },
-    { code: 'JZ0077', name: '祝彦康', dept: '唯寻上海/美联邦课程中心/教学产品中心/课程数学部/数学组', campus: '舜元中心', status: '可排', position: '兼职', level: '普通', subject: '数学-ALEVEL', mode: '线下', gender: '男', style: '温柔耐心', note: '发' }
+    { code: 'JZ0077', name: '祝彦康', dept: '唯寻上海/美联邦课程中心/教学产品中心/课程数学部/数学组', campus: '舜元中心', status: '可排', position: '兼职', level: '普通', subject: '数学-ALEVEL', mode: '线下', gender: '男', style: '温柔耐心', note: '发' },
+    { code: 'VA000755', name: '郑扬扬', dept: '唯寻上海/教学部', campus: '雅仕校区', status: '可排', position: '全职', level: '普通', subject: '数学-ALEVEL', mode: '线下/线上', gender: '男', style: '严格严肃', note: '--' }
   ];
   const ewSelected = new Set();      // 首页已选教师
   const ewRuleTeachers = new Set();  // 添加/删除弹窗内已选教师
-  const ewRules = new Map();         // "工号|日期" -> morning / evening / either
+  const ewRules = window.teacherAvailabilityCalendar.readEarlyLateRules();
   const ewPickerChecked = new Set();
   let ewWeekStart = '2026-12-07';
   let ewRuleMode = 'add';
@@ -478,6 +479,7 @@
       }));
       toast(removed ? `已删除 ${removed} 条早晚课规则` : '所选日期内没有该规则');
     }
+    window.teacherAvailabilityCalendar.saveEarlyLateRules(ewRules);
     ewWeekStart = ewMonday(dates[0]);
     ewHomeQuery = ewEmptyQuery();
     byId('ewHomeStartDate').value = '';
@@ -743,8 +745,9 @@
     renderApprovalFacts(record,detail,formal);
     renderApprovalContext(record,detail);
     renderApprovalTravel(record,detail,formal);
-    approvalSchedule.hidden=!(formal||detail.sessions.length);
-    approvalAvailability.hidden=!approvalSchedule.hidden;
+    const showSchedule=['单日排课超8小时审批','当日跑校区超1次审批'].includes(typeLabel(record));
+    approvalSchedule.hidden=!showSchedule;
+    approvalAvailability.hidden=showSchedule;
     approvalOutcome.hidden = record.status !== '已审批';
     approvalFooter.hidden = record.status !== '待审批';
     setRejectMode(false);

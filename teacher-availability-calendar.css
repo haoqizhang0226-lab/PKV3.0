@@ -12,4 +12,6 @@
 .teacher-availability-calendar .availability-table :is(th,td):last-child{border-right:0}
 .teacher-availability-calendar .availability-table tbody:last-child tr:last-child td{border-bottom:0}
 .teacher-availability-calendar .availability-slot{padding:2px 5px;border-radius:3px;background:#eefde3;line-height:1.35;font-size:12px}
+.teacher-availability-calendar .availability-table .availability-day-slots td{padding:3px 6px}
+.teacher-availability-calendar .availability-day-slots .availability-slot + .availability-slot{margin-top:4px}
 .teacher-availability-calendar .availability-slot time::before{content:"";display:inline-block;width:3px;height:9px;margin-right:5px;border-radius:2px;background:#3c8aff}

@@ -15,10 +15,10 @@
       const a = teacherIdentity(left), b = teacherIdentity(right);
       return Boolean(a && b && (a[2] && b[2] ? a[2] === b[2] : a[1].trim() === b[1].trim()));
     },
-    lock(student, lesson) {
+    lock(student, lesson, studentName) {
       const locks = read();
       const id = `${student}:${lesson.id}`;
-      locks[id] = {id,student,course:lesson.course,campus:lesson.campus||lesson.roomCampus,teacher:lesson.teacher,date:lesson.date,time:lesson.time,expiresAt:Date.now() + 6 * 60 * 60 * 1000};
+      locks[id] = {id,student,studentName,course:lesson.course,campus:lesson.campus||lesson.roomCampus,teacher:lesson.teacher,date:lesson.date,time:lesson.time,expiresAt:Date.now() + 6 * 60 * 60 * 1000};
       localStorage.setItem(key, JSON.stringify(locks));
     },
     consume(student, ids, partial = null) {

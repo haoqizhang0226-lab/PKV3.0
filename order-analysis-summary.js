@@ -215,7 +215,32 @@
   };
   const demoAnalysisFailure='AI分析未通过，请输入下方的演示示例后重新提交。';
   const demoAnalysisMatch=(kind,value)=>String(value??'').trim().replace(/[。.]$/u,'')===demoAnalysisExamples[kind].replace(/。$/u,'');
-  const demoAnalysisHint=(kind='schedule')=>'<p class="demo-analysis-hint">原型演示：输入「<strong>'+demoAnalysisExamples[kind]+'</strong>」可进入下一步，其他内容提交后进入「待确认以下信息」。</p>';
+  const demoAnalysisHint=(kind='schedule')=>`<p class="demo-analysis-hint">原型演示：输入「<strong>${esc(demoAnalysisExamples[kind]??demoAnalysisExamples.schedule)}</strong>」<button type="button" data-copy-analysis-example>复制</button>可进入下一步，其他内容提交后进入「待确认以下信息」。<span class="demo-analysis-copy-status" role="status"></span></p>`;
+  document.addEventListener('click',async event=>{
+    const button=event.target.closest('[data-copy-analysis-example]');
+    if(!button)return;
+    const hint=button.closest('.demo-analysis-hint');
+    const text=hint.querySelector('strong').textContent;
+    let copied=false;
+    try{
+      await navigator.clipboard.writeText(text);
+      copied=true;
+    }catch{
+      const input=document.createElement('textarea');
+      input.className='demo-analysis-copy-buffer';
+      input.value=text;
+      input.readOnly=true;
+      (button.closest('dialog[open]')||document.body).append(input);
+      input.select();
+      try{copied=document.execCommand('copy');}
+      catch{copied=false;}
+      finally{
+        input.remove();
+        button.focus({preventScroll:true});
+      }
+    }
+    hint.querySelector('[role="status"]').textContent=copied?'已复制':'复制失败，请手动复制';
+  });
   document.addEventListener('DOMContentLoaded',()=>{
     document.querySelectorAll('[data-demo-analysis-hint]').forEach(host=>{host.innerHTML=demoAnalysisHint(host.dataset.demoAnalysisHint);});
   },{once:true});

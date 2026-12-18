@@ -91,6 +91,17 @@
   function changeStudentMarkup(name,tier){
     return `${tier?`<span class="change-student-tier">${escapeHtml(tier)}</span>`:''}${value(name)}`;
   }
+  function renderChangeReasons(change){
+    const groups=new Map();
+    for(const reason of change.reasons||[]){
+      const [group,label]=reason.includes(' / ')?reason.split(' / '):['',reason];
+      if(!groups.has(group))groups.set(group,[]);
+      groups.get(group).push(label);
+    }
+    if(change.other)groups.set('其他原因',[change.other]);
+    return [...groups].map(([group,items])=>`<div>${group?`<small>${value(group)}</small>`:''}${group==='其他原因'
+      ?`<strong>${value(items.join('、'))}</strong>`:`<div class="sales-order-change-tags">${items.map(item=>`<span>${value(item)}</span>`).join('')}</div>`}</div>`).join('')||'<div>--</div>';
+  }
   function renderChangeLessonTable(lessons,{original=false,heading='',styledChange=false,packageLevel,prefixOriginalColumns=original}={}){
     const columns=['课节数',...['上课日期','上课时间','课程','授课教师','上课形式','课时'].map(label=>prefixOriginalColumns?'原'+label:label)];
     const rows=lessons.map((lesson,index)=>{
@@ -111,6 +122,80 @@
       <thead><tr>${columns.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
       <tbody>${rows||`<tr><td colspan="7">${original?'暂无原课节记录':'无变更后课程'}</td></tr>`}</tbody></table></div>`;
   }
+
+  const originalCourseColumns=[
+    ['subject','科目'],['board','考试局'],['grade','年级'],['module','模块'],['studentLevel','学生水平'],
+    ['expectedGrade','期望成绩'],['mode','授课模式'],['historicalTeacher','历史授课老师'],['campus','校区'],
+    ['teacherGender','老师性别'],['teacherStyles','老师风格']
+  ];
+  function sourceCourseValues(source,extra={}){
+    return {...source,subject:source.subject||source.name,
+      studentLevel:source.studentLevel??source.studentResult,expectedGrade:source.expectedGrade??source.expectedScore,
+      teacherGender:source.teacherGender??extra.teacherGender,teacherStyles:source.teacherStyles??extra.teacherStyles};
+  }
+  function renderSourceCourseTable(courses,editable){
+    const rows=courses.map((course,index)=>`<tr>${originalCourseColumns.map(([field,label])=>{
+      const raw=course[field];
+      const content=Array.isArray(raw)?raw.join('、'):raw??'';
+      return `<td>${editable?`<input type="text" maxlength="180" name="${field}" aria-label="第${index+1}行${label}" value="${escapeHtml(content)}" placeholder="--">`:value(content)}</td>`;
+    }).join('')}</tr>`).join('');
+    return `<div class="sales-order-change-table"><table aria-label="原排课单信息"><thead><tr>${originalCourseColumns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+      <tbody>${rows||`<tr><td colspan="${originalCourseColumns.length}">暂无课程信息</td></tr>`}</tbody></table></div>`;
+  }
+  const changeCourseKey=order=>'class-change-course-info:'+JSON.stringify([order.combinedOrderId??order.id,order.packageIndex??null]);
+  function originalNewOrder(order){
+    const change=order.change||{};
+    const originals=change.original||[];
+    const numbers=new Set([order.classNumber,...originals.map(lesson=>lesson.classNumber)].filter(Boolean));
+    const orderNumbers=new Set(originals.map(lesson=>lesson.orderNumber).filter(Boolean));
+    const sources=[...(window.classChangeOrders?.read()||[])];
+    for(const key of ['teacher-scheduling-v3-full-flow-orders','teacher-scheduling-v3-homeroom-educator-orders']){
+      try{
+        const saved=JSON.parse(localStorage.getItem(key)||'[]');
+        if(Array.isArray(saved))sources.push(...saved);
+      }catch{}
+    }
+    const candidates=sources.filter(item=>item.submission&&(item.attribute||item.property)==='新增排课单');
+    const normalizeName=name=>String(name||'').replace(/[-–—－](?:新增|变更)$/u,'').toLowerCase();
+    return candidates.find(item=>change.originalOrderId!=null&&String(item.id)===String(change.originalOrderId))||
+      candidates.find(item=>orderNumbers.has(item.orderNumber||item.orderNo))||
+      candidates.find(item=>[item.classNumber,item.classNo,...(item.submission.packages||[]).map(pack=>pack.classNumber||pack.classNo)]
+        .some(number=>number&&numbers.has(number)))||
+      candidates.find(item=>change.originalOrderName&&normalizeName(item.course)===normalizeName(change.originalOrderName));
+  }
+  function renderOriginalCourseInfo(order){
+    const submittedCourses=order.change?.courseInfo;
+    if(submittedCourses?.length)return `<section class="change-original-course-info"><h3>原排课单信息</h3>${renderSourceCourseTable(submittedCourses,false)}</section>`;
+    const original=order.change?.originalSubmission||originalNewOrder(order)?.submission;
+    const extra=original?.extra||order.submission?.extra||{};
+    const found=original?.courses||original?.packages?.flatMap(pack=>pack.courses)||[];
+    const courseRows=order.submission?.courses||[];
+    const editable=(order.change?.type==='teacher'||order.change?.types?.some(type=>['换老师','更换老师','变更老师'].includes(type)))&&
+      !['已完成','已完结','已驳回','已撤回'].includes(order.status);
+    const key=changeCourseKey(order);
+    let edits=[];
+    try{edits=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
+    const rows=courseRows.map((course,index)=>{
+      const subject=course.subject||course.name;
+      const source=found.find(item=>(item.subject||item.name)===subject&&(!course.board||item.board===course.board)&&(!course.mode||item.mode===course.mode))
+        ||found.find(item=>(item.subject||item.name)===subject)||course;
+      return {...sourceCourseValues(source,extra),...edits?.[index]};
+    });
+    const table=renderSourceCourseTable(rows,editable);
+    return `<section class="change-original-course-info"><h3>原排课单信息</h3>${editable&&rows.length?
+      `<form data-change-course-info="${escapeHtml(key)}">${table}<div class="change-course-info-actions"><span role="status"></span><button type="submit" class="btn primary">保存课程信息</button></div></form>`:table}</section>`;
+  }
+  document.addEventListener('submit',event=>{
+    const form=event.target;
+    if(!form.matches('form[data-change-course-info]'))return;
+    event.preventDefault();
+    const saved=[...form.querySelectorAll('tbody tr')].map(row=>Object.fromEntries([...row.querySelectorAll('input')].map(input=>[input.name,input.value.trim()])));
+    const status=form.querySelector('[role="status"]');
+    try{
+      localStorage.setItem(form.dataset.changeCourseInfo,JSON.stringify(saved));
+      status.textContent='课程信息已保存';
+    }catch{status.textContent='课程信息保存失败，请重试';}
+  });
 
   function renderClassChange(order,{analysis=false,packageHeading,lessonApproval=false}={}){
     const change=order.change||{};
@@ -135,15 +220,6 @@
       original,heading,styledChange,packageLevel:order.packageLevel
     });
     const childHeading=child=>packageHeading?.(child)||renderPackageLabel(child.course);
-    const groups=new Map();
-    for(const reason of change.reasons||[]){
-      const [group,label]=reason.includes(' / ')?reason.split(' / '):['',reason];
-      if(!groups.has(group))groups.set(group,[]);
-      groups.get(group).push(label);
-    }
-    if(change.other)groups.set('其他原因',[change.other]);
-    const reasons=[...groups].map(([group,items])=>`<div>${group?`<small>${value(group)}</small>`:''}${group==='其他原因'
-      ?`<strong>${value(items.join('、'))}</strong>`:`<div class="sales-order-change-tags">${items.map(item=>`<span>${value(item)}</span>`).join('')}</div>`}</div>`).join('')||'<div>--</div>';
     const attachments=(change.attachments||change.vouchers||[]).map(file=>file?.name||file).join('、')||order.submission?.credential||'无';
     const studentInfo=order.submission?.studentInfo||{};
     const students=change.students||order.submission?.selfClass?.students||[{...studentInfo,name:studentInfo.name||order.submission?.student}].filter(student=>student.name);
@@ -160,14 +236,15 @@
       :lessonTable(order.scheduleCompletion?.lessons||[],false)}`:'';
     const originalLessons=`${analysis?'':'<h3>变更详情</h3>'}${combined
       ?children.map(child=>{
-        const table=lessonTable(child.change?.original||[],true,childHeading(child));
+        const table=lessonTable(child.change?.original||[],true,childHeading(child))+
+          (analysis||lessonApproval?'':renderOriginalCourseInfo(child));
         return unifiedDetail?`<div class="one-to-one-change-package">${table}</div>`:table;
       }).join('')
-      :lessonTable(change.original||[],true,'')}`;
+      :lessonTable(change.original||[],true,'')+(analysis||lessonApproval?'':renderOriginalCourseInfo(order))}`;
     const showReasons=unifiedDetail||!change.types?.includes('取消重排');
     const requirementDetails=`${requirements}
       <section><h3>变更类型</h3><div class="sales-order-change-tags">${(change.types||[]).map(type=>`<span>${value(type)}</span>`).join('')||'--'}</div></section>
-      ${showReasons?`<section><h3>变更原因</h3>${reasons}</section>`:''}
+      ${showReasons?`<section><h3>变更原因</h3>${renderChangeReasons(change)}</section>`:''}
       ${lessonApproval?`<section><h3>结束排课备注</h3><div>${value(change.completionNote)}</div></section>`:''}
       <section class="change-credential"><h3>沟通凭证</h3><strong>${value(attachments)}</strong></section>`;
     if(unifiedDetail){
@@ -432,5 +509,5 @@
       </section>`;
     return {classFields,content};
   }
-  window.processingOrderDetail = { renderPackageLabel, renderChangeLessonTable, renderTransferRecord, renderOneToOneSidebar, usesNewOneToOneDetail, renderNewOneToOneDetail, renderSelfClassOrder, render, renderScheduleCard, renderScheduleStatus, renderCompletion, isSalesClassChange, usesStyledChangeLayout, renderClassChange, renderChangeAnalysis };
+  window.processingOrderDetail = { renderPackageLabel, renderChangeLessonTable, renderChangeReasons, renderTransferRecord, renderOneToOneSidebar, usesNewOneToOneDetail, renderNewOneToOneDetail, renderSelfClassOrder, render, renderScheduleCard, renderScheduleStatus, renderCompletion, isSalesClassChange, usesStyledChangeLayout, renderClassChange, renderChangeAnalysis, sourceCourseValues, renderSourceCourseTable, originalNewOrder };
 })();

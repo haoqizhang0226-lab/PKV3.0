@@ -1,5 +1,5 @@
 (() => {
-  const previewUrl=new URL('student-timetable-zoom-demo.html?embedded=1&v=workbench-course-legend',document.currentScript.src);
+  const previewUrl=new URL('student-timetable-zoom-demo.html?embedded=1&v=preview-close',document.currentScript.src);
   const buttonMarkup="<button type=\"button\" class=\"student-timetable-preview-button\" data-student-timetable-preview>速览学生课表</button>";
   let dialog;
   let frame;
@@ -34,7 +34,7 @@
   },true);
 
   window.addEventListener('message',event=>{
-    if(dialog?.open&&event.source===frame.contentWindow&&event.origin===previewUrl.origin&&
+    if(dialog?.open&&event.source===frame.contentWindow&&(previewUrl.protocol==='file:'||event.origin===previewUrl.origin)&&
       event.data?.kind==='close-student-timetable-preview')dialog.close();
   });
 

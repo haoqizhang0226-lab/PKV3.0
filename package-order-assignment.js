@@ -128,7 +128,7 @@
 
   function canDetach(order,index,assignments=read()){
     const group=children(order,assignments);
-    return !assignments[order.id]?.handler&&group.length>1&&group.some(child=>
+    return group.length>1&&group.some(child=>child.status==='待分配')&&group.some(child=>
       child.packageIndex===index&&['待分配','处理中'].includes(child.status));
   }
 

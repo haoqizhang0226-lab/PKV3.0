@@ -93,7 +93,7 @@
 @media(max-width:900px){.ai-precheck-drawer{width:100vw}.ai-precheck-body{grid-template-columns:minmax(0,1fr) minmax(310px,.58fr)}}
 @media(max-width:700px){.ai-precheck-body{display:block}}
 .ai-precheck-drawer[data-mode="loading"],.ai-precheck-drawer[data-mode="success"]{width:100vw;max-width:none}
-.ai-precheck-drawer[data-mode="loading"] .ai-precheck-header,.ai-precheck-drawer[data-mode="success"] .ai-precheck-header,.ai-precheck-drawer[data-mode="loading"] .ai-precheck-footer,.ai-precheck-drawer[data-mode="success"] .ai-precheck-footer{display:none}
+.ai-precheck-drawer[data-mode="success"] .ai-precheck-header,.ai-precheck-drawer[data-mode="loading"] .ai-precheck-footer,.ai-precheck-drawer[data-mode="success"] .ai-precheck-footer{display:none}
 .ai-precheck-drawer[data-mode="loading"] .ai-precheck-loading,.ai-precheck-drawer[data-mode="success"] .ai-precheck-success-view{background:#f4f8fc}
 .ai-precheck-loading-card,.ai-precheck-success-card{border:0;box-shadow:none;background:transparent}
 .ai-precheck-loading-card{width:min(560px,100%);padding:20px 24px;gap:17px}

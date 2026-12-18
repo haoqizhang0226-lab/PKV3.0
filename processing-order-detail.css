@@ -44,6 +44,10 @@
 .sales-order-change-table :is(th,td){padding:10px 8px;border:1px solid #e5eaf2;text-align:center}
 .sales-order-change-table th{background:#f7f9fc}
 .sales-order-change-table tbody tr:nth-child(even){background:#f8f8f8}
+.change-original-course-info { margin-top: 12px; }
+.change-original-course-info .sales-order-change-table table { min-width: 1080px; }
+.change-original-course-info td input { box-sizing: border-box; width: 100%; min-width: 68px; padding: 4px; border: 1px solid #d3deee; border-radius: 3px; color: inherit; font: inherit; }
+.change-course-info-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px; }
 .sales-order-change-students{margin-bottom:16px}
 .sales-order-change-students>.legacy-card-title,.sales-order-change-detail>.legacy-card-title{position:relative}
 .sales-order-change-table td:has(.class-change-medal) .processing-course-teacher{display:inline;color:#6500c2}

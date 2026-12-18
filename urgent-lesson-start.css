@@ -1,0 +1,12 @@
+.urgent-lesson-dialog {
+  width: min(420px, calc(100vw - 32px)); box-sizing: border-box;
+  padding: 0; border: 1px solid #dce5f0; border-radius: 8px;
+  background: #fff; color: #243850; box-shadow: 0 16px 48px #172f4c43;
+  font: 14px/1.6 "Microsoft YaHei", system-ui, sans-serif;
+}
+.urgent-lesson-dialog::backdrop { background: #172b4955; }
+.urgent-lesson-dialog header { padding: 14px 18px; border-bottom: 1px solid #e6edf6; font-size: 16px; }
+.urgent-lesson-dialog p { margin: 0; padding: 18px; }
+.urgent-lesson-dialog footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid #e6edf6; }
+.urgent-lesson-dialog button { border: 1px solid #307de8; border-radius: 4px; padding: 6px 14px; color: #fff; background: #307de8; cursor: pointer; font: inherit; }
+.urgent-lesson-dialog button[value="cancel"] { border-color: #d3deed; color: #405673; background: #fff; }

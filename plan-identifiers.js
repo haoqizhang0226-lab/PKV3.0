@@ -1,11 +1,11 @@
 window.planIdentifiers = (() => {
-  const statuses = ['待提交','处理中','待确认','已完结','待分配','教务处理中','教务已完结','教务已驳回'];
-  const progressOptions = ['处理中','已完结','教务待分配','教务处理中','教务已完结','教务已驳回'];
+  const statuses = ['处理中','已完结','已关闭','教务待分配','教务处理中','教务已完结','教务已驳回'];
   const approvalOptions = ['--','审批中','审批通过','审批驳回'];
 
   function listProgress(status,transferred) {
     if(status==='待分配'||status==='教务待分配')return '教务待分配';
-    if(['已关闭','教务已关闭','教务已驳回','已驳回','已撤回'].includes(status))return '教务已驳回';
+    if(['教务已关闭','教务已驳回'].includes(status))return '教务已驳回';
+    if(['已关闭','已驳回','已撤回'].includes(status))return transferred?'教务已驳回':'已关闭';
     if(status==='已完结'||status==='已完成'||status==='教务已完结'){
       return transferred||status==='教务已完结'?'教务已完结':'已完结';
     }
@@ -75,5 +75,5 @@ window.planIdentifiers = (() => {
     if(records.some(record=>record.result!=='通过'))return '审批中';
     return '审批通过';
   }
-  return {statuses,progressOptions,approvalOptions,listProgress,customerInfo,courseSummary,timestamp,normalize,allocate,name,approvalResult};
+  return {statuses,progressOptions:statuses,approvalOptions,listProgress,customerInfo,courseSummary,timestamp,normalize,allocate,name,approvalResult};
 })();
