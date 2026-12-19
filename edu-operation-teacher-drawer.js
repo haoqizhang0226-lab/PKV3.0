@@ -3,7 +3,7 @@
     ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
   const matches = (value, query) => String(value || '').toLowerCase().includes(query.toLowerCase());
 
-  function open({courses, candidates, month, courseId, onSelect, trigger}) {
+  function open({courses, candidates, month, courseId, onSelect, onTransfer, trigger}) {
     const dialog = document.createElement('dialog');
     dialog.className = 'operation-teacher-drawer';
     dialog.setAttribute('aria-labelledby', 'operationTeacherTitle');
@@ -12,7 +12,7 @@
       return `<label>${label}<select name="${name}"><option value="">${placeholder}</option>${options.map(value =>
         `<option>${escape(value)}</option>`).join('')}</select></label>`;
     };
-    dialog.innerHTML = `<header><button type="button" data-close-teacher-drawer aria-label="关闭">×</button><h2 id="operationTeacherTitle">添加教师</h2></header>
+    dialog.innerHTML = `<header><button type="button" data-close-teacher-drawer aria-label="关闭">×</button><h2 id="operationTeacherTitle">添加教师</h2>${onTransfer?'<button type="button" class="operation-teacher-transfer" data-operation-teacher-transfer>转教务处理</button>':''}</header>
       <div class="operation-teacher-body">
         <form class="operation-teacher-filters">
           <label>教师姓名<input name="name" type="search" placeholder="教师姓名"></label>
@@ -72,6 +72,7 @@
     form.addEventListener('submit',event=>{event.preventDefault();query();});
     form.addEventListener('reset',()=>queueMicrotask(query));
     dialog.addEventListener('click',event=>{
+      if(event.target.closest('[data-operation-teacher-transfer]')){dialog.close();onTransfer();return;}
       if(event.target.closest('[data-close-teacher-drawer]')||event.target===dialog&&
         event.clientX<dialog.getBoundingClientRect().left){dialog.close();return;}
       const picker=event.target.closest('[data-add-teacher]');

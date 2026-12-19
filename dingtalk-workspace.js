@@ -18,7 +18,7 @@
   const tabFor=item=>item.status==='待审批'?'pending':item.result==='通过'?'approved':'rejected';
   function openDetail(item,action){
     openedId=String(item.id);
-    const params=new URLSearchParams({'approval-detail':openedId,v:'approval-schedule-by-type'});
+    const params=new URLSearchParams({'approval-detail':openedId,v:'seven-approval-types'});
     if(action)params.set('action',action);
     frame.src='teaching-workspace.html?'+params;
     approval.hidden=true;
@@ -45,7 +45,7 @@
       course:item=>item.subject||'',
       applicant:item=>item.applicant||'',
       source:item=>store.sourceLabel(item),
-      type:item=>store.typeLabel(item)
+      type:item=>store.typeLabels(item).join('、')
     }[field.value];
     const items=store.records();
     const pending=items.filter(item=>tabFor(item)==='pending').length;
@@ -66,7 +66,8 @@
       card.className = 'ding-card';
       const title=document.createElement('h2');
       title.className='ding-card-title';
-      title.textContent=store.typeLabel(item);
+      title.textContent=store.typeLabels(item).join('、');
+      title.title=title.textContent;
       card.append(title);
       for(const [label,value] of [['审批来源',store.sourceLabel(item)],['授课老师',store.teacherLabel(item)],['排课班型',item.classType],
         ['排课科目',item.subject],['申请人',item.applicant],['申请时间',item.appliedAt]]){

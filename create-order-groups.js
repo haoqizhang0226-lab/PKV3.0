@@ -5,7 +5,14 @@
   courseHeading.innerHTML = '<span class="create-heading-text">课程信息</span><span class="create-course-grand-total">排课总课时: <b id="createAllNeededHours">0</b></span>';
   const picker = document.getElementById('createCoursePicker');
   const backdrop = document.getElementById('createCoursePickerBackdrop');
-  const initialGroup = groups.querySelector('[data-package-group]').cloneNode(true);
+  const firstGroup=groups.querySelector('[data-package-group]');
+  const courseTable=firstGroup.querySelector('.create-course-table');
+  const headers=courseTable.querySelectorAll('th');
+  headers[4].innerHTML='<span class="create-student-level-field">学生水平</span><span class="create-educator-course-field">目前成绩</span>';
+  headers[11].innerHTML='<span class="create-student-level-field">老师时间是否已沟通</span><span class="create-educator-course-field">上课时间是否与授课老师已沟通</span>';
+  headers[12].insertAdjacentHTML('beforebegin','<th scope="col" class="create-educator-course-column">避排历史授课老师</th>');
+  courseTable.querySelector('col:last-child').insertAdjacentHTML('beforebegin','<col class="create-educator-course-column">');
+  const initialGroup = firstGroup.cloneNode(true);
   const initialStartDate = document.getElementById('createStartDate').value;
   const initialEndMode = document.getElementById('createEndMode').value;
   const initialRequirement = document.getElementById('createRequirement').value;
@@ -160,13 +167,15 @@
     row.createCourseData = {...course};
     row.innerHTML = '<td>' + escapeHtml(subject) + '</td><td>' + escapeHtml(course.board || '--') + '</td><td>' + escapeHtml(course.grade || '--') + '</td>' +
       '<td>' + escapeHtml(course.module || '/') + '</td>' +
-      '<td><select class="create-cell-select" aria-label="' + escapeHtml(subject) + '学生水平">' + optionHtml(levelOptions,course.studentLevel || levelOptions[0]) + '</select></td>' +
+      '<td><select class="create-cell-select create-student-level-field" aria-label="' + escapeHtml(subject) + '学生水平">' + optionHtml(levelOptions,course.studentLevel || levelOptions[0]) + '</select>' +
+      '<input class="teacher-input create-educator-course-field" data-current-score aria-label="' + escapeHtml(subject) + '目前成绩" placeholder="请输入目前成绩" value="' + escapeHtml(course.studentResult??course.currentGrade??course.currentScore??'') + '"></td>' +
       '<td><select class="create-cell-select" aria-label="' + escapeHtml(subject) + '期望成绩">' + optionHtml(['',...levelOptions],course.expectedGrade || '') + '</select></td>' +
       '<td>' + escapeHtml(course.mode || '线下') + '</td><td>' + escapeHtml(course.historicalTeacher || '无') + '</td>' +
       '<td>' + (course.mode === '线上' ? '/' : '<select class="create-cell-select" aria-label="' + escapeHtml(subject) + '校区">' + optionHtml(campusOptions,course.campus || '') + '</select>') + '</td>' +
       '<td><span class="hours-stepper"><button type="button" data-hour-step="-0.25">−</button><input type="number" min="0" step="0.25" value="' + escapeHtml(Number(course.hours || 0).toFixed(2)) + '" aria-label="' + escapeHtml(subject) + '课时"><button type="button" data-hour-step="0.25">+</button></span></td>' +
       '<td><input class="teacher-input" value="' + escapeHtml(course.currentTeacher || '无') + '" aria-label="' + escapeHtml(subject) + '当前授课老师"></td>' +
       '<td><select class="create-cell-select" aria-label="' + escapeHtml(subject) + '老师时间是否已沟通">' + optionHtml(['是','否'],course.teacherDiscussed || '是') + '</select></td>' +
+      '<td class="create-educator-course-column"><input class="teacher-input" data-avoid-historical-teachers aria-label="' + escapeHtml(subject) + '避排历史授课老师" placeholder="请输入老师姓名" value="' + escapeHtml([course.avoidHistoricalTeachers??course.avoidHistoricalTeacher??course.excludedHistoricalTeachers??''].flat().join('、')) + '"></td>' +
       '<td><button type="button" class="remove-course" aria-label="删除' + escapeHtml(subject) + '课程">−</button></td>';
     return row;
   }

@@ -591,36 +591,28 @@
     return lessons.filter(lesson => !lesson.cancelled && selectedIds.has(lesson.id));
   }
 
-  const originalCourseKey=lesson=>JSON.stringify([lesson.classNo||lesson.className,lesson.course]);
+  const originalCourseKey=lesson=>window.processingOrderDetail.originalCourseKey(lesson);
 
-  function mountOriginalOrderInfo(host,selected){
+  function mountOriginalOrderInfo(host,selected,{editable=true}={}){
     host.hidden=!selected.length;
     if(host.hidden){host.replaceChildren();return;}
-    const {originalNewOrder,sourceCourseValues,renderSourceCourseTable}=window.processingOrderDetail;
-    const unique=new Map(selected.map(lesson=>[originalCourseKey(lesson),lesson]));
-    const entries=[...unique].map(([key,lesson])=>{
-      const original=originalNewOrder({classNumber:lesson.classNo,change:{originalOrderName:lesson.orderName||lesson.className,original:[{orderNumber:lesson.orderNo}]}});
-      const submission=original?.submission;
-      const packs=submission?.packages||[];
-      const pack=packs.find(pack=>(lesson.classNo&&(pack.classNumber||pack.classNo)===lesson.classNo)||pack.className===lesson.className);
-      const courses=pack?.courses||(submission?.courses?.length?submission.courses:packs.flatMap(pack=>pack.courses||[]));
-      const [item,subject,...parts]=lesson.course.split('-');
-      const mode=parts.at(-1),board=parts.length>1?parts[0]:'',grade=parts.length>2?parts.slice(1,-1).join('-'):'';
-      const candidates=courses.filter(course=>(course.subject||course.name)===subject);
-      const source=candidates.find(course=>course.courseName===lesson.course)||candidates.find(course=>
-        (!board||!course.board||course.board===board)&&(!mode||!course.mode||course.mode===mode)&&(!grade||!course.grade||course.grade===grade));
-      return [key,sourceCourseValues({subject,item,board,grade,mode,campus:lesson.campus||lesson.roomCampus,...source},submission?.extra)];
+    const {originalCourseEntries,renderSourceCourseTable,sourceCourseSnapshot}=window.processingOrderDetail;
+    const selfClass=selected.every(lesson=>/-1v(?:[2-9]|\d{2,})(?:$|-)/i.test(lesson.className||''));
+    const entries=originalCourseEntries(selected,{selfClass});
+    host.innerHTML='<h3>原排课单信息</h3>'+renderSourceCourseTable(entries.map(([,course])=>course),editable,{includeTeacherDiscussion:false,selfClass});
+    host.querySelectorAll('tbody tr').forEach((row,index)=>{
+      if(!entries.length)return;
+      const [key,course]=entries[index];
+      row.originalCourseKey=key;
+      row.originalCourse=sourceCourseSnapshot(course,{selfClass});
     });
-    host.innerHTML='<h3>原排课单信息</h3>'+renderSourceCourseTable(entries.map(([,course])=>course),true);
-    host.querySelectorAll('tbody tr').forEach((row,index)=>{row.originalCourseKey=entries[index][0];});
   }
 
   function readOriginalOrderInfo(host){
-    return new Map([...host.querySelectorAll('tbody tr')].map(row=>{
-      const values=Object.fromEntries([...row.querySelectorAll('input')].map(input=>[input.name,input.value.trim()]));
-      values.teacherStyles=values.teacherStyles.split(/[、，,]/).map(style=>style.trim()).filter(Boolean);
-      return [row.originalCourseKey,values];
-    }));
+    const {readSourceCourseEdits}=window.processingOrderDetail;
+    return new Map([...host.querySelectorAll('tbody tr')].map(row=>[
+      row.originalCourseKey,{...row.originalCourse,...readSourceCourseEdits(row)}
+    ]));
   }
 
   function mountBatchReasons(host,type) {
@@ -1099,7 +1091,7 @@
     submitBatchOperation.hidden=chooseMode;
     byId('hrBatchOperationTitle').textContent=batchChangeLabel;
     if(opening)batchOperationLessons.innerHTML=window.lessonChangeCard.renderBatch(selected);
-    mountOriginalOrderInfo(byId('hrBatchOriginalOrderInfo'),batchChangeType==='teacher'?selected:[]);
+    mountOriginalOrderInfo(byId('hrBatchOriginalOrderInfo'),['teacher','time'].includes(batchChangeType)?selected:[],{editable:batchChangeType==='teacher'});
     mountBatchReasons(byId('hrBatchOperationReasons'),batchChangeType);
     syncBatchOperation();
     if(opening)batchOperationDialog.showModal();
@@ -1325,11 +1317,14 @@
         grade:rest.length>2?rest.slice(1,-1).join('-'):'--',
         campus:base.campus||base.roomCampus||'',package:base.package,module:base.module,studentLevel:base.studentLevel,
         expectedGrade:base.expectedGrade,currentTeacher:base.specifiedTeacher||base.currentTeacher,historicalTeacher:base.historicalTeacher||(intake?.batchTime?base.teacher:undefined),teacherDiscussed:base.teacherDiscussed,
-        ...(base.isHistoricalCourse==null?{}:{isHistoricalCourse:base.isHistoricalCourse}),...courseInfo?.get(originalCourseKey(base)),
+        ...(base.isHistoricalCourse==null?{}:{isHistoricalCourse:base.isHistoricalCourse}),
+        ...(type==='teacher'?courseInfo?.get(originalCourseKey(base)):null),
+        ...(base.specifiedTeacher?{currentTeacher:base.specifiedTeacher}:{}),
         hours:slots.reduce((sum,[,time,targetMinutes]) => sum+(targetMinutes||durationOf(...time.split('-'))),0)/60 };
     });
     const dates = revised.map(lesson => lesson.date).sort();
     const record=homeroomChangeOrder(type,original, revised.map(lesson=>({...lesson,targetMinutes:intake?.method==='ai'?lesson.targetMinutes:null})),reasons,requirement||description,courses);
+    if(courseInfo?.size)record.change.courseInfo=[...courseInfo.values()];
     if(courseInfo?.size&&record.suborders){
       for(const child of record.suborders){
         const pack=record.submission.packages[child.packageIndex];
@@ -1355,7 +1350,6 @@
       supplements:requirement&&!cancelReplan&&!smartTimeChange?[{text:requirement}]:[],
       change:{
         ...record.change,description,batch:batchDialog.open,manualSchedule:manual,
-        ...(courseInfo?.size?{courseInfo:[...courseInfo.values()]}:{}),
         ...(intake?{dateRange:range}:{}),
         ...(intake?.batchReplan?{batchReplan:true}:{}),
         ...(openOperation||intake?.openOperation?{openOperation:true}:{}),
@@ -1401,6 +1395,24 @@
     function receive(event) {
       if (event.source !== frame.contentWindow || event.origin !== (location.protocol==='file:'?'null':location.origin)) return;
       if (event.data?.kind === 'homeroom-supplement-close') aiChangeDialog.close();
+      if(event.data?.kind==='homeroom-change-transfer'&&!completed){
+        const {supplements,dateRange}=event.data;
+        window.openHomeroomSchedulingTransfer(record,()=>{
+          completed=true;
+          for(const dialog of [aiChangeDialog,lessonDialog,batchOperationDialog,batchLocationDialog,batchReplanDialog,batchDialog])if(dialog.open)dialog.close();
+          lessonChangeStatus.textContent='已转交教务处理';
+          lessonChangeStatus.hidden=false;
+        },({reasons:transferReasons,remark:transferRemark})=>{
+          if(!transferReasons?.length)return false;
+          try{
+            window.classChangeOrders.save({...record,transferredToEducator:true,transferReasons,transferRemark,
+              transferredAt:window.classChangeOrders.timestamp(),status:'待分配',handler:'--',
+              submission:{...record.submission,...dateRange},supplements,strategyAnalysis:{status:'NOT_STARTED'}});
+            return true;
+          }catch{return false;}
+        });
+        return;
+      }
       if(event.data?.kind==='homeroom-change-analysis'){
         Object.assign(record,{supplements:event.data.supplements,strategyAnalysis:event.data.strategyAnalysis});
         if(event.data.dateRange)Object.assign(record.submission,event.data.dateRange);
@@ -1665,7 +1677,7 @@
     initialLessonValues = null;
     const mode = lesson.course.match(/-(线上|线下|OMO)$/)?.[1] || '线上';
     originalLesson.innerHTML=window.lessonChangeCard.renderSingle(lesson);
-    mountOriginalOrderInfo(byId('hrOriginalOrderInfo'),type==='teacher'?[lesson]:[]);
+    mountOriginalOrderInfo(byId('hrOriginalOrderInfo'),['teacher','time'].includes(type)?[lesson]:[],{editable:type==='teacher'});
     if(type==='teacher')mountSpecifiedCourses(changeReasonGroups.teacher,[lesson]);
     singleReplanTarget.hidden=type!=='replan';
     singleReplanTarget.replaceChildren();
@@ -1768,7 +1780,9 @@
     if(lessonFields.changeType.value==='time'){
       const {room,roomAssignmentAt,preferMultimedia,multimediaFloor}=editingLesson;
       const requestedRoom=roomAssignmentAt?{auto:true,preferMultimedia,multimediaFloor}:room?{auto:false,room}:null;
-      openChangeAnalysis(manual?'time':'duration-replan',[editingLesson],[{...editingLesson,requestedRoom}],[],{manual,openOperation:manual});
+      openChangeAnalysis(manual?'time':'duration-replan',[editingLesson],[{...editingLesson,requestedRoom}],[],{
+        manual,openOperation:manual,courseInfo:readOriginalOrderInfo(byId('hrOriginalOrderInfo'))
+      });
       return;
     }
     const target=readSingleTarget();
@@ -1857,7 +1871,9 @@
     const selected=selectedBatchLessons().sort(latestLessonFirst);
     if(!selected.length||aiChangeDialog.open)return;
     const intake={start:selected.at(-1).date,end:'',endMode:'FINISH_ALL',batchTime:true};
-    openChangeAnalysis(manual?'time':'duration-replan',selected,selected,[],{intake,manual});
+    openChangeAnalysis(manual?'time':'duration-replan',selected,selected,[],{
+      intake,manual,courseInfo:readOriginalOrderInfo(byId('hrBatchOriginalOrderInfo'))
+    });
   }
   batchManualTime.addEventListener('click',()=>openBatchTimeScheduling(true));
   batchSmartTime.addEventListener('click',()=>openBatchTimeScheduling(false));

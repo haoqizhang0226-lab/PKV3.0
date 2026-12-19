@@ -122,17 +122,99 @@
     showConsultView('<p class="educator-consult-view-message">正在读取已关联的售前咨单…</p>');
     sendCurrentOrder();
   };
+  const renewalLinkStore='homeroom-order-renewal-links-v1';
+  const renewalRowId=row=>String(row.id??row.name);
+  const readRenewalRows=()=>{
+    try {
+      const rows=JSON.parse(localStorage.getItem('homeroom-renewal-plans-v1')||'[]');
+      return Array.isArray(rows)?rows.filter(Boolean):[];
+    } catch {return [];}
+  };
+  const readRenewalLinks=()=>{
+    try{return new Map(JSON.parse(localStorage.getItem(renewalLinkStore)||'[]'));}
+    catch{return new Map();}
+  };
   const linkedRenewals = () => {
     const order=currentOrder();
+    if(!order?.id)return [];
     const orderId=String(order.id);
     const parentId=window.packageOrderAssignment.isChild(order)?orderId.split(':package:')[0]:orderId;
     const renewalId=order.renewalId??order.submission?.renewalId;
-    try {
-      const rows=JSON.parse(localStorage.getItem('homeroom-renewal-plans-v1')||'[]');
-      return Array.isArray(rows)?rows.filter(row=>row&&((renewalId!=null&&[row.id,row.schemeNo].some(id=>String(id)===String(renewalId)))
-        ||row.linkedOrderIds?.some(id=>[orderId,parentId].includes(String(id))))):[];
-    } catch {return [];}
+    const links=readRenewalLinks();
+    const manualId=links.get(orderId)??links.get(parentId);
+    return readRenewalRows().filter(row=>manualId===renewalRowId(row)||
+      (renewalId!=null&&[row.id,row.schemeNo].some(id=>String(id)===String(renewalId)))||
+      row.linkedOrderIds?.some(id=>[orderId,parentId].includes(String(id))));
   };
+  const orderDetailParams=new URLSearchParams(location.search);
+  const canLinkRenewal=()=>{
+    const order=currentOrder();
+    return orderDetailParams.has('embed-homeroom-order-detail')&&orderDetailParams.has('link-renewal')&&
+      (order?.attribute||order?.property)==='新增排课单';
+  };
+  const renewalCard=document.getElementById('homeroomRenewalCard');
+  const renewalCardBody=document.getElementById('homeroomRenewalCardBody');
+  const renewalLinkDialog=document.getElementById('homeroomRenewalLinkDialog');
+  const renewalLinkSearch=document.getElementById('homeroomRenewalLinkSearch');
+  const renewalLinkChoices=document.getElementById('homeroomRenewalLinkChoices');
+  const renewalLinkConfirm=document.getElementById('homeroomRenewalLinkConfirm');
+  const renewalLinkError=document.getElementById('homeroomRenewalLinkError');
+  const renderRenewalCard=()=>{
+    renewalCard.hidden=!canLinkRenewal();
+    if(renewalCard.hidden)return;
+    renewalCardBody.innerHTML=linkedRenewals().map(row=>
+      `<button type="button" class="educator-consult-linked-plan" data-order-renewal-id="${escapeHtml(renewalRowId(row))}">${escapeHtml(row.name)}</button>`
+    ).join('')||'<span class="educator-consult-unlinked">暂无关联续排方案</span>';
+  };
+  const availableRenewals=()=>readRenewalRows().filter(row=>row.transferredAt?
+    !row.closedAt&&['教务已完结','已完结','已完成'].includes(row.status):
+    row.creator===currentOrder()?.applicant);
+  function renderRenewalChoices(){
+    const search=renewalLinkSearch.value.trim().toLowerCase();
+    const linked=readRenewalLinks().get(String(currentOrder().id));
+    const rows=availableRenewals().filter(row=>!search||
+      [row.name,row.schemeNo,row.student].some(value=>String(value||'').toLowerCase().includes(search)));
+    renewalLinkChoices.innerHTML=rows.map(row=>{
+      const id=renewalRowId(row);
+      const category=row.transferredAt?'教务已完结':'学管自己处理';
+      return `<label><input type="radio" name="renewal" value="${escapeHtml(id)}" ${id===linked?'checked':''}>
+        <span>${escapeHtml(row.name||row.schemeNo)}</span><small>${escapeHtml(row.student||'--')} · ${category}</small></label>`;
+    }).join('')||'<p>暂无符合条件的续排方案</p>';
+    renewalLinkConfirm.disabled=!renewalLinkChoices.querySelector(':checked');
+  }
+  document.getElementById('homeroomRenewalAssociate').addEventListener('click',()=>{
+    if(!canLinkRenewal())return;
+    renewalLinkSearch.value='';
+    renewalLinkError.hidden=true;
+    renderRenewalChoices();
+    renewalLinkDialog.showModal();
+    renewalLinkSearch.focus();
+  });
+  renewalLinkSearch.addEventListener('input',renderRenewalChoices);
+  renewalLinkChoices.addEventListener('change',()=>{renewalLinkConfirm.disabled=false;renewalLinkError.hidden=true;});
+  renewalLinkDialog.querySelectorAll('[data-close-renewal-link]').forEach(button=>
+    button.addEventListener('click',()=>renewalLinkDialog.close()));
+  renewalLinkDialog.querySelector('form').addEventListener('submit',event=>{
+    event.preventDefault();
+    if(!canLinkRenewal())return;
+    const id=renewalLinkChoices.querySelector(':checked')?.value;
+    if(!availableRenewals().some(row=>renewalRowId(row)===id))return;
+    const links=readRenewalLinks();
+    links.set(String(currentOrder().id),id);
+    try{localStorage.setItem(renewalLinkStore,JSON.stringify([...links]));}
+    catch{renewalLinkError.textContent='续排方案关联未保存，请重试';renewalLinkError.hidden=false;return;}
+    renewalLinkDialog.close();
+    renderRenewalCard();
+  });
+  renewalCardBody.addEventListener('click',event=>{
+    const button=event.target.closest('[data-order-renewal-id]');
+    const row=button&&linkedRenewals().find(item=>renewalRowId(item)===button.dataset.orderRenewalId);
+    if(row){clearConsultTabs();showRenewal(row);}
+  });
+  document.addEventListener('DOMContentLoaded',renderRenewalCard,{once:true});
+  window.addEventListener('storage',event=>{
+    if(event.key===renewalLinkStore||event.key==='homeroom-renewal-plans-v1')renderRenewalCard();
+  });
   const showRenewal = row => {
     const order=row.previewOrder;
     const snapshot=order?.renewalPreview;

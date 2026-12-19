@@ -1371,16 +1371,101 @@ dialog.hr-lesson-dialog.hr-cancel-approval-drawer {
 .requirement-history-entry { overflow-wrap:anywhere; color:#222; }
 .requirement-history-entry.is-original { background:#fff; }
 .requirement-history-entry.is-supplement { margin-top:4px; }
-.requirement-history-badge { display:inline-block; padding:1px 7px; border-radius:4px; background:#ffedd0; color:#98540d; font-size:12px; }
 .requirement-history .requirement-history-entry p { margin:0; white-space:pre-wrap; }
 .requirement-history .requirement-history-entry p:not(:first-child) { margin-top:4px; }
 .requirement-history .requirement-history-files { color:#2d78cb; font-size:12px; }
 .self-class-requirement-images { display:flex; flex-wrap:wrap; gap:8px; }
 .self-class-requirement-image:not([hidden]) { display:block; max-width:min(280px, 100%); max-height:200px; margin-top:6px; border:1px solid #dce5f2; border-radius:4px; object-fit:contain; }
-#createConsultTimeSupplements:not([hidden]) { display:grid; gap:12px; }
-.requirement-supplement-editor { display:grid; justify-items:start; gap:6px; min-width:0; }
-.requirement-supplement-editor textarea { box-sizing:border-box; width:100%; min-height:68px; padding:8px 10px; border:1px solid #d6e0ed; border-radius:4px; background:#fff; color:#263b59; font:inherit; resize:vertical; }
-.requirement-supplement-editor .requirement-history-files { color:#2d78cb; font-size:12px; }
+.requirement-analysis-card .requirement-image-preview-trigger {
+  max-width:100%;
+  padding:4px 8px;
+  border:1px solid #e8c69e;
+  border-radius:4px;
+  background:#fffaf3;
+  color:#75400c;
+  font:inherit;
+  text-align:start;
+  overflow-wrap:anywhere;
+  cursor:zoom-in;
+}
+.requirement-analysis-card .requirement-image-preview-trigger:hover { text-decoration:underline; }
+.requirement-image-preview {
+  box-sizing:border-box;
+  width:min(900px, calc(100vw - 32px));
+  max-height:calc(100dvh - 32px);
+  margin:auto;
+  padding:0;
+  border:0;
+  border-radius:10px;
+  background:#fff;
+  color:#172842;
+}
+.requirement-image-preview::backdrop { background:#132138a8; }
+.requirement-image-preview header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px 16px;
+  border-bottom:1px solid #e3e9f2;
+}
+.requirement-image-preview h2 { margin:0; font-size:15px; overflow-wrap:anywhere; }
+.requirement-image-preview header button {
+  flex:none;
+  width:32px;
+  height:32px;
+  border:0;
+  border-radius:4px;
+  background:#f0f4fa;
+  color:inherit;
+  font:inherit;
+  font-size:20px;
+  cursor:pointer;
+}
+.requirement-image-preview-body { padding:16px; text-align:center; }
+.requirement-image-preview-body img:not([hidden]) {
+  display:block;
+  max-width:100%;
+  max-height:calc(100dvh - 120px);
+  margin:auto;
+  object-fit:contain;
+}
+#createConsultTimeSupplements:not([hidden]) { display:grid; gap:8px; }
+.requirement-history-entry.requirement-analysis-card {
+  position:relative;
+  display:grid;
+  gap:5px;
+  min-width:0;
+  padding:12px 16px;
+  border:1px solid transparent;
+  border-radius:12px;
+  background:#ffedd0;
+  color:#30343b;
+  line-height:1.5;
+}
+.requirement-analysis-card[data-inherited-supplement] { padding-inline-end:44px; }
+.requirement-analysis-card-title { display:block; margin-bottom:3px; color:#98540d; }
+.requirement-analysis-card p,
+.requirement-history .requirement-analysis-card p:not(:first-child) { margin:0; white-space:pre-wrap; }
+.requirement-analysis-card .requirement-history-files { color:#6c4630; font-size:12px; }
+.requirement-analysis-card [data-remove-inherited-supplement] {
+  position:absolute;
+  inset:9px 10px auto auto;
+  display:grid;
+  place-items:center;
+  width:23px;
+  height:23px;
+  padding:0;
+  border:0;
+  border-radius:50%;
+  background:#a64b14;
+  color:#fff;
+  font-family:inherit;
+  font-size:18px;
+  line-height:1;
+  cursor:pointer;
+}
+.requirement-analysis-card [data-remove-inherited-supplement]:hover { background:#863a0d; }
 :is(dialog.assignment-dialog,.smart-consult-associate-modal.assignment-dialog){box-sizing:border-box;width:min(360px,calc(100vw - 32px));padding:0;border:0;border-radius:3px;background:#fff;color:#3c424b;box-shadow:0 6px 22px #15234140;font-size:13px}
 dialog.assignment-dialog::backdrop{background:#0008}
 .assignment-dialog :is(header,footer){display:flex;align-items:center;gap:16px;padding:10px 18px}
@@ -1857,8 +1942,8 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
 .sales-order-change-table tbody tr:nth-child(even){background:#f8f8f8}
 .change-original-course-info { margin-top: 12px; }
 .change-original-course-info .sales-order-change-table table { min-width: 1080px; }
-.change-original-course-info td input { box-sizing: border-box; width: 100%; min-width: 68px; padding: 4px; border: 1px solid #d3deee; border-radius: 3px; color: inherit; font: inherit; }
-.change-course-info-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 8px; }
+.change-original-course-info .sales-order-change-table th:first-child { width: 180px; }
+.change-original-course-info td :is(input,select) { box-sizing: border-box; width: 100%; min-width: 68px; padding: 4px; border: 1px solid #d3deee; border-radius: 3px; color: inherit; background: #fff; font: inherit; }
 .sales-order-change-students{margin-bottom:16px}
 .sales-order-change-students>.legacy-card-title,.sales-order-change-detail>.legacy-card-title{position:relative}
 .sales-order-change-table td:has(.class-change-medal) .processing-course-teacher{display:inline;color:#6500c2}

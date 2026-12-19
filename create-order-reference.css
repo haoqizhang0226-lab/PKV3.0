@@ -50,6 +50,28 @@
 .sales-workspace .create-course-table th{height:41px;background:#fff;color:#222;font-size:12px}
 .sales-workspace .create-course-table td{height:62px;color:#555}
 .sales-workspace .create-course-table tbody tr:nth-child(even){background:#fafafa}
+
+.create-course-table :is(.create-educator-course-field,.create-educator-course-column){display:none}
+.embedded-homeroom-order #createOrderForm[data-handler="educator"] .create-course-table .create-student-level-field{display:none}
+.embedded-homeroom-order #createOrderForm[data-handler="educator"] .create-course-table .create-educator-course-field{display:inline-block}
+.embedded-homeroom-order #createOrderForm[data-handler="educator"] .create-course-table col.create-educator-course-column{display:table-column;width:145px!important}
+.embedded-homeroom-order #createOrderForm[data-handler="educator"] .create-course-table :is(th,td).create-educator-course-column{display:table-cell}
+.embedded-homeroom-order #createOrderForm[data-handler="educator"] .create-course-table th:nth-child(12){white-space:normal}
+
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table{min-width:1180px}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(1){width:8%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(2){width:6%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(3){width:5%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(4){width:7%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(5){width:11%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(6){width:10%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(7){width:6%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(8){width:8%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(9),
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(10){width:7%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(11){width:10%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:nth-child(12){width:11%!important}
+html:not(.embedded-homeroom-order) .sales-workspace .create-course-table col:last-child{width:4%!important}
 .sales-workspace .create-cell-select{height:28px;color:#777;font-size:12px}
 .sales-workspace .create-add-package{height:30px;padding:0 12px;border:1px solid #8cbaff;border-radius:4px;background:#fff;color:#398aff;font-size:13px}
 .sales-workspace .create-scheduling-section{padding-top:21px}

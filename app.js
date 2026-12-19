@@ -18,6 +18,7 @@ const allOrders=[...sampleOrders];
 const homeroomOrderEmbed=document.documentElement.classList.contains('embedded-homeroom-order');
 const requestedHeldSlots=homeroomOrderEmbed?window.frameElement?.heldSlots||[]:[];
 const batchReplanForm=homeroomOrderEmbed&&new URLSearchParams(location.search).has('batch-cancel-replan');
+const renewalReanalysisForm=homeroomOrderEmbed&&new URLSearchParams(location.search).has('renewal-reanalysis');
 let batchReplanOriginalLessons=[];
 function batchReplanHistory(packageName,course){
   const original=batchReplanOriginalLessons.find(lesson=>{
@@ -529,8 +530,14 @@ function setFormalConsultRequirements({text='',supplements=[]}={},other=''){
   $('createOtherRequirement').dispatchEvent(new Event('input'));
   const host=$('createConsultTimeSupplements');
   host.hidden=!supplements.length;
-  host.innerHTML=window.orderAnalysisSummary.editableSupplementsMarkup(supplements);
+  host.innerHTML=window.orderAnalysisSummary.inheritedSupplementsMarkup(supplements);
 }
+$('createConsultTimeSupplements').addEventListener('click',event=>{
+  const remove=event.target.closest('[data-remove-inherited-supplement]');
+  if(!remove)return;
+  remove.closest('[data-inherited-supplement]').remove();
+  $('createConsultTimeSupplements').hidden=!$('createConsultTimeSupplements').children.length;
+});
 function openCreateOrder(){
   $('createOrderPage').hidden=false;
   document.body.style.overflow='hidden';
@@ -913,6 +920,7 @@ function createDemoOrder(submission,supplements=[],precheckIssues='',originalSub
 }
 function readCreateOrder(){
   const form=$('createOrderForm');
+  const homeroomEducator=homeroomOrderEmbed&&form.dataset.handler==='educator';
   const details=window.createOrderDetails?.read()||{};
   const blankPackageCount=[...form.querySelectorAll('[data-package-group]')].filter(group=>!group.querySelector('.course-package-line select').value).length;
   const packages=[...form.querySelectorAll('[data-package-group]')].filter(group=>group.querySelector('.course-package-line select').value).map(group=>{
@@ -929,10 +937,14 @@ function readCreateOrder(){
         classType:base.classType||'1v1',
         board:cells[1].textContent.trim(),grade:cells[2].textContent.trim(),
         module:cells[3].querySelector('select')?.value??cells[3].textContent.trim(),
-        studentLevel:cells[4].querySelector('select')?.value??base.studentLevel??'',
+        studentLevel:homeroomEducator?'':cells[4].querySelector('select')?.value??base.studentLevel??'',
+        ...(homeroomEducator?{
+          studentResult:row.querySelector('[data-current-score]').value.trim(),
+          avoidHistoricalTeachers:row.querySelector('[data-avoid-historical-teachers]').value.split(/[、，,]+/).map(name=>name.trim()).filter(Boolean)
+        }:{}),
         expectedGrade:cells[5].querySelector('select')?.value??base.expectedGrade??'',
         mode:cells[6].textContent.trim(),historicalTeacher:historical?.historicalTeacher||cells[7].textContent.trim(),
-        ...(isHomeroomSelfScheduling()?{isHistoricalCourse:Boolean(historical)}:{}),
+        ...(isHomeroomSelfScheduling()?{isHistoricalCourse:Boolean(historical||renewalReanalysisForm&&base.isHistoricalCourse)}:{}),
         ...(historical?.sourceCourseName?{sourceCourseName:historical.sourceCourseName}:{}),
         campus:cells[8].querySelector('select')?.value??cells[8].textContent.trim(),
         hours:cells[9].querySelector('input')?.value||'0',
@@ -958,7 +970,7 @@ function readCreateOrder(){
     }:null,
     requirement:form.querySelector('input[name="timeRequirement"]:checked').value==='precise'&&!window.getPendingConsultId?.()?'':$('createRequirement').value.trim(),
     ...(window.getPendingConsultId?.()?{originalTimeRequirement:$('createRequirement').value.trim(),
-      consultTimeSupplements:window.orderAnalysisSummary.readEditableSupplements($('createConsultTimeSupplements'),formalConsultSupplements)}:{}),
+      consultTimeSupplements:window.orderAnalysisSummary.readInheritedSupplements($('createConsultTimeSupplements'),formalConsultSupplements)}:{}),
     courses:packages.flatMap(entry=>entry.courses),
     ...(homeroomOrderEmbed?{schedulingHandler:isHomeroomSelfScheduling()?'self':'educator'}:{}),
     ...(isHomeroomSelfScheduling()?{
@@ -1276,6 +1288,15 @@ if(homeroomOrderEmbed)document.addEventListener('DOMContentLoaded',()=>{
         refreshBatchReplanApply();
       });
       notifyHomeroomOrder('homeroom-batch-replan-ready');
+    }else if(renewalReanalysisForm){
+      window.addEventListener('message',function hydrateRenewal(event){
+        const {kind,submission}=event.data||{};
+        if(event.source!==window.parent||event.origin!==(location.protocol==='file:'?'null':location.origin)||
+          kind!=='homeroom-renewal-reanalysis-init'||!submission?.courses?.length)return;
+        window.removeEventListener('message',hydrateRenewal);
+        $('createHandler').querySelector(`[data-order-handler="${submission.schedulingHandler==='self'?'self':'educator'}"]`).click();
+        hydrateCreateOrder(submission);
+      });
     }else prefillHeldSlotOrder();
   }
 });
@@ -1332,7 +1353,9 @@ $('submitAiPrecheckReply').onclick=()=>{
     if(!pendingSubmissions.includes(draft))return;
     const {issues,strategy}=analyzeDemoOrderStrategy(draft.submission,text);
     const supplements=[...(draft.supplements||[])];
-    if(text||attachments.length)supplements.push({time:currentTimestamp(),text,attachments});
+    if(text||attachments.length)supplements.push({
+      time:currentTimestamp(),analysis:normalizeAiPrecheckIssues(draft.precheckIssues).map(issue=>issue.text).join('\n'),text,attachments
+    });
     if(issues.length){
       draft.precheckIssues=issues;
       draft.supplements=supplements;

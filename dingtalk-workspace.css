@@ -45,13 +45,13 @@ body.prototype-doc-page{background:#eef2f7;color:#252525}
 #ding-filter-value{flex:1;min-width:0;padding:0 8px}
 .ding-status-tabs{height:49px;display:flex;align-items:stretch;border-bottom:1px solid #d8dadd}
 .ding-status-tabs button{position:relative;flex:1;border:0;background:#fff;color:#394250;font-size:14px;cursor:pointer}
-.ding-status-tabs button.active{color:#277eff}
+.ding-status-tabs button.active{color:#277eff;font-weight:500}
 .ding-status-tabs em{position:absolute;top:9px;left:calc(50% + 19px);display:grid;place-items:center;min-width:14px;height:14px;padding:0 3px;border-radius:10px;background:#ff5360;color:#fff;font:10px Arial,sans-serif}
 .ding-approval-body{flex:1;min-height:503px;background:#f0f1f2;padding:15px 16px 30px}
 .ding-card-list{display:grid;gap:16px}
 .ding-card{min-width:0;background:#fff;border-radius:10px;overflow:hidden;padding:15px 14px}
-.ding-card-title{margin:7px 0 11px;font-size:14px;font-weight:500;color:#303842}
-.ding-card-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 9px;font-size:12px;color:#606b7c}
+.ding-card-title{margin:7px 0 14px;font-size:14px;font-weight:600;color:#343d4a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ding-card-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;font-size:12px;color:#606b7c}
 .ding-card-row span{flex:0 0 76px}.ding-card-row span::after{content:"："}
 .ding-card-row b{font-weight:400;color:#30343a;text-align:right;overflow-wrap:anywhere}
 .ding-card-view{display:flex;width:100%;align-items:center;justify-content:space-between;padding:3px 0 6px;border:0;background:#fff;color:#267fff;font:13px Arial,"Microsoft YaHei",sans-serif;text-align:left;cursor:pointer}
