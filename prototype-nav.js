@@ -14,7 +14,7 @@
     'teacher-scheduling-v3-pending-submissions','teacher-scheduling-v3-pending-submissions-homeroom',
     'teacher-scheduling-v3-homeroom-educator-orders','teacher-scheduling-v32-educator-assignments',
     'teacher-scheduling-v3-self-classes','teacher-schedule-v3-full-flow-archive-preview',
-    'homeroom-renewal-plans-v1','smart-scheduling-v32-consults','smart-scheduling-class-change-orders',
+    'homeroom-renewal-plans-v1','homeroom-order-renewal-links-v1','smart-scheduling-v32-consults','smart-scheduling-class-change-orders',
     'smart-scheduling-student-slot-locks','smart-scheduling-teacher-approvals-v1','smart-scheduling-demo-approval-decisions'
   ]);
   const demoPrefixes = ['educator-verified-strategy:','pending-workbench-analysis:','homeroom-schedule-operation:',

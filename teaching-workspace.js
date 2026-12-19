@@ -497,7 +497,7 @@
     else if (!byId('ewRuleDialog').hidden) closeEwRuleDialog();
   });
 
-  const {formalApprovalSources,approvalSources,approvalTypeLabels,approvalSchedules,records:allApprovals,sourceLabel,typeLabel,teacherLabel,studentLabel,firstDate:approvalFirstDate,decide,watches}=window.schedulingApprovals;
+  const {approvalSources,approvalTypeLabels,approvalSchedules,records:allApprovals,sourceLabel,typeLabel,typeLabels,teacherLabel,studentLabel,firstDate:approvalFirstDate,decide,watches}=window.schedulingApprovals;
   const approvalEntry=new URLSearchParams(location.search);
   const embeddedApprovalId=window.parent!==window?approvalEntry.get('approval-detail'):null;
   byId('teachingApprovalSource').append(...approvalSources.map(value=>new Option(value)));
@@ -535,7 +535,7 @@
     badge.hidden = pending === 0;
     badge.setAttribute('aria-label', pending + ' 条待审批');
     const visible = records.filter(record =>
-      fields.every(([key, value]) => !value || (key==='source'?sourceLabel(record):key==='type'?typeLabel(record):record[key]) === value) &&
+      fields.every(([key, value]) => !value || (key==='type'?typeLabels(record).includes(value):(key==='source'?sourceLabel(record):record[key])===value)) &&
       (!teacherQuery || teacherLabel(record).toLowerCase().includes(teacherQuery)) &&
       (!subject || record.subject.includes(subject)) &&
       (!applicant || record.applicant.includes(applicant)) &&
@@ -548,7 +548,7 @@
       const row = document.createElement('tr');
       for (const key of ['source', 'type', 'teacher', 'classType', 'subject', 'applicant', 'appliedAt', 'status', 'result', 'reviewer', 'reviewedAt']) {
         const cell = document.createElement('td');
-        cell.textContent = key==='source'?sourceLabel(record):key==='type'?typeLabel(record):key==='teacher'?teacherLabel(record):record[key];
+        cell.textContent = key==='source'?sourceLabel(record):key==='type'?typeLabels(record).join('、'):key==='teacher'?teacherLabel(record):record[key];
         if (key === 'status' || key === 'result') cell.className = `teaching-approval-${record[key] === '通过' ? 'pass' : record[key] === '驳回' ? 'reject' : record[key] === '待审批' ? 'pending' : 'neutral'}`;
         row.append(cell);
       }
@@ -602,7 +602,6 @@
   const dingRejectReason=byId('dingRejectReason');
   let approvalOpener = null;
   let selectedApproval = null;
-  const approvalTravel=byId('teachingApprovalTravel');
   function setRejectMode(enabled) {
     byId('teachingApprovalDialog').classList.toggle('is-rejecting',enabled);
     rejectForm.hidden = !enabled;
@@ -644,9 +643,37 @@
     const {weeks,slots,capturedAt}=entries[index]||{};
     const calendar=window.teacherAvailabilityCalendar;
     const weekRows=weeks??calendar.weeksFromDays(slots||[]);
-    byId('teachingApprovalSlots').innerHTML=calendar.render({weeks:weekRows,capturedAt}).markup;
+    const host=byId('teachingApprovalSlots');
+    if(embeddedApprovalId){
+      host.replaceChildren();
+      host.classList.add('teaching-approval-day-list');
+      for(const day of weekRows.flat().filter(day=>day?.times?.length)){
+        const [row,content]=approvalDayRow(day.date);
+        for(const time of day.times)content.append(approvalTimeChip(time));
+        host.append(row);
+      }
+      if(!host.children.length)host.textContent='暂无可排时段';
+    }else host.innerHTML=calendar.render({weeks:weekRows,capturedAt}).markup;
   }
-  function renderApprovalFacts(record,detail,formal){
+  function approvalTimeChip(time){
+    const chip=document.createElement('span');
+    chip.className='teaching-approval-time-chip';
+    chip.textContent=time||'—';
+    return chip;
+  }
+  function approvalDayRow(date){
+    const row=document.createElement('div');
+    const day=document.createElement('time');
+    day.dateTime=date||'';
+    const parsed=new Date(`${date}T00:00:00Z`);
+    const weekday=Number.isNaN(parsed.valueOf())?'':parsed.toLocaleDateString('zh-CN',{weekday:'short',timeZone:'UTC'});
+    day.textContent=weekday?`${date}(${weekday})`:date||'—';
+    const content=document.createElement('div');
+    content.className='teaching-approval-day-slots';
+    row.append(day,content);
+    return [row,content];
+  }
+  function renderApprovalFacts(record,detail){
     const facts=byId('teachingApprovalFacts');
     facts.replaceChildren();
     const add=(label,value,wide=false)=>{
@@ -660,14 +687,14 @@
       facts.append(entry);
     };
     add('审批来源',sourceLabel(record));
-    add('审批类型',typeLabel(record));
-    add('老师姓名',teacherLabel(record));
-    add('学生姓名',studentLabel(record));
-    add('课程名称',record.subject,true);
+    add('授课老师',teacherLabel(record));
+    if(embeddedApprovalId)add('学生姓名',studentLabel(record));
+    add('课程名称',record.subject,Boolean(embeddedApprovalId));
+    if(!embeddedApprovalId)add('学生姓名',studentLabel(record));
     add('开课日期',detail.firstDate);
     add('课时',detail.hours==null||detail.hours===''?'—':detail.hours+'课时');
     add('授课模式 / 校区',detail.mode==='线上'?'线上':`${detail.mode||'—'} / ${detail.campus||'—'}`,true);
-    add(formal?'排课时间要求':'匹配要求',detail.requirement,true);
+    add('排课时间要求',detail.requirement,true);
     if(record.reason)add('申请原因',record.reason,true);
   }
   function approvalOverloadDays(detail){
@@ -680,75 +707,99 @@
     const dates=detail.overloadDates??[...hoursByDate].filter(([,hours])=>hours>8).map(([date])=>date);
     return [...new Set(dates.filter(Boolean))].sort().map(date=>({date,hours:hoursByDate.get(date)}));
   }
-  function renderApprovalContext(record,detail){
-    const section=byId('teachingApprovalContext');
-    section.hidden=true;
-    const fields={
-      [approvalTypeLabels.排课状态]:['当前排课状态',[detail.schedulingStatus||'—']],
-      [approvalTypeLabels.科目状态]:['当前科目审批状态',[detail.subjectApprovalStatus||'需审批']],
-      [approvalTypeLabels.单日排课超8小时]:['单日排课超8小时日期',null]
-    };
-    const field=fields[typeLabel(record)];
-    if(!field)return;
-    const [title,values]=field;
-    const days=values===null?approvalOverloadDays(detail):[];
-    const rows=(values??(days.length?days:['—'])).map(value=>{
-      const row=document.createElement('li');
-      if(typeof value==='string'){
-        row.textContent=value;
-      }else{
-        const date=document.createElement('time');
-        date.dateTime=value.date;
-        date.textContent=value.date+'：';
-        const hours=value.hours?.toLocaleString('zh-CN',{maximumFractionDigits:2,useGrouping:false});
-        row.append(date,hours===undefined?'总课时未记录':`共排${hours}课时`);
-      }
-      return row;
-    });
-    byId('teachingApprovalContextTitle').textContent=title;
-    byId('teachingApprovalContextValues').replaceChildren(...rows);
-    section.hidden=false;
-  }
-  function renderApprovalTravel(record,detail,formal){
-    approvalTravel.hidden=true;
-    if(!formal||typeLabel(record)!==approvalTypeLabels.当前跑校区超1次)return;
+  function approvalCampusTrips(detail){
+    if(detail.campusTrips)return detail.campusTrips;
     const daily=new Map();
     for(const lesson of detail.sessions){
       if(!daily.has(lesson.date))daily.set(lesson.date,[]);
       daily.get(lesson.date).push(lesson);
     }
-    const trips=detail.campusTrips??[...daily].flatMap(([date,lessons])=>{
+    return [...daily].flatMap(([date,lessons])=>{
       const atCampus=lessons.filter(lesson=>lesson.mode!=='线上'&&lesson.campus&&lesson.campus!=='—').sort((a,b)=>a.time.localeCompare(b.time));
       const route=atCampus.filter((lesson,index)=>!index||lesson.campus!==atCampus[index-1].campus);
       return route.length>2?[{date,times:atCampus.map(lesson=>lesson.time),path:route.map(lesson=>lesson.campus)}]:[];
     });
-    approvalTravel.hidden=false;
-    byId('teachingApprovalTrips').replaceChildren(...(trips.length?trips:[null]).map(trip=>{
-      const row=document.createElement('li');
-      if(!trip){row.textContent='暂无跑校区路径';return row;}
-      const date=document.createElement('time');
-      date.dateTime=trip.date;
-      date.textContent=trip.date+'：';
-      row.append(date,trip.path.join(' → '));
-      return row;
-    }));
+  }
+  const teacherApprovalTypes=[approvalTypeLabels.科目状态,approvalTypeLabels.排课状态,approvalTypeLabels.诊断];
+  const workloadApprovalTypes=[approvalTypeLabels.单日排课超8小时,approvalTypeLabels.当前跑校区超1次];
+  const approvalGroup=type=>teacherApprovalTypes.includes(type)?'teacher':workloadApprovalTypes.includes(type)?'workload':type;
+  function approvalContextEntries(record,detail){
+    const group=approvalGroup(typeLabel(record));
+    const related=record.orderKey?allApprovals().filter(item=>item.id!==record.id&&item.orderKey===record.orderKey&&
+      item.courseId===record.courseId&&item.teacher===record.teacher&&sourceLabel(item)===sourceLabel(record)&&
+      (record.requestId?item.requestId===record.requestId:!item.requestId&&record.appliedAt&&item.appliedAt===record.appliedAt&&
+        ['teacher','workload'].includes(group)&&approvalGroup(typeLabel(item))===group)):[];
+    const entries=new Map();
+    for(const item of [record,...related]){
+      const info=item===record?detail:approvalDetail(item);
+      for(const type of typeLabels(item))if(!entries.has(type))entries.set(type,{type,detail:info,record:item});
+    }
+    return [...entries.values()];
+  }
+  function approvalContextText(type,detail){
+    if(type===approvalTypeLabels.排课状态)return ['当前状态',detail.schedulingStatus||'—'];
+    if(type===approvalTypeLabels.科目状态)return ['当前状态',detail.subjectApprovalStatus||'需审批'];
+    if(type===approvalTypeLabels.试听)return ['当前状态','试听需直属主管审批'];
+    if(type===approvalTypeLabels.诊断)return ['当前状态','诊断需审批'];
+    if(type===approvalTypeLabels.今明两天紧急课)return ['审批提示','今明两天紧急排课需审批'];
+    if(type===approvalTypeLabels.单日排课超8小时){
+      const days=approvalOverloadDays(detail).map(({date,hours})=>`${date} ${hours==null?'总课时未记录':`共排${hours.toLocaleString('zh-CN',{maximumFractionDigits:2,useGrouping:false})}课时`}`);
+      return ['超8小时日期',...(days.length?days:['—'])];
+    }
+    if(type===approvalTypeLabels.当前跑校区超1次){
+      const paths=approvalCampusTrips(detail).map(trip=>`${trip.date} ${trip.path.join(' → ')}`);
+      return ['',...(paths.length?paths:['暂无跑校区路径'])];
+    }
+    return null;
+  }
+  function renderApprovalContext(entries){
+    const context=byId('teachingApprovalContext');
+    const groups=Map.groupBy(entries,({type})=>approvalGroup(type));
+    const cards=[...groups].flatMap(([group,items])=>{
+      const order=group==='teacher'?teacherApprovalTypes:workloadApprovalTypes;
+      items.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));
+      return items;
+    }).map(({type,detail,record})=>{
+      const section=document.createElement('section');
+      section.className='teaching-approval-details teaching-approval-context-card';
+      const title=document.createElement('h3');
+      title.textContent=type;
+      const list=document.createElement('ul');
+      const status=record.status==='已审批'?record.result:record.status;
+      const [label,...values]=approvalContextText(type,detail)||['审批状态',status||'—'];
+      const lines=embeddedApprovalId||!label?values:[values.join('、')];
+      for(const value of lines){
+        const row=document.createElement('li');
+        if(label&&!embeddedApprovalId){
+          const key=document.createElement('span');
+          key.className='teaching-approval-context-label';
+          key.textContent=label+'：';
+          row.append(key);
+        }
+        row.append(value);
+        list.append(row);
+      }
+      section.append(title,list);
+      return section;
+    });
+    context.replaceChildren(...cards);
+    context.hidden=!cards.length;
   }
   function renderApprovalDetail() {
     const record = selectedApproval;
-    const source=sourceLabel(record);
-    const formal=formalApprovalSources.includes(source);
     const detail=approvalDetail(record);
     if(embeddedApprovalId){
-      byId('teachingApprovalDialogTitle').textContent=typeLabel(record);
+      byId('teachingApprovalDialogTitle').textContent='排课审批';
       byId('teachingApprovalClose').setAttribute('aria-label','返回审批列表');
     }
-    renderApprovalFacts(record,detail,formal);
-    renderApprovalContext(record,detail);
-    renderApprovalTravel(record,detail,formal);
-    const showSchedule=['单日排课超8小时审批','当日跑校区超1次审批'].includes(typeLabel(record));
-    approvalSchedule.hidden=!showSchedule;
-    approvalAvailability.hidden=showSchedule;
-    approvalOutcome.hidden = record.status !== '已审批';
+    renderApprovalFacts(record,detail);
+    const contextEntries=approvalContextEntries(record,detail);
+    renderApprovalContext(contextEntries);
+    const workloadEntries=contextEntries.filter(({type})=>workloadApprovalTypes.includes(type));
+    approvalSchedule.hidden=!workloadEntries.length;
+    approvalAvailability.hidden=!contextEntries.some(({type})=>!workloadApprovalTypes.includes(type));
+    const reviewed=[...new Map(contextEntries.map(({record})=>[record.id,record])).values()].filter(item=>item.status==='已审批');
+    approvalOutcome.hidden=!reviewed.length;
     approvalFooter.hidden = record.status !== '待审批';
     setRejectMode(false);
     if(!approvalAvailability.hidden){
@@ -765,7 +816,30 @@
     }
     const rows = byId('teachingApprovalScheduleRows');
     rows.replaceChildren();
-    const visibleSessions=approvalSchedule.hidden?[]:detail.sessions;
+    const visibleSessions=[...new Map(workloadEntries.flatMap(({detail})=>detail.sessions).map(lesson=>[
+      JSON.stringify([lesson.date,lesson.time,lesson.course,lesson.className,lesson.campus]),lesson
+    ])).values()].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+    if(embeddedApprovalId){
+      const teacherName=byId('teachingApprovalScheduleTeacher');
+      teacherName.hidden=false;
+      teacherName.textContent=detail.teacher;
+      const days=byId('teachingApprovalScheduleDays');
+      days.hidden=false;
+      days.replaceChildren();
+      for(const {date,time,mode,campus,conflict} of visibleSessions){
+        const [row,content]=approvalDayRow(date);
+        content.classList.add('teaching-approval-scheduled-session');
+        content.classList.toggle('is-conflict',Boolean(conflict));
+        content.append(approvalTimeChip(time));
+        for(const value of [mode,mode==='线上'?'':campus]){
+          const span=document.createElement('span');
+          span.textContent=value||'';
+          content.append(span);
+        }
+        days.append(row);
+      }
+      if(!visibleSessions.length)days.textContent='暂无已生成的预排课节';
+    }
     for (const {date,time,mode,campus,hours,conflict} of visibleSessions) {
       const row = document.createElement('tr');
       row.classList.toggle('is-conflict',Boolean(conflict));
@@ -782,20 +856,23 @@
       cell.colSpan=5;
       cell.textContent='暂无已生成的预排课节';
     }
-    if(record.status==='已审批'){
-      approvalOutcome.replaceChildren();
-      const fields=[['审批结果',record.result],['审批人',record.reviewer],['审批时间',record.reviewedAt]];
-      if(record.result==='驳回')fields.push(['驳回原因',record.rejectReason]);
+    approvalOutcome.replaceChildren();
+    for(const item of reviewed){
+      const group=document.createElement('div');
+      group.className='teaching-approval-outcome-group';
+      const fields=[['审批结果',item.result],['审批人',item.reviewer],['审批时间',item.reviewedAt]];
+      if(item.result==='驳回')fields.push(['驳回原因',item.rejectReason]);
       for(const [label,value] of fields){
         const row=document.createElement('div');
         const key=document.createElement('span');
         const content=document.createElement('span');
         key.textContent=label+'：';
         content.textContent=value||'--';
-        if(label==='审批结果')content.className=record.result==='通过'?'teaching-approval-pass':'teaching-approval-reject';
+        if(label==='审批结果')content.className=item.result==='通过'?'teaching-approval-pass':'teaching-approval-reject';
         row.append(key,content);
-        approvalOutcome.append(row);
+        group.append(row);
       }
+      approvalOutcome.append(group);
     }
   }
   function closeApproval() {

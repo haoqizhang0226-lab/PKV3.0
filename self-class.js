@@ -37,6 +37,11 @@
   let uploaded = [];
   let vouchers = [];
   let selectedCourseKeys = new Set();
+  const studentChoices = [
+    {name:'授课反馈产品验收',number:'VA100078710',grade:'8年级'},
+    {name:'王发发',number:'VA100078711',grade:'8年级'},
+    {name:'张同学',number:'VA100078712',grade:'AS'}
+  ];
   const catalog = [
     {subject:'计算机',board:'AQA',grade:'AS',mode:'线上'},
     {subject:'物理',board:'AQA',grade:'AS',mode:'线下'},
@@ -71,11 +76,13 @@
   function renderSteps() {
     get('selfClassSteps').innerHTML=['班级信息','学员信息','排课信息'].map((label,index) => `<div class="self-class-step ${stage>index+1?'done':stage===index+1?'current':''}"><span>${stage>index+1?'✓':index+1}</span>${label}</div>`).join('');
     get('selfClassBack').hidden=stage===1;
-    get('selfClassNextStep').textContent=stage===3?'申请':'下一步';
+    get('selfClassNextStep').hidden=stage===3;
+    get('selfClassApply').hidden=stage!==3;
+    get('selfClassStartScheduling').hidden=stage!==3;
   }
   function courseRow(course,index) { return `<tr data-course-index="${index}"><td>${safe(course.subject)}</td><td>${safe(course.board)}</td><td>${safe(course.grade)}</td><td><input class="self-class-small-input" data-course-field="currentGrade" value="${safe(course.currentGrade||'')}"></td><td><input class="self-class-small-input" data-course-field="expectedGrade" value="${safe(course.expectedGrade||'')}"></td><td>${safe(course.mode)}</td><td>${safe(course.campus||'/')}</td><td><span class="self-class-hour-control"><button type="button" data-hour-step="-0.25">−</button><input type="number" min="0.25" step="0.25" data-course-field="hours" value="${safe(course.hours||10)}"><button type="button" data-hour-step="0.25">＋</button></span></td><td><input class="self-class-small-input" data-course-field="teacher" value="${safe(course.teacher||'无')}"></td><td><select data-course-field="discussed">${options(['是','否'],course.discussed)}</select></td><td><button type="button" class="self-class-remove-course" data-remove-course="${index}" aria-label="删除课程">−</button></td></tr>`; }
   function stageOne() { return `<div class="self-class-stage-one"><div class="self-class-form-grid"><label><em>*</em> 归属事业部<select id="selfClassDivision">${options(['英联邦','高端','全日制','橡沐','择校'],draft.division)}</select></label><label><em>*</em> 课程体系<select id="selfClassSystem">${options(['英联邦学科','高端竞赛','全日制学校','橡沐学科'],draft.system)}</select></label><label><em>*</em> 课程项<select id="selfClassItem">${options(['ALEVEL','GCSE','IGCSE','美高同步'],draft.item)}</select></label><label><em>*</em> 班型<select id="selfClassClassType">${options(['1v3','1v4','1v5','1v6'],draft.classType)}</select></label></div><div class="self-class-course-heading"><strong><em>*</em> 包含课程 <span class="self-class-gold">★ 金牌</span></strong><span>班级所需课时: ${draft.courses.reduce((total,course)=>total+(Number(course.hours)||0),0)}</span><button type="button" class="btn primary" id="selfClassAddCourse">添加课程</button></div><div class="self-class-course-grid"><table><thead><tr><th>科目</th><th>考试局</th><th>年级</th><th>目前成绩</th><th>期望成绩</th><th>授课模式</th><th>校区</th><th>课时</th><th>当前授课老师</th><th>老师时间是否已沟通</th><th>操作</th></tr></thead><tbody>${draft.courses.map(courseRow).join('')||'<tr><td colspan="11">请点击“添加课程”选择科目</td></tr>'}</tbody></table></div><div class="self-class-bottom-grid"><label><em>*</em> 报名日期<span class="self-class-range"><input type="date" id="selfClassRegistrationFrom" value="${safe(draft.registrationFrom)}"><span>至</span><input type="date" id="selfClassRegistrationTo" value="${safe(draft.registrationTo)}"></span></label><label><em>*</em> 开课日期至结课日期<span class="self-class-range"><input type="date" id="selfClassStart" value="${safe(draft.start)}"><span>至</span><input type="date" id="selfClassEnd" value="${safe(draft.end)}"></span></label><label><em>*</em> 最大承载人数<input type="number" min="2" id="selfClassCapacity" value="${safe(draft.capacity)}"></label><label><em>*</em> 开班最低人数<input type="number" min="1" id="selfClassMinimum" value="${safe(draft.minimum)}"></label><label>是否关联自评表<span class="self-class-radio-line"><label><input type="radio" name="selfClassFormLinked" value="关联" ${draft.formLinked==='关联'?'checked':''}>关联</label><label><input type="radio" name="selfClassFormLinked" value="不关联" ${draft.formLinked!=='关联'?'checked':''}>不关联</label></span></label></div></div>`; }
-  function stageTwo() { return `<div class="self-class-stage-two"><div class="self-class-student-toolbar"><strong>选择学员</strong><span>已选 ${draft.students.length} 人 / 最多 ${draft.capacity} 人</span></div><label class="self-class-student-search">学员姓名 <input type="search" id="selfClassStudentSearch" placeholder="请输入学生姓名或编号进行搜索"></label><div class="self-class-student-choices">${[['授课反馈产品验收','VA100078710','8年级'],['王发发','VA100078711','8年级'],['张同学','VA100078712','AS']].map(([name,number,grade])=>`<label><input type="checkbox" value="${safe(name)}" ${draft.students.includes(name)?'checked':''}><span><strong>${safe(name)}</strong><small>${safe(number)}　${safe(grade)}</small></span></label>`).join('')}</div><p>选中的学员将加入该自组班。可返回上一步调整班级信息。</p></div>`; }
+  function stageTwo() { return `<div class="self-class-stage-two"><div class="self-class-student-toolbar"><strong>选择学员</strong><span>已选 ${draft.students.length} 人 / 最多 ${draft.capacity} 人</span></div><label class="self-class-student-search">学员姓名 <input type="search" id="selfClassStudentSearch" placeholder="请输入学生姓名或编号进行搜索"></label><div class="self-class-student-choices">${studentChoices.map(({name,number,grade})=>`<label><input type="checkbox" value="${safe(name)}" ${draft.students.includes(name)?'checked':''}><span><strong>${safe(name)}</strong><small>${safe(number)}　${safe(grade)}</small></span></label>`).join('')}</div><p>选中的学员将加入该自组班。可返回上一步调整班级信息。</p></div>`; }
   const attachmentList=(files,kind)=>files.map((file,index)=>`<span>${safe(file.name)} <button type="button" data-remove-file="${index}" data-file-kind="${kind}" aria-label="移除${safe(file.name)}">×</button></span>`).join('');
   function stageThree() {
     return `<div class="self-class-stage-three">
@@ -110,7 +117,7 @@
     }
     if(stage===3&&draft.consultTimeSupplements?.length){
       get('selfClassTimeAttachments').insertAdjacentHTML('beforebegin',
-        window.orderAnalysisSummary.editableSupplementsMarkup(draft.consultTimeSupplements));
+        window.orderAnalysisSummary.inheritedSupplementsMarkup(draft.consultTimeSupplements));
     }
   }
   function captureStage() {
@@ -122,7 +129,7 @@
     else {
       draft.description=get('selfClassDescription').value.trim();draft.notes=get('selfClassNotes').value.trim();
       if(draft.consultTimeSupplements?.length)draft.consultTimeSupplements=
-        window.orderAnalysisSummary.readEditableSupplements(get('selfClassWizardBody'),draft.consultTimeSupplements);
+        window.orderAnalysisSummary.readInheritedSupplements(get('selfClassWizardBody'),draft.consultTimeSupplements);
     }
   }
   function validateStage(){if(stage===1){if(!draft.courses.length){toast('请添加至少一门课程');return false}if(!draft.start||!draft.end||draft.end<draft.start){toast('请选择有效的开课日期和结课日期');return false}if(!draft.registrationFrom||!draft.registrationTo){toast('请选择报名日期');return false}if(!draft.capacity||!draft.minimum||draft.minimum>draft.capacity){toast('请检查开班人数');return false}if(draft.courses.some(course=>!course.hours||course.hours*4%1!==0)){toast('课程课时须为 0.25 的正倍数');return false}}
@@ -165,15 +172,20 @@
     const courses=draft.courses.map(course=>({...course,name:course.subject,system:draft.system,item:draft.item,classType:draft.classType,
       studentLevel:'--',historicalTeacher:'--',currentTeacher:course.teacher,teacherDiscussed:course.discussed}));
     const name=`${draft.division}-${draft.system}-${draft.item}`;
-    return {student:draft.students[0],studentInfo:{name:draft.students[0],number:'VA100078710',grade:'8年级'},
+    const studentDetails=draft.students.map(name=>({
+      name,...studentChoices.find(student=>student.name===name),
+      ...draft.studentDetails?.find(student=>student.name===name),
+      ...(draft.consultStudent===name&&draft.consultCustomerNo?{number:draft.consultCustomerNo}:{})
+    }));
+    return {student:draft.students[0],studentInfo:studentDetails[0],
       package:name,packages:[{name,system:draft.system,item:draft.item,courses}],courses,start:draft.start,endMode:'SPECIFIED_DATE',end:draft.end,
       type:'此科目新排',time:'模糊排课',requirement:draft.description,requirementAttachments,
-      extra:{courseNote:draft.notes,vouchers:savedVouchers},selfClass:{...draft,uploaded:requirementAttachments.map(file=>file.name)}};
+      extra:{courseNote:draft.notes,vouchers:savedVouchers},selfClass:{...draft,studentDetails,uploaded:requirementAttachments.map(file=>file.name)}};
   }
   async function openAi(){
     const activeDraft=draft;
-    const applyButton=get('selfClassNextStep');
-    applyButton.disabled=true;
+    const startButton=get('selfClassStartScheduling');
+    startButton.disabled=true;
     const requirementCount=uploaded.length;
     let attachments;
     try{
@@ -182,18 +194,19 @@
       toast('排课附件保存失败，请重试');
       return;
     }finally{
-      applyButton.disabled=false;
+      startButton.disabled=false;
     }
     if(draft!==activeDraft||get('selfClassWizard').hidden||stage!==3)return;
     const data=submission(attachments.slice(0,requirementCount),attachments.slice(requirementCount));
     if(draft.consultId)Object.assign(data,{consultId:draft.consultId,consultPreplanId:draft.consultPreplanId,
-      customerNo:draft.consultCustomerNo||'',studentInfo:{...data.studentInfo,number:draft.consultCustomerNo||''},
+      customerNo:draft.consultCustomerNo||'',
       originalTimeRequirement:draft.description,consultTimeSupplements:draft.consultTimeSupplements});
     closeWizard();
     window.submitOrderForPrecheck(data);
   }
   window.resumeSelfClassOrder=data=>{
     draft={...structuredClone(data.selfClass),start:data.start,end:data.end};
+    if(!draft.studentDetails?.length&&data.studentInfo?.name)draft.studentDetails=[data.studentInfo];
     uploaded=(data.requirementAttachments??data.selfClass.uploaded??[]).map(file=>typeof file==='string'?{name:file}:file);
     vouchers=(data.extra?.vouchers||[]).map(file=>typeof file==='string'?{name:file}:file);
     stage=3;
@@ -230,8 +243,21 @@
   get('selfClassCreate').onclick=()=>{window.clearPendingConsultId?.();openWizard();};
   get('selfClassClose').onclick=closeWizard;get('selfClassCancel').onclick=closeWizard;
   get('selfClassBack').onclick=()=>{captureStage();if(stage>1){stage--;renderWizard();}};
-  get('selfClassNextStep').onclick=()=>{captureStage();if(!validateStage())return;if(stage<3){stage++;renderWizard();}else openAi();};
+  get('selfClassNextStep').onclick=()=>{
+    captureStage();
+    if(!validateStage())return;
+    stage++;
+    renderWizard();
+  };
+  get('selfClassStartScheduling').onclick=()=>{
+    captureStage();
+    if(validateStage())openAi();
+  };
   get('selfClassWizardBody').addEventListener('click',event=>{const add=event.target.closest('#selfClassAddCourse');if(add){captureStage();selectedCourseKeys=new Set();renderCourseModal();courseModal(true);return;}const remove=event.target.closest('[data-remove-course]');if(remove){captureStage();draft.courses.splice(Number(remove.dataset.removeCourse),1);renderWizard();return;}const hour=event.target.closest('[data-hour-step]');if(hour){const input=hour.parentElement.querySelector('input');input.value=Math.max(.25,Number(input.value||0)+Number(hour.dataset.hourStep)).toFixed(2);return;}const file=event.target.closest('[data-remove-file]');if(file){captureStage();const target=file.dataset.fileKind==='voucher'?vouchers:uploaded;target.splice(Number(file.dataset.removeFile),1);renderWizard();}});
+  get('selfClassWizardBody').addEventListener('click',event=>{
+    const remove=event.target.closest('[data-remove-inherited-supplement]');
+    if(remove)remove.closest('[data-inherited-supplement]').remove();
+  });
   get('selfClassWizardBody').addEventListener('change',event=>{if(['selfClassFiles','selfClassVouchers'].includes(event.target.id))appendUploads(event.target.files,{voucher:event.target.id==='selfClassVouchers'});});
   get('selfClassWizardBody').addEventListener('input',event=>{if(event.target.id==='selfClassStudentSearch'){const query=event.target.value.trim().toLowerCase();get('selfClassWizardBody').querySelectorAll('.self-class-student-choices label').forEach(label=>{label.hidden=!label.textContent.toLowerCase().includes(query);});}});
   get('selfClassWizardBody').addEventListener('dragover',event=>{if(event.target.closest('.self-class-upload'))event.preventDefault();});

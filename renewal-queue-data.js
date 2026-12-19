@@ -28,7 +28,9 @@ window.renewalQueueData=(()=>{
     if(row.closedAt||['教务已关闭','教务已驳回','已驳回','已撤回','已关闭'].includes(row.status))return '教务已驳回';
     if(row.confirmedPreplanId||row.formalGeneratedAt||row.linkedOrderIds?.length||
       ['教务已完结','已完结','已完成'].includes(row.status))return '教务已完结';
-    return row.assignedAt||row.handlerName||row.handler||['待确认','教务处理中'].includes(row.status)
+    if(row.status==='教务待分配')return '教务待分配';
+    const assigned=[row.handlerName,row.handler].some(value=>value&&!['--','—','教务'].includes(value));
+    return row.assignedAt||assigned||['待确认','教务处理中'].includes(row.status)
       ?'教务处理中':'教务待分配';
   }
 
@@ -60,7 +62,7 @@ window.renewalQueueData=(()=>{
     try{records=JSON.parse(localStorage.getItem('smart-scheduling-teacher-approvals-v1')||'[]');}
     catch{return '--';}
     if(!Array.isArray(records))return '--';
-    const selection=row.previewOrder?.renewalPreview||row.previewOrder?.renewalProgress;
+    const selection=row.previewOrder?.renewalProgress||row.previewOrder?.renewalPreview||row.renewalGeneratedPreview;
     return plans.approvalResult(records.filter(record=>{
       try{
         const [source,id]=JSON.parse(record.orderKey);

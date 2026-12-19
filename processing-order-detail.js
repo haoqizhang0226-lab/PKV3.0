@@ -126,21 +126,83 @@
   const originalCourseColumns=[
     ['subject','科目'],['board','考试局'],['grade','年级'],['module','模块'],['studentLevel','学生水平'],
     ['expectedGrade','期望成绩'],['mode','授课模式'],['historicalTeacher','历史授课老师'],['campus','校区'],
+    ['currentTeacher','当前授课老师'],['teacherDiscussed','老师时间是否已沟通'],
     ['teacherGender','老师性别'],['teacherStyles','老师风格']
   ];
+  const selfClassCourseColumns=[
+    ['subject','科目'],['board','考试局'],['grade','年级'],['module','模块'],['currentGrade','目前成绩'],['expectedGrade','期望成绩'],
+    ['mode','授课模式'],['campus','校区'],['currentTeacher','当前授课老师']
+  ];
+  const isSelfClassOrder=order=>order?.type==='自组班排课单'||Boolean(order?.submission?.selfClass);
+  function submittedCourses(submission){
+    const packs=submission?.packages||[];
+    const withItem=(course,item)=>course.item||!item?course:{...course,item};
+    const defaultItem=submission?.item||submission?.selfClass?.item||(packs.length===1?packs[0].item:undefined);
+    if(submission?.courses?.length)return submission.courses.map(course=>withItem(course,defaultItem));
+    const packaged=packs.flatMap(pack=>(pack.courses||[]).map(course=>withItem(course,pack.item||defaultItem)));
+    return packaged.length?packaged:(submission?.selfClass?.courses||[]).map(course=>withItem(course,defaultItem));
+  }
+  const teacherGenderOptions=['男老师','女老师','都可以'];
+  const teacherStyleOptions=['风趣幽默','可全英文','热情活泼','严格严肃','循序善诱','疑难专家','生动形象','温柔耐心','雷厉风行','其他'];
+  function sourceCourseOptions(field,course){
+    const catalog=window.prototypeCourseCatalog;
+    switch(field){
+      case 'studentLevel':
+      case 'expectedGrade': return catalog.consultStudentLevels;
+      case 'campus': return course.mode==='线上'?null:catalog.consultCampuses;
+      case 'teacherDiscussed': return ['是','否'];
+      case 'teacherGender': return teacherGenderOptions;
+      case 'teacherStyles': return teacherStyleOptions;
+      default: return null;
+    }
+  }
+  function readSourceCourseEdits(row){
+    return Object.fromEntries([...row.querySelectorAll('input[name],select[name]')].map(control=>[
+      control.name,control.name==='teacherStyles'?control.value.split(/[、，,]+/).map(style=>style.trim()).filter(Boolean):control.value.trim()
+    ]));
+  }
+  function sourceCourseSnapshot(course,{selfClass=false}={}){
+    const columns=selfClass?[...originalCourseColumns,...selfClassCourseColumns]:originalCourseColumns;
+    const fields=['item','courseName','hours',...columns.map(([field])=>field)];
+    return Object.fromEntries(fields.filter(field=>course[field]!==undefined).map(field=>[field,course[field]]));
+  }
   function sourceCourseValues(source,extra={}){
+    const discussed=source.teacherDiscussed??source.discussed;
     return {...source,subject:source.subject||source.name,
       studentLevel:source.studentLevel??source.studentResult,expectedGrade:source.expectedGrade??source.expectedScore,
+      currentGrade:source.currentGrade??source.currentScore??source.studentResult,currentTeacher:source.currentTeacher??source.teacher,
+      teacherDiscussed:typeof discussed==='boolean'?(discussed?'是':'否'):discussed,
       teacherGender:source.teacherGender??extra.teacherGender,teacherStyles:source.teacherStyles??extra.teacherStyles};
   }
-  function renderSourceCourseTable(courses,editable){
-    const rows=courses.map((course,index)=>`<tr>${originalCourseColumns.map(([field,label])=>{
+  function originalCourseLabel(course){
+    const subject=course.subject||course.name;
+    const namedParts=String(course.courseName||'').split('-');
+    const item=course.item||(namedParts[1]===subject?namedParts[0]:'');
+    return [item,subject,course.board,course.grade].map(part=>String(part??'').trim())
+      .filter(part=>part&&!['--','—','/'].includes(part)).join('-');
+  }
+  function renderSourceCourseTable(courses,editable,{includeTeacherDiscussion=true,selfClass=false}={}){
+    const courseColumns=selfClass?selfClassCourseColumns:originalCourseColumns;
+    const columns=[['course','课程'],...courseColumns.slice(3).filter(([field])=>includeTeacherDiscussion||field!=='teacherDiscussed')];
+    const rows=courses.map((course,index)=>`<tr>${columns.map(([field,label])=>{
+      if(field==='course')return `<td>${value(originalCourseLabel(course))}</td>`;
       const raw=course[field];
-      const content=Array.isArray(raw)?raw.join('、'):raw??'';
-      return `<td>${editable?`<input type="text" maxlength="180" name="${field}" aria-label="第${index+1}行${label}" value="${escapeHtml(content)}" placeholder="--">`:value(content)}</td>`;
+      if(field==='campus'&&course.mode==='线上')return '<td>/</td>';
+      const content=Array.isArray(raw)?raw.join('、'):String(raw??'');
+      const textField=field==='currentTeacher'||(selfClass&&['currentGrade','expectedGrade'].includes(field));
+      if(editable&&textField)return `<td><input type="text" name="${field}" aria-label="第${index+1}行${label}" placeholder="${field==='currentTeacher'?'请输入关键词':'请输入'}" value="${escapeHtml(content)}"></td>`;
+      const moduleField=selfClass&&field==='module';
+      const options=editable&&(moduleField?window.prototypeCourseCatalog.orderCatalogFor(course.item)
+        .filter(item=>item.subject===course.subject&&item.board===course.board&&item.grade===course.grade)
+        .map(item=>item.module).filter(module=>module&&module!=='/'):sourceCourseOptions(field,course));
+      if(!options)return `<td>${value(content)}</td>`;
+      const selected=moduleField&&['/','--','—'].includes(content)?'':content;
+      const choices=[...new Set(['',...options,selected])].map(option=>
+        `<option value="${escapeHtml(option)}"${option===selected?' selected':''}>${escapeHtml(option||'请选择')}</option>`).join('');
+      return `<td><select name="${field}" aria-label="第${index+1}行${label}">${choices}</select></td>`;
     }).join('')}</tr>`).join('');
-    return `<div class="sales-order-change-table"><table aria-label="原排课单信息"><thead><tr>${originalCourseColumns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
-      <tbody>${rows||`<tr><td colspan="${originalCourseColumns.length}">暂无课程信息</td></tr>`}</tbody></table></div>`;
+    return `<div class="sales-order-change-table"><table aria-label="原排课单信息"><thead><tr>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+      <tbody>${rows||`<tr><td colspan="${columns.length}">暂无课程信息</td></tr>`}</tbody></table></div>`;
   }
   const changeCourseKey=order=>'class-change-course-info:'+JSON.stringify([order.combinedOrderId??order.id,order.packageIndex??null]);
   function originalNewOrder(order){
@@ -155,7 +217,9 @@
         if(Array.isArray(saved))sources.push(...saved);
       }catch{}
     }
-    const candidates=sources.filter(item=>item.submission&&(item.attribute||item.property)==='新增排课单');
+    sources.push(...(window.selfClassOrderExamples||[]));
+    const candidates=sources.filter(item=>item.submission&&(item.attribute||item.property)==='新增排课单'&&
+      (!isSelfClassOrder(order)||isSelfClassOrder(item)));
     const normalizeName=name=>String(name||'').replace(/[-–—－](?:新增|变更)$/u,'').toLowerCase();
     return candidates.find(item=>change.originalOrderId!=null&&String(item.id)===String(change.originalOrderId))||
       candidates.find(item=>orderNumbers.has(item.orderNumber||item.orderNo))||
@@ -163,39 +227,74 @@
         .some(number=>number&&numbers.has(number)))||
       candidates.find(item=>change.originalOrderName&&normalizeName(item.course)===normalizeName(change.originalOrderName));
   }
-  function renderOriginalCourseInfo(order){
-    const submittedCourses=order.change?.courseInfo;
-    if(submittedCourses?.length)return `<section class="change-original-course-info"><h3>原排课单信息</h3>${renderSourceCourseTable(submittedCourses,false)}</section>`;
-    const original=order.change?.originalSubmission||originalNewOrder(order)?.submission;
+  const originalCourseKey=lesson=>JSON.stringify([lesson.classNumber||lesson.classNo||lesson.className,lesson.course]);
+  function originalCourseEntries(lessons,{selfClass=false}={}){
+    const unique=new Map(lessons.filter(lesson=>typeof lesson.course==='string'&&lesson.course).map(lesson=>[originalCourseKey(lesson),lesson]));
+    return [...unique].map(([key,lesson])=>{
+      const classNumber=lesson.classNumber||lesson.classNo;
+      const original=originalNewOrder({classNumber,type:selfClass?'自组班排课单':undefined,change:{originalOrderName:lesson.orderName||lesson.className,
+        original:[{orderNumber:lesson.orderNumber||lesson.orderNo}]}});
+      const submission=original?.submission;
+      const packs=submission?.packages||[];
+      const pack=packs.find(pack=>(classNumber&&(pack.classNumber||pack.classNo)===classNumber)||(lesson.className&&pack.className===lesson.className));
+      const courses=pack?.courses||submittedCourses(submission);
+      const [item,subject=lesson.course,...parts]=lesson.course.split('-');
+      const mode=parts.at(-1),board=parts.length>1?parts[0]:'',grade=parts.length>2?parts.slice(1,-1).join('-'):'';
+      const candidates=courses.filter(course=>(course.subject||course.name)===subject);
+      const source=candidates.find(course=>course.courseName===lesson.course)||candidates.find(course=>
+        (!board||!course.board||course.board===board)&&(!mode||!course.mode||course.mode===mode)&&(!grade||!course.grade||course.grade===grade));
+      return [key,sourceCourseValues({subject,item,board,grade,mode,campus:lesson.campus||lesson.roomCampus,...source,
+        currentTeacher:source?.currentTeacher??source?.teacher??lesson.teacher?.name??lesson.teacher},submission?.extra)];
+    });
+  }
+  function renderOriginalCourseInfo(order,{fromOriginalLessons=false}={}){
+    const selfClass=isSelfClassOrder(order);
+    const sales=order.source==='advisor'||(!order.source&&Boolean(order.submission?.salesClassChange));
+    const homeroomTeacherOrTime=order.source==='homeroom-change'&&
+      (['teacher','time'].includes(order.change?.type)||order.change?.types?.some(type=>
+        ['换老师','更换老师','变更老师','修改时间','变更上课时间'].includes(type)));
+    const section=courses=>`<section class="change-original-course-info"><h3>原排课单信息</h3>${renderSourceCourseTable(courses,false,{
+      selfClass,includeTeacherDiscussion:!sales&&!homeroomTeacherOrTime
+    })}</section>`;
+    const submitted=order.change?.courseInfo;
+    if(fromOriginalLessons&&!submitted?.length)return section(originalCourseEntries(order.change?.original||[],{selfClass}).map(([,course])=>course));
+    const snapshot=order.change?.originalSubmission;
+    const original=selfClass&&!snapshot?.selfClass?originalNewOrder(order)?.submission||snapshot:snapshot||originalNewOrder(order)?.submission;
     const extra=original?.extra||order.submission?.extra||{};
-    const found=original?.courses||original?.packages?.flatMap(pack=>pack.courses)||[];
-    const courseRows=order.submission?.courses||[];
-    const editable=(order.change?.type==='teacher'||order.change?.types?.some(type=>['换老师','更换老师','变更老师'].includes(type)))&&
-      !['已完成','已完结','已驳回','已撤回'].includes(order.status);
+    const found=submittedCourses(original);
+    const courseRows=submittedCourses(order.submission);
     const key=changeCourseKey(order);
     let edits=[];
     try{edits=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
-    const rows=courseRows.map((course,index)=>{
+    const findSource=course=>{
       const subject=course.subject||course.name;
-      const source=found.find(item=>(item.subject||item.name)===subject&&(!course.board||item.board===course.board)&&(!course.mode||item.mode===course.mode))
-        ||found.find(item=>(item.subject||item.name)===subject)||course;
-      return {...sourceCourseValues(source,extra),...edits?.[index]};
+      return found.find(item=>(item.subject||item.name)===subject&&(!course.board||item.board===course.board)&&(!course.mode||item.mode===course.mode))
+        ||found.find(item=>(item.subject||item.name)===subject);
+    };
+    if(submitted?.length)return section(submitted.map(course=>{
+      const recorded=sourceCourseValues(course);
+      const source=sourceCourseValues(findSource(course)||{});
+      return {...recorded,item:recorded.item||source.item||order.submission?.selfClass?.item,
+        teacherDiscussed:recorded.teacherDiscussed??source.teacherDiscussed,
+        expectedGrade:recorded.expectedGrade??source.expectedGrade,
+        currentTeacher:recorded.currentTeacher??source.currentTeacher};
+    }));
+    const rows=courseRows.map((course,index)=>{
+      const base=sourceCourseValues(findSource(course)||course,extra);
+      const saved=Object.entries(edits?.[index]||{}).filter(([field])=>sourceCourseOptions(field,base));
+      return {...base,...Object.fromEntries(saved)};
     });
-    const table=renderSourceCourseTable(rows,editable);
-    return `<section class="change-original-course-info"><h3>原排课单信息</h3>${editable&&rows.length?
-      `<form data-change-course-info="${escapeHtml(key)}">${table}<div class="change-course-info-actions"><span role="status"></span><button type="submit" class="btn primary">保存课程信息</button></div></form>`:table}</section>`;
+    return section(rows);
   }
-  document.addEventListener('submit',event=>{
-    const form=event.target;
-    if(!form.matches('form[data-change-course-info]'))return;
-    event.preventDefault();
-    const saved=[...form.querySelectorAll('tbody tr')].map(row=>Object.fromEntries([...row.querySelectorAll('input')].map(input=>[input.name,input.value.trim()])));
-    const status=form.querySelector('[role="status"]');
-    try{
-      localStorage.setItem(form.dataset.changeCourseInfo,JSON.stringify(saved));
-      status.textContent='课程信息已保存';
-    }catch{status.textContent='课程信息保存失败，请重试';}
-  });
+
+  const nonTeacherChangeTypes=['变更授课模式','变更上课时间','变更校区','变更教室','变更时长'];
+  function changeTypeLabels(types=[]){
+    if(!types.includes('非换老师'))return types;
+    const selected=types.filter(type=>nonTeacherChangeTypes.includes(type));
+    if(!selected.length)return types;
+    return types.filter(type=>!nonTeacherChangeTypes.includes(type)).map(type=>
+      type==='非换老师'?`${type}-${selected.join('/')}`:type);
+  }
 
   function renderClassChange(order,{analysis=false,packageHeading,lessonApproval=false}={}){
     const change=order.change||{};
@@ -237,13 +336,13 @@
     const originalLessons=`${analysis?'':'<h3>变更详情</h3>'}${combined
       ?children.map(child=>{
         const table=lessonTable(child.change?.original||[],true,childHeading(child))+
-          (analysis||lessonApproval?'':renderOriginalCourseInfo(child));
+          (lessonApproval?'':renderOriginalCourseInfo(child,{fromOriginalLessons:analysis&&change.types?.includes('取消重排')}));
         return unifiedDetail?`<div class="one-to-one-change-package">${table}</div>`:table;
       }).join('')
-      :lessonTable(change.original||[],true,'')+(analysis||lessonApproval?'':renderOriginalCourseInfo(order))}`;
+      :lessonTable(change.original||[],true,'')+(lessonApproval?'':renderOriginalCourseInfo(order,{fromOriginalLessons:analysis&&change.types?.includes('取消重排')}))}`;
     const showReasons=unifiedDetail||!change.types?.includes('取消重排');
     const requirementDetails=`${requirements}
-      <section><h3>变更类型</h3><div class="sales-order-change-tags">${(change.types||[]).map(type=>`<span>${value(type)}</span>`).join('')||'--'}</div></section>
+      <section><h3>变更类型</h3><div class="sales-order-change-tags">${changeTypeLabels(change.types||[]).map(type=>`<span>${value(type)}</span>`).join('')||'--'}</div></section>
       ${showReasons?`<section><h3>变更原因</h3>${renderChangeReasons(change)}</section>`:''}
       ${lessonApproval?`<section><h3>结束排课备注</h3><div>${value(change.completionNote)}</div></section>`:''}
       <section class="change-credential"><h3>沟通凭证</h3><strong>${value(attachments)}</strong></section>`;
@@ -509,5 +608,5 @@
       </section>`;
     return {classFields,content};
   }
-  window.processingOrderDetail = { renderPackageLabel, renderChangeLessonTable, renderChangeReasons, renderTransferRecord, renderOneToOneSidebar, usesNewOneToOneDetail, renderNewOneToOneDetail, renderSelfClassOrder, render, renderScheduleCard, renderScheduleStatus, renderCompletion, isSalesClassChange, usesStyledChangeLayout, renderClassChange, renderChangeAnalysis, sourceCourseValues, renderSourceCourseTable, originalNewOrder };
+  window.processingOrderDetail = { renderPackageLabel, renderChangeLessonTable, renderChangeReasons, renderTransferRecord, renderOneToOneSidebar, usesNewOneToOneDetail, renderNewOneToOneDetail, renderSelfClassOrder, render, renderScheduleCard, renderScheduleStatus, renderCompletion, isSalesClassChange, usesStyledChangeLayout, renderClassChange, renderChangeAnalysis, nonTeacherChangeTypes, sourceCourseValues, renderSourceCourseTable, readSourceCourseEdits, sourceCourseSnapshot, originalNewOrder, originalCourseKey, originalCourseEntries, renderOriginalCourseInfo, isSelfClassOrder, submittedCourses };
 })();

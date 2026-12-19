@@ -5,7 +5,7 @@
   const styles = ['风趣幽默','可全英文','热情活泼','严格严肃','循序善诱','疑难专家','生动形象','温柔耐心','雷厉风行','其他'];
   const customerCatalog = [{name:'张同学',no:'VA100073946'},{name:'陈同学',no:'VA100086215'},{name:'王同学',no:'VA100094332'},
     {name:'刘同学',no:'VA100092578'},{name:'刘大礼',no:'VA100012345'},{name:'授课反馈产品验收',no:'VA100078710'}];
-  const steps = ['基本信息','课程信息','匹配要求','核对提交'];
+  const steps = ['基本信息','课程信息','排课要求','核对提交'];
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const options = (values,value,blank=true) => (blank ? '<option value="">请选择</option>' : '') + values.map(item => `<option value="${safe(item)}"${item===value?' selected':''}>${safe(item)}</option>`).join('');
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
@@ -72,7 +72,7 @@
     return `<section class="wecom-mobile-form-card"><h3>基本信息</h3>${basicMarkup()}</section>
       <section class="wecom-mobile-form-card"><h3>课程信息 <small>总课时 ${totalHours()} 课时</small></h3>${mobileCoursesMarkup()}</section>
       ${courses.length?`<section class="wecom-mobile-form-card"><h3>已选课程（${courses.length}门）<button type="button" class="wecom-mobile-edit-courses" data-action="edit-selected">编辑</button></h3>${courses.map(course=>`<button type="button" class="wecom-mobile-course-summary" data-action="edit-selected"><strong>${safe(courseLabel(course))}</strong><small>${safe(course.hours)} 课时 <span aria-hidden="true">›</span></small></button>`).join('')}</section>`:''}
-      <section class="wecom-mobile-form-card"><h3>售前咨单要求</h3>${matchMarkup()}</section>`;
+      <section class="wecom-mobile-form-card"><h3>排课要求</h3>${matchMarkup()}</section>`;
   }
   function coursePickerMarkup() {
     const {groupId,system,item,replaceIndex,teacherLevels}=coursePicker;
@@ -101,19 +101,19 @@
     const area = (key,max,placeholder) => `<textarea data-field="${key}" maxlength="${max}" placeholder="${placeholder}">${safe(draft[key])}</textarea>`;
     const required=label=>'<span class="wecom-required" aria-hidden="true">*</span> '+label;
     return '<div class="wecom-form-grid">'+field('开课日期',input('start','date','aria-label="开课日期"'))+
-      field(required('时间要求'),area('requirement',1000,'请输入学生可上课的日期、时段及频次要求'),'full')+
+      field(required('排课时间要求'),area('requirement',1000,'请输入学生可上课的日期、时段及频次要求'),'full')+
       field('附件',`<label class="wecom-upload">＋ 上传图片<input type="file" id="wecomConsultAttachments" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden></label><div class="wecom-attachment-list">${draft.attachments.map((item,index)=>`<span>${safe(item.name)}<button type="button" data-action="remove-attachment" data-file-index="${index}" aria-label="移除${safe(item.name)}">×</button></span>`).join('')}</div><small>支持 JPG、PNG、BMP，最多 20 个，每个不超过 20MB</small>`,'full')+
       field(required('老师风格'),`<div class="wecom-form-choice" role="radiogroup" aria-label="老师风格">${styles.map(style=>`<label><input type="radio" name="wecomTeacherStyle" data-field="teacherStyle" value="${safe(style)}"${draft.teacherStyle===style?' checked':''}>${safe(style)}</label>`).join('')}</div>`,'full')+
       field(required('老师性别'),`<div class="wecom-form-choice" role="radiogroup" aria-label="老师性别">${['男老师','女老师','都可以'].map(gender=>`<label><input type="radio" name="wecomTeacherGender" data-field="teacherGender" value="${gender}"${draft.teacherGender===gender?' checked':''}>${gender}</label>`).join('')}</div>`,'full')+
-      field('目前校内进度/需要听的知识点',area('progress',500,'请输入学生目前校内进度和需要学习的知识点'),'full')+
-      field('其他要求',area('otherRequirement',500,'可补充其他匹配要求'),'full')+'</div>';
+      (draft.consultType==='自组班'?'':field('目前校内进度/需要听的知识点',area('progress',500,'请输入学生目前校内进度和需要学习的知识点'),'full'))+
+      field('其他排课要求与课程备注',area('otherRequirement',500,'请输入其他排课要求或课程备注'),'full')+'</div>';
   }
   function reviewMarkup() {
     const courseGroups=draft.groups.map(group=>{
       const progress=consultProgressField(group);
       return `<h4>${safe(groupHeading(group))}</h4>${group.courses.map(course=>`<div class="wecom-review-course"><strong>${readText(course.subject)}</strong><small>${readText(course.board)} / ${readText(course.grade)} / ${readText(course.module)}　${readText(course.mode)}　${readText(course.campus)}　${safe(course.hours)}课时</small><small>${progress.label}：${readText(course[progress.key])}</small></div>`).join('')}`;
     }).join('');
-    return `<div class="wecom-review"><section><h3>基本信息</h3><p>方案类型：${readText(draft.consultType)}</p><p>客户姓名：${readText(draft.customerName)}${draft.customerNo?`（${safe(draft.customerNo)}）`:''}</p></section><section><h3>课程信息</h3>${courseGroups}</section><section><h3>匹配要求</h3><p>开课日期：${readText(draft.start)}</p><p>时间要求：${readText(draft.requirement)}</p><p>附件：${draft.attachments.length?draft.attachments.map(item=>safe(item.name)).join('、'):'—'}</p><p>老师风格：${readText(draft.teacherStyle)}</p><p>老师性别：${readText(draft.teacherGender)}</p><p>目前校内进度/需要听的知识点：${readText(draft.progress)}</p><p>其他要求：${readText(draft.otherRequirement)}</p></section></div>`;
+    return `<div class="wecom-review"><section><h3>基本信息</h3><p>方案类型：${readText(draft.consultType)}</p><p>客户姓名：${readText(draft.customerName)}${draft.customerNo?`（${safe(draft.customerNo)}）`:''}</p></section><section><h3>课程信息</h3>${courseGroups}</section><section><h3>排课要求</h3><p>开课日期：${readText(draft.start)}</p><p>排课时间要求：${readText(draft.requirement)}</p><p>附件：${draft.attachments.length?draft.attachments.map(item=>safe(item.name)).join('、'):'—'}</p><p>老师风格：${readText(draft.teacherStyle)}</p><p>老师性别：${readText(draft.teacherGender)}</p>${draft.consultType==='自组班'?'':`<p>目前校内进度/需要听的知识点：${readText(draft.progress)}</p>`}<p>其他排课要求与课程备注：${readText(draft.otherRequirement)}</p></section></div>`;
   }
   function render(resetScroll=false) {
     const previousScroll=body.scrollTop;
@@ -139,7 +139,7 @@
     footer.querySelector('#wecomDrawerPrevious').hidden = !showControls || draft.step===0;
     footer.querySelector('#wecomDrawerPrevious').textContent = coursePicker?'返回课程列表':'上一步';
     footer.querySelector('#wecomDrawerNext').hidden = !showControls || draft.step===3 || Boolean(coursePicker);
-    footer.querySelector('#wecomDrawerNext').textContent = ['选择课程','填写匹配要求','下一步'][draft.step]||'下一步';
+    footer.querySelector('#wecomDrawerNext').textContent = ['选择课程','填写排课要求','下一步'][draft.step]||'下一步';
     footer.querySelector('#wecomDrawerSubmit').hidden = !showControls || draft.step!==3;
     footer.querySelector('#wecomDrawerSubmit').textContent = '发起售前咨单';
     footer.querySelector('#wecomDrawerCancel').textContent = '取消';
@@ -157,7 +157,7 @@
     }
     if (step===2) {
       if (!draft.start) return '请选择开课日期';
-      if (!draft.requirement.trim()) return '请填写时间要求';
+      if (!draft.requirement.trim()) return '请填写排课时间要求';
       if (!draft.teacherStyle) return '请选择老师风格';
       if (!draft.teacherGender) return '请选择老师性别';
     }
@@ -386,7 +386,7 @@
       advisorName:'李春玲',start:draft.start,endMode:'FINISH_ALL',end:'',scheduleType:'此科目新排',
       timeRequirement:'vague',preciseTime:null,requirement:draft.requirement.trim(),
       attachments:draft.attachments,teacherStyles:[draft.teacherStyle],teacherGender:draft.teacherGender,
-      progress:draft.progress.trim(),otherRequirement:draft.otherRequirement.trim(),courses
+      progress:draft.consultType==='自组班'?'':draft.progress.trim(),otherRequirement:draft.otherRequirement.trim(),courses
     };
   }
   function submit(){

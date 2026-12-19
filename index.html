@@ -24,13 +24,13 @@
     <link rel="stylesheet" href="lesson-change-card.css?v=manual-replan-courses&amp;rev=e252127bd0ac">
     <link rel="stylesheet" href="precheck.css?v=20261116a&amp;rev=5d095c96afed">
     <link rel="stylesheet" href="analysis-motion.css?v=20261126-success&amp;rev=907768c50ded">
-    <link rel="stylesheet" href="flow-integration.css?v=20261110g&amp;rev=b340bb8173c8">
+    <link rel="stylesheet" href="flow-integration.css?v=unified-analysis-cards&amp;rev=b340bb8173c8">
     <link rel="stylesheet" href="workspace-tabs.css?v=20261110g&amp;rev=d2a78036e386">
     <link rel="stylesheet" href="workspace-unified.css?v=20261110g&amp;rev=f334029a81c8">
-    <link rel="stylesheet" href="smart-consult.css?v=analysis-status&amp;rev=316ef695c57c">
+    <link rel="stylesheet" href="smart-consult.css?v=analysis-status&amp;rev=b4f59c20486b">
     <link rel="stylesheet" href="create-order-legacy-extras.css?v=20261110g&amp;rev=af314b8e891d">
-    <link rel="stylesheet" href="create-order-reference.css?v=hide-form-order-names&amp;rev=a876f53ab23e">
-    <link rel="stylesheet" href="self-class.css?v=self-class-vouchers&amp;rev=465efa96f406">
+    <link rel="stylesheet" href="create-order-reference.css?v=hide-form-order-names&amp;rev=1aba0badb9ad">
+    <link rel="stylesheet" href="self-class.css?v=self-class-vouchers&amp;rev=9ec8d172076e">
     <link rel="stylesheet" href="embedded-consult.css?v=20261116c&amp;rev=910391bf4aac">
     <link rel="stylesheet" href="consult-list-v32.css?v=plan-list-fields&amp;rev=e5efc35a706a">
     <link rel="stylesheet" href="plan-course-tooltip.css?rev=d83948f355c6">
@@ -38,14 +38,14 @@
     <link rel="stylesheet" href="consult-detail-reference.css?v=formal-order-name&amp;rev=cb5e0b2253ac">
     <link rel="stylesheet" href="prototype-notes.css?v=20261116-full-tabs&amp;rev=6075fec99abb">
     <link rel="stylesheet" href="sales-order-detail-v32.css?v=package-detail-layout&amp;rev=1d5e6c67d7fb">
-    <link rel="stylesheet" href="precheck-four-categories.css?v=20261211-analysis-orders&amp;rev=291c1035c159">
-    <link rel="stylesheet" href="scheduling-drawers.css?v=class-detail-scope&amp;rev=86ccc6f62bbe">
+    <link rel="stylesheet" href="precheck-four-categories.css?v=unified-analysis-cards&amp;rev=19fda5d2a040">
+    <link rel="stylesheet" href="scheduling-drawers.css?v=requirement-image-preview&amp;rev=a0273c6ad655">
     <link rel="stylesheet" href="wecom-mobile.css?v=consult-dual-preview&amp;rev=7a57f6a3f76d">
-    <link rel="stylesheet" href="processing-order-detail.css?v=combined-schedule-dates&amp;rev=aea45a19f1e0">
+    <link rel="stylesheet" href="processing-order-detail.css?v=combined-schedule-dates&amp;rev=499e28783247">
     <link rel="stylesheet" href="self-class-order-detail.css?v=shared-order-sidebar&amp;rev=a6b9fd2cd97b">
     <link rel="stylesheet" href="student-timetable-preview.css?v=analysis-button-right&amp;rev=b245e236a604">
   -->
-  <link rel="stylesheet" data-workbench-bundle href="index.bundle.css?v=1220419528c8&amp;rev=1220419528c8">
+  <link rel="stylesheet" data-workbench-bundle href="index.bundle.css?v=90bafcaf28fb&amp;rev=90bafcaf28fb">
   <link rel="stylesheet" href="urgent-lesson-start.css?v=consult-urgent-copy&amp;rev=6aca2efd47d7">
 </head>
 <body class="sales-workspace">
@@ -290,7 +290,7 @@
           <div class="create-time-row"><span class="required">*</span> 时间要求<span class="create-colon">:</span><label><input type="radio" name="timeRequirement" value="vague" checked>模糊排课</label><label><input type="radio" name="timeRequirement" value="precise">精准排课</label></div>
           <div class="create-precise-options" id="createPreciseOptions" hidden><div class="create-precise-line"><span>星期：</span><div class="create-precise-checks"><label><input type="checkbox" name="createPreciseWeekday" value="0">星期日</label><label><input type="checkbox" name="createPreciseWeekday" value="1">星期一</label><label><input type="checkbox" name="createPreciseWeekday" value="2">星期二</label><label><input type="checkbox" name="createPreciseWeekday" value="3">星期三</label><label><input type="checkbox" name="createPreciseWeekday" value="4">星期四</label><label><input type="checkbox" name="createPreciseWeekday" value="5">星期五</label><label><input type="checkbox" name="createPreciseWeekday" value="6">星期六</label></div></div><div class="create-precise-line"><span><span class="required">*</span> 上课时间：</span><div class="create-precise-checks"><label><input type="checkbox" name="createPreciseSlot" value="08:20-10:20">08:20-10:20</label><label><input type="checkbox" name="createPreciseSlot" value="10:30-12:30">10:30-12:30</label><label><input type="checkbox" name="createPreciseSlot" value="13:30-15:30">13:30-15:30</label><label><input type="checkbox" name="createPreciseSlot" value="16:00-18:00">16:00-18:00</label><label><input type="checkbox" name="createPreciseSlot" value="18:30-20:30">18:30-20:30</label></div></div><div class="create-precise-notice">ⓘ 排课最小单位为15分钟，排课时长需要为15分钟的整数倍。</div><div class="create-custom-time-rows" id="createCustomTimeRows"></div><button type="button" class="create-add-custom-time" id="createAddCustomTime">⊕ 其它时间</button></div>
           <div class="create-requirement"><div class="student-timetable-preview-label"><label for="createRequirement"><span class="required">*</span> 排课时间要求</label><button type="button" class="student-timetable-preview-button" data-student-timetable-preview>速览学生课表</button></div><textarea id="createRequirement" maxlength="500" aria-label="排课要求" placeholder="请输入学生上课星期、时段等具体要求，例如：优先每周二，08:20—10:20；备选每周五，08:20—10:20"></textarea><span id="createRequirementCount">0/500</span></div><div data-demo-analysis-hint="schedule"></div>
-          <section class="create-other-field full formal-consult-time-supplements" id="createConsultTimeSupplements" aria-label="补充时间要求" hidden></section>
+          <section class="create-other-field full formal-consult-time-supplements" id="createConsultTimeSupplements" aria-label="补充排课要求" hidden></section>
           <div class="create-other-field full create-requirement-attachment"><label class="create-voucher-drop" id="createRequirementAttachmentDrop" for="createRequirementAttachmentInput"><span>⊕ 上传时间要求相关图片</span><small>点击上传补充信息或 将文件拖拽到此处只支持图片</small></label><input id="createRequirementAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden><div id="createRequirementAttachmentList" class="create-voucher-list"></div></div>
           <div class="create-scheduling-extra">
           <div class="create-other-field full"><span class="create-other-label"><span class="required">*</span> 老师风格</span><div class="create-choice-list" id="createTeacherStyles">
@@ -366,7 +366,7 @@
     <header><strong id="selfClassWizardTitle">创建自组班</strong><button type="button" id="selfClassClose" aria-label="关闭">×</button></header>
     <div class="self-class-steps" id="selfClassSteps"></div>
     <div class="self-class-wizard-body" id="selfClassWizardBody"></div>
-    <footer><button type="button" id="selfClassBack" class="btn plain">上一步</button><span></span><button type="button" id="selfClassCancel" class="btn plain">取消</button><button type="button" id="selfClassNextStep" class="btn primary">下一步</button></footer>
+    <footer><button type="button" id="selfClassBack" class="btn plain">上一步</button><span></span><button type="button" id="selfClassCancel" class="btn plain">取消</button><button type="button" id="selfClassNextStep" class="btn primary">下一步</button><button type="button" id="selfClassApply" class="btn plain" hidden disabled>申请</button><button type="button" id="selfClassStartScheduling" class="btn primary" hidden>发起排课</button></footer>
   </section>
   <div class="self-class-course-backdrop" id="selfClassCourseBackdrop" hidden></div><section class="self-class-course-modal" id="selfClassCourseModal" role="dialog" aria-modal="true" aria-label="添加课程" hidden><header><strong>添加课程</strong><button type="button" id="selfClassCourseClose" aria-label="关闭">×</button></header><div class="self-class-course-body" id="selfClassCourseBody"></div><footer><button type="button" class="btn plain" id="selfClassCourseCancel">取消</button><button type="button" class="btn primary" id="selfClassCourseConfirm">确认添加</button></footer></section>
   <script src="flow-demo-order.js?v=20261114a&amp;rev=289fd8bda597"></script>
@@ -374,29 +374,29 @@
   <script src="analysis-motion.js?v=analysis-header-close&amp;rev=b9e8d1cd1a43"></script>
   <script src="class-change-examples.js?v=educator-change-intake&amp;rev=08e2fe0f9e97"></script>
   <script src="class-change-orders.js?v=combined-change-orders&amp;rev=190040582676"></script>
-  <script src="processing-order-detail.js?v=original-order-info&amp;rev=e374a012316a"></script>
+  <script src="processing-order-detail.js?v=merged-self-class-course&amp;rev=9ace0d9e7302"></script>
   <script src="student-timetable-preview.js?v=preview-close&amp;rev=2c972841d648"></script>
-  <script src="self-class-requirement-images.js?v=requirement-review-images&amp;rev=99271ec28352"></script>
-  <script src="order-analysis-summary.js?v=copy-analysis-example&amp;rev=1ae2902a4638"></script>
+  <script src="self-class-requirement-images.js?v=requirement-image-preview&amp;rev=170127fa95e1"></script>
+  <script src="order-analysis-summary.js?v=requirement-image-preview&amp;rev=0db047cf86b7"></script>
   <script src="package-order-assignment.js?v=combined-pending-child-actions&amp;rev=6fea69b75966"></script>
   <script src="student-slot-locks.js?v=held-slot-owner&amp;rev=f2c0b2a251e1"></script>
-  <script src="app.js?v=educator-change-intake&amp;rev=52a478b67f7e"></script>
+  <script src="app.js?v=requirement-image-preview&amp;rev=cf81268f07b1"></script>
   <script src="course-catalog.js?v=replan-layout&amp;rev=684011fca95d"></script>
   <script src="lesson-change-card.js?v=replan-section-heading&amp;rev=6466ff8dd783"></script>
-  <script src="create-order-groups.js?v=hide-form-order-names&amp;rev=18aca0d95be3"></script>
+  <script src="create-order-groups.js?v=course-list-columns&amp;rev=f57d7a9b77b6"></script>
   <script src="create-order-form.js?v=requirement-review-images&amp;rev=2da87c971bf7"></script>
   <script src="consult-preplan-pdf.js?v=preplan-generated-at&amp;rev=bffc5d1319f4"></script>
   <script src="consult-package-picker.js?v=package-columns&amp;rev=36c2470e6461"></script>
   <script src="teacher-level-picker.js?v=2&amp;rev=dfa0c7389431"></script>
   <script src="plan-identifiers.js?v=unified-plan-status&amp;rev=5a490be021c5"></script>
-  <script src="renewal-queue-data.js?v=transfer-status&amp;rev=980b470980bd"></script>
+  <script src="renewal-queue-data.js?v=renewal-view-check&amp;rev=03f99ee82d32"></script>
   <script src="plan-course-tooltip.js?rev=3690c2a2d87a"></script>
-  <script src="scheduling-approvals.js?v=teaching-approval-types&amp;rev=bc14222c6ac2"></script>
-  <script src="smart-consult.js?v=unified-plan-status&amp;rev=d5e444dc44a0"></script>
+  <script src="scheduling-approvals.js?v=seven-approval-types&amp;rev=ea6c83b1b9c4"></script>
+  <script src="smart-consult.js?v=unified-analysis-cards&amp;rev=1b0bb779d097"></script>
   <script src="class-remarks.js?v=payment-status-remarks&amp;rev=61962d1b8ea5"></script>
-  <script src="self-class-detail.js?v=original-order-info&amp;rev=d8c1c56e1c5f"></script>
-  <script src="self-class.js?v=demo-analysis-review&amp;rev=322edda886bb"></script>
-  <script src="prototype-nav.js?v=reset-course-info&amp;rev=85468a145cfb"></script>
+  <script src="self-class-detail.js?v=self-class-reference-columns&amp;rev=74f9919e5ba0"></script>
+  <script src="self-class.js?v=consult-analysis-history&amp;rev=a092882c2c6e"></script>
+  <script src="prototype-nav.js?v=renewal-formal-mode&amp;rev=8c8e04c3d70f"></script>
   <script src="urgent-lesson-start.js?v=consult-urgent-copy&amp;rev=159daf45a76e"></script>
 </body>
 </html>

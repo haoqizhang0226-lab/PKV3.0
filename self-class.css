@@ -111,7 +111,7 @@ body.self-class-dialog-open{overflow:hidden}.self-class-wizard{position:fixed;in
 .sales-self-class-form footer{display:flex;justify-content:flex-end;gap:8px}
 @media(max-width:780px){.sales-self-class-layout{grid-template-columns:1fr}.sales-self-class-course-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sales-class-change{position:fixed;inset:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#f4f5f8;display:grid;place-items:center;padding:clamp(10px,2.45vh,34px) 12px}
-.sales-change-panel{width:min(810px,100%);height:100%;min-height:0;display:flex;flex-direction:column;background:#fff;border-radius:4px;overflow:hidden;box-shadow:0 2px 14px #17233821}
+.sales-change-panel{width:min(1240px,100%);height:100%;min-height:0;display:flex;flex-direction:column;background:#fff;border-radius:4px;overflow:hidden;box-shadow:0 2px 14px #17233821}
 .sales-change-panel>header{justify-content:space-between}
 .sales-change-panel>header button,.sales-class-secondary>header button{border:0;background:none;color:#858d98;font-size:22px;cursor:pointer;padding:2px}
 .sales-change-body{flex:1;overflow:auto;padding:26px 30px 22px 23px;scrollbar-color:#c6cfd9 transparent;scrollbar-width:thin}
@@ -127,13 +127,13 @@ body.self-class-dialog-open{overflow:hidden}.self-class-wizard{position:fixed;in
 .sales-change-body .sales-change-subtypes[hidden]{display:none}
 .sales-change-choices{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
 .sales-change-choices label{display:inline-flex;align-items:center;gap:8px;color:#606060;cursor:pointer}
-.sales-change-body input{width:13px;height:13px;margin:0;accent-color:#3284eb;vertical-align:middle}
+.sales-change-body input:is([type="checkbox"],[type="radio"]){width:13px;height:13px;margin:0;accent-color:#3284eb;vertical-align:middle}
 .sales-change-body input[type="checkbox"]{appearance:none;border:1px solid #d3dbe6;border-radius:2px;background:#fff;display:inline-grid;place-content:center}
 .sales-change-body input[type="checkbox"]:disabled{background:#edf1f7}
 .sales-change-body input[type="checkbox"]:is(:checked,:indeterminate){background:#3284eb;border-color:#3284eb;color:#fff}
 .sales-change-body input[type="checkbox"]:checked::after{content:"✓";font-size:10px;line-height:1}
 .sales-change-body input[type="checkbox"]:indeterminate::after{content:"−";font-size:11px;line-height:1}
-.sales-change-body input:enabled{cursor:pointer}
+.sales-change-body input:is([type="checkbox"],[type="radio"]):enabled{cursor:pointer}
 .sales-change-body em{font-style:normal;color:#e56268}
 .sales-change-reasons{margin-top:4px}
 .sales-change-reasons>h3{margin-bottom:11px}

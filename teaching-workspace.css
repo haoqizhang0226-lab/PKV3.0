@@ -137,8 +137,9 @@ body.teaching-page{margin:0;color:#25354a;background:#f8f9fb;font:12px/1.5 "Micr
 .teaching-approval-embedded .teaching-approval-time-chip{display:inline-grid;place-items:center;min-height:28px;padding:0 8px;background:#e9f5e1;color:#43a71d;font-size:12px}
 .teaching-approval-embedded .teaching-approval-scheduled-session{width:100%;display:grid;grid-template-columns:max-content max-content minmax(0,1fr);align-items:center;gap:6px;padding:0;font-size:11px;color:#414a57}
 .teaching-approval-embedded .teaching-approval-outcome:not([hidden]){display:grid;gap:13px;margin-bottom:6px}
-.teaching-approval-embedded .teaching-approval-outcome>div{display:flex;justify-content:space-between;gap:10px;line-height:1.45;color:#626c7b}
-.teaching-approval-embedded .teaching-approval-outcome>div>span:last-child{text-align:right;color:#343434}
+.teaching-approval-embedded .teaching-approval-outcome-group{display:grid;gap:12px}
+.teaching-approval-embedded .teaching-approval-outcome-group>div{display:flex;justify-content:space-between;gap:10px;line-height:1.45;color:#626c7b}
+.teaching-approval-embedded .teaching-approval-outcome-group>div>span:last-child{text-align:right;color:#343434}
 .teaching-approval-embedded .teaching-approval-outcome .teaching-approval-pass{color:#4aa824!important}
 .teaching-approval-embedded .teaching-approval-outcome .teaching-approval-reject{color:#ff5a66!important}
 .teaching-approval-embedded .teaching-approval-dialog>footer{height:59px;padding:8px 15px;gap:14px;background:#fff;border:0}
@@ -275,27 +276,33 @@ body.teaching-page{margin:0;color:#25354a;background:#f8f9fb;font:12px/1.5 "Micr
 body:not(.teaching-approval-embedded) .teaching-approval-backdrop { z-index: 100002; inset: 0; background: #0004; }
 body:not(.teaching-approval-embedded) .teaching-approval-dialog {
   z-index: 100003; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px));
-  min-height: 0; height: 720px; max-height: calc(100dvh - 40px); border-radius: 6px;
+  min-height: 0; height: auto; max-height: calc(100dvh - 40px); border-radius: 6px;
 }
 body:not(.teaching-approval-embedded) .teaching-approval-dialog > header { height: 49px; padding-inline: 20px; }
 body:not(.teaching-approval-embedded) .teaching-approval-dialog-body { min-height: 0; overscroll-behavior: contain; padding: 20px; }
 body:not(.teaching-approval-embedded) .teaching-approval-details { padding: 0; border: 0; }
-body:not(.teaching-approval-embedded) .teaching-approval-dialog :is(.teaching-approval-details,.teaching-approval-schedule) + section { margin-top: 20px; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog-body > section:not([hidden]) + section { margin-top: 22px; }
 body:not(.teaching-approval-embedded) .teaching-approval-dialog h3 {
   display: flex; align-items: center; gap: 6px; color: #364151; font-size: 15px; font-weight: 500;
 }
 body:not(.teaching-approval-embedded) .teaching-approval-dialog h3::before { content: ""; width: 4px; height: 14px; background: #3188ed; }
-body:not(.teaching-approval-embedded) #teachingApprovalFacts, .teaching-approval-travel ul {
+body:not(.teaching-approval-embedded) #teachingApprovalFacts, .teaching-approval-context-card ul {
   display: grid; gap: 16px 24px; padding: 18px 19px; margin: 0;
   border: 1px solid #d4e5ff; border-radius: 5px; background: #f6f9fc;
 }
 body:not(.teaching-approval-embedded) #teachingApprovalFacts > div { display: flex; align-items: baseline; gap: 4px; padding: 0; background: transparent; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
 body:not(.teaching-approval-embedded) #teachingApprovalFacts dt { flex: none; color: #666; }
 body:not(.teaching-approval-embedded) #teachingApprovalFacts dt::after { content: "："; }
 body:not(.teaching-approval-embedded) #teachingApprovalFacts dd { margin: 0; color: #292929; font-weight: 500; }
-.teaching-approval-travel ul { list-style: none; gap: 10px; }
-.teaching-approval-travel time { margin-right: 10px; color: #666; }
-#teachingApprovalContext time { margin-right: 0; }
+.teaching-approval-context-card ul { list-style: none; gap: 10px; overflow-wrap: anywhere; }
+.teaching-approval-context-card + .teaching-approval-context-card { margin-top: 22px; }
+.teaching-approval-context-label { margin-inline-end: 5px; color: #666; }
+.teaching-approval-embedded .teaching-approval-context-card { margin: 0 0 16px; }
+.teaching-approval-embedded .teaching-approval-context-card ul { padding: 17px 15px; background: #f0f6fd; border: 0; line-height: 1.65; }
+.teaching-approval-embedded #teachingApprovalDetailsTitle::before,.teaching-approval-embedded .teaching-approval-schedule-title h3::before { content: ""; display: inline-block; width: 4px; height: 14px; margin-inline-end: 6px; vertical-align: -1px; border-radius: 2px; background: #3486ee; }
+.teaching-approval-embedded .teaching-approval-schedule-wrap { display: none; }
+.teaching-approval-embedded #teachingApprovalScheduleDays > div { grid-template-columns: minmax(90px,1fr) minmax(0,2fr); }
 body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap { border-color: #eaeaea; }
 body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap table { min-width: 400px; }
 body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap :is(th,td) {
@@ -304,24 +311,24 @@ body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap :is(th,td
 body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap th, body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap tbody tr:nth-child(even) { background: #f7f7f7; }
 .teaching-approval-dialog .is-conflict td, .teaching-approval-embedded .teaching-approval-scheduled-session.is-conflict span:not(.teaching-approval-time-chip) { color: #e4484e; }
 .teaching-approval-embedded .teaching-approval-scheduled-session .teaching-approval-time-chip {
-  display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none;
-  color: #414a57; font-size: 11.5px; font-variant-numeric: normal;
+  min-height: 28px; font-size: 11px;
 }
 body:not(.teaching-approval-embedded) .teaching-approval-outcome:not([hidden]) {
-  display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 9px 14px;
+  display: grid; gap: 10px;
   margin: 12px 0 8px; padding: 0; border: 0; background: none; color: #666;
 }
-body:not(.teaching-approval-embedded) .teaching-approval-outcome > div { display: flex; gap: 4px; }
-body:not(.teaching-approval-embedded) .teaching-approval-outcome > div:nth-child(4) { grid-column: 1/-1; }
-body:not(.teaching-approval-embedded) .teaching-approval-outcome > div > span:last-child { color: #252525; }
-body:not(.teaching-approval-embedded) .teaching-approval-outcome > div > .teaching-approval-pass:last-child { color: #43a810; }
-body:not(.teaching-approval-embedded) .teaching-approval-outcome > div > .teaching-approval-reject:last-child { color: #ef4048; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px 14px; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group > div { display: flex; gap: 4px; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group > div:nth-child(4) { grid-column: 1/-1; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group > div > span:last-child { color: #252525; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group .teaching-approval-pass:last-child { color: #43a810; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group .teaching-approval-reject:last-child { color: #ef4048; }
 body:not(.teaching-approval-embedded) .teaching-approval-dialog > footer button { min-width: 80px; }
 body:not(.teaching-approval-embedded) #teachingApprovalPass { color: #fff; background: #4bc415; border-color: transparent; }
 body:not(.teaching-approval-embedded) .teaching-approval-dialog:not(.is-rejecting) #teachingApprovalReject { color: #f34e55; background: #fce0e1; border-color: transparent; }
 body:not(.teaching-approval-embedded) .teaching-approval-dialog.is-rejecting #teachingApprovalReject { color: #fff; background: #3483e9; border-color: transparent; }
 @media (max-width: 600px) {
-  body:not(.teaching-approval-embedded) .teaching-approval-outcome:not([hidden]) { grid-template-columns: 1fr; }
+  body:not(.teaching-approval-embedded) :is(#teachingApprovalFacts,.teaching-approval-outcome-group) { grid-template-columns: 1fr; }
 }
 
 .teaching-submenu button[data-teaching-page="approval"] { display:flex; align-items:center; gap:6px; padding-right:7px; }

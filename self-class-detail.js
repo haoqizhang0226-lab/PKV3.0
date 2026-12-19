@@ -2,7 +2,7 @@
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const show = value => esc(value === '' || value == null ? '--' : value);
   const changeTypes = ['取消课节','非换老师','换老师'];
-  const nonTeacherChangeTypes = ['变更授课模式','变更上课时间','变更校区','变更教室','变更时长'];
+  const {nonTeacherChangeTypes,isSelfClassOrder,submittedCourses}=window.processingOrderDetail;
   const reasonGroups = [
     ['老师原因',['病假','休假','公司活动','课程冲突','原老师时间不合适','授课风格与学生不符','课程内容讲完']],
     ['学生原因',['私事','病假','学校活动','与学校上课时间冲突','忘记上课','客诉','调整上课频次']],
@@ -22,11 +22,18 @@
 
   function classData(row) {
     const sample = row.id==='sample-0';
-    const classOrders = allOrders.filter(item=>!item.change&&(item.classNumber===row.number||item.className===row.name||item.course===row.name+'-新增'));
+    const assignment=window.packageOrderAssignment;
+    const candidates=allOrders.filter(item=>!item.change&&(item.attribute||item.property)!=='变更排课单'&&
+      (row.type!=='自组班'||isSelfClassOrder(item)))
+      .flatMap(item=>assignment.combined(item)?[...assignment.children(item),...assignment.detachedOrders(item)]:[item]);
+    const classNameMatches=item=>item.className===row.name||item.course===row.name+'-新增';
+    const numberMatches=candidates.filter(item=>row.number&&[item.classNumber,item.classNo].includes(row.number));
+    const classOrders=numberMatches.length?numberMatches.sort((a,b)=>Number(classNameMatches(b))-Number(classNameMatches(a)))
+      :candidates.filter(classNameMatches);
     const order = classOrders.find(item=>item.attribute==='新增排课单'&&item.submission)||classOrders[0];
     const scheduledOrder=classOrders.find(item=>item.scheduleCompletion?.lessons?.length);
     const submission = order?.submission || row.submission || (sample ? sampleSubmission : {});
-    const courses = submission.courses?.length?submission.courses:(submission.packages||[]).flatMap(pack=>pack.courses||[]);
+    const courses = submittedCourses(submission);
     const sourceLessons = scheduledOrder?.scheduleCompletion.lessons || (sample ? sampleLessons : []);
     const lessons = sourceLessons.map(lesson=>{
       const [start,end] = (lesson.time||lesson.slot||'').split(/\s*[-~～至—–]\s*/);
@@ -67,27 +74,16 @@
       [course.subject||course.name,course.board,course.grade,course.mode,course.currentTeacher||course.teacher||row.teacher,course.campus,course.hours].map(show)));
   }
 
-  function requirementDetails({submission,order}) {
-    if(!Object.keys(submission).length)return '<p class="sales-class-content">暂无关联排课单</p>';
-    if(submission.selfClass||order?.type==='自组班排课单'){
-      return window.orderAnalysisSummary.selfClassDetailGroups({submission,supplements:order?.supplements,descriptionList:true})
-        .map(({title,fields})=>`<section class="sales-class-detail-group"><h3>${title}</h3><dl class="sales-class-requirements">${fields.map(([label,value,options])=>options?.history
-          ?`<div class="sales-class-history">${value}</div>`:`<div><dt>${esc(label)}</dt><dd>${show(value)}</dd></div>`).join('')}</dl></section>`).join('');
-    }
-    const groups = window.orderAnalysisSummary.fieldGroups({submission,supplements:order?.supplements});
-    const fields = new Map(groups.flatMap(group=>group.fields).map(([label,value])=>[label,value]));
-    const line = (label,value) => '<div><dt>'+esc(label)+'</dt><dd>'+show(value)+'</dd></div>';
-    const remarks = window.orderAnalysisSummary.historyMarkup('要求备注',{
-      text:submission.originalTimeRequirement??(submission.requirement||window.orderAnalysisSummary.preciseDescription(submission.preciseTime)),
-      attachments:submission.requirementAttachments,supplements:order?.supplements
-    });
-    const dateRange = [fields.get('开课日期'),fields.get('结课日期')].filter(Boolean).join(' ～ ');
-    const extra=submission.extra||{};
-    const additional = [['排课类型',fields.get('排课类型')],['其他排课要求',extra.otherRequirement],['学习目的',fields.get('学习目的')]]
-      .filter(([,value])=>value).map(([label,value])=>line(label,value)).join('');
-    return '<dl class="sales-class-content sales-class-requirements">'+line('要求时间',submission.time)+
-      '<div class="sales-class-history">'+remarks+'</div>'+line('课程时间',dateRange)+
-      line('课程备注',extra.courseNote)+line('凭证',(extra.vouchers||[]).map(file=>file?.name||file).join('、')||submission.credential)+additional+'</dl>';
+  function requirementDetails({submission,order,row}) {
+    const selfClass=row.type==='自组班'||submission.selfClass||order?.type==='自组班排课单';
+    if(!Object.keys(submission).length)return section('排课要求','<p class="sales-class-content">暂无关联排课单</p>')+
+      (selfClass?'':section('其他信息','<p class="sales-class-content">暂无数据</p>'));
+    const analysis=window.orderAnalysisSummary;
+    const options={...order,submission,descriptionList:true};
+    const groups=selfClass?analysis.selfClassDetailGroups({...options,showImages:true}):analysis.fieldGroups(options);
+    return groups.map(({title,fields})=>section(title,
+      `<dl class="sales-class-content sales-class-requirements">${fields.map(([label,value,options])=>options?.history
+        ?`<div class="sales-class-history">${value}</div>`:`<div><dt>${esc(label)}</dt><dd>${show(value)}</dd></div>`).join('')}</dl>`)).join('');
   }
 
   function selfClassRoster({row,order,submission}){
@@ -111,7 +107,6 @@
   function selfClassMarkup(data){
     const {row,submission,order,courses,lessons,level}=data;
     const info={...submission.selfClass,...row.classInfo};
-    const extra=submission.extra||{};
     const field=(label,value)=>`<div><dt>${label}</dt><dd>${show(value)}</dd></div>`;
     const link=(text,action)=>`<button class="sales-class-link" type="button" ${action}>${text}</button>`;
     const basics=[
@@ -140,25 +135,13 @@
       ];
       return [...fields,`<div class="sales-self-class-student-actions">${actions.join('')}</div>`];
     });
-    const analysis=window.orderAnalysisSummary;
-    const method=submission.preciseTime?'精准排课':submission.time;
-    const description=submission.originalTimeRequirement??(submission.requirement||analysis.preciseDescription(submission.preciseTime)||info.description);
-    const remarks=analysis.historyMarkup('排课时间要求',{
-      text:[method,description].filter(Boolean).join('\n'),attachments:submission.requirementAttachments??info.uploaded,
-      supplements:order?.supplements,descriptionList:true,showImages:true
-    });
-    const dates=submission.start&&submission.end?`${submission.start} ~ ${submission.end}`:submission.start||submission.end;
-    const requirements=`<dl class="sales-class-content sales-class-requirements">
-      <div class="sales-class-history">${remarks}</div>
-      ${field('课时时间',dates)}${field('课程备注',extra.courseNote??info.notes)}
-      ${field('凭证',(extra.vouchers||[]).map(file=>file?.name||file).join('、')||submission.credential)}</dl>`;
     return `<div class="sales-class-layout sales-self-class-layout">${section('班级信息',left,closed?'':link('编辑','data-class-edit'))}<div class="sales-class-main">
       ${section('课程信息'+levelBadge,`<dl class="sales-self-class-course-meta">${courseMeta.map(([label,value])=>field(label,value)).join('')}</dl>
         <div class="sales-class-includes">包含课程 <small>班级所需课时 ${show(row.hours)} 课时</small></div>
         ${selfClassTable('包含课程',courseHeadings,courseRows)}`)}
       ${section('排课信息',schedule,`<div class="sales-class-actions"><button class="btn primary" type="button" data-class-plan>课程规划</button>${link('查看变更历史 ›','data-class-history')}</div>`)}
       ${section('学生列表',selfClassTable('学生列表',['学生姓名','进班状态','课程顾问','专属班主任','classin','在读学校','在读年级','加入时间','订单','操作'],roster),closed?'':link('⊕ 加入我的学生','data-class-add-student'))}
-      ${section('排课单详情',requirements)}</div></div>`;
+      ${requirementDetails(data)}</div></div>`;
   }
 
   function detailMarkup(data) {
@@ -185,7 +168,7 @@
     return '<div class="sales-class-layout">'+section('班级信息','<dl class="sales-class-content sales-class-meta">'+
       info.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+show(value)+'</dd></div>').join('')+'</dl>')+
       '<div class="sales-class-main">'+section('课程信息'+levelBadge,'<div class="sales-class-content"><div class="sales-class-includes">包含课程 <small>班级所需课时 '+show(row.hours)+' 课时</small></div>'+courseTable(data)+'</div>')+
-      section('排课信息','<div class="sales-class-content sales-class-schedule">'+schedule+columnMenu+'</div>',tools)+section('排课单详情',requirementDetails(data))+'</div></div>';
+      section('排课信息','<div class="sales-class-content sales-class-schedule">'+schedule+columnMenu+'</div>',tools)+requirementDetails(data)+'</div></div>';
   }
 
   const drawer=document.createElement('dialog');
@@ -245,15 +228,15 @@
     change.innerHTML='<form class="sales-change-panel">'+dialogHeader('salesClassChangeTitle','排课单变更')+
       '<div class="sales-change-body"><section><h3>排课信息</h3>'+table('待选课节',['<input type="checkbox" id="salesChangeAll" aria-label="全选可变更课节" '+(current.lessons.some(lesson=>!lesson.confirmed)?'':'disabled')+'>','课节数','上课日期','星期','上课时间','授课老师','上课形式','状态'],rows,'暂无排课记录')+
       '</section><section class="sales-change-selection"><h3>变更课程</h3><div id="salesChangeSelected"></div></section>'+
-      '<section class="change-original-course-info" id="salesChangeCourseInfo" hidden><h3>原排课单信息</h3><div></div></section>'+
       '<label class="sales-change-field"><span><em>*</em> 变更要求</span><textarea name="requirement" maxlength="1000" required></textarea></label>'+window.orderAnalysisSummary.demoAnalysisHint('change')+
       '<fieldset><legend><em>*</em> 变更类型</legend><div class="sales-change-choices">'+changeTypes.map(type=>
         '<label><input type="radio" name="type" value="'+esc(type)+'" required>'+esc(type)+'</label>').join('')+'</div>'+
         '<fieldset class="sales-change-subtypes" aria-label="非换老师的具体变更项（选填）" hidden disabled>'+checks('subtype',nonTeacherChangeTypes)+'</fieldset></fieldset>'+
+      '<section class="change-original-course-info" id="salesChangeCourseInfo" hidden><h3>原排课单信息</h3><div></div></section>'+
       '<fieldset><legend><em>*</em> 变更原因</legend>'+reasonGroups.map(([group,reasons])=>'<div class="sales-change-reasons"><h3>'+group+'</h3>'+checks('reason',reasons,group+' / ')+'</div>').join('')+
       '<label class="sales-change-field sales-change-other">其他原因<span><textarea name="other" maxlength="200" placeholder="请输入原因"></textarea><output>0/200</output></span></label></fieldset>'+
       '<fieldset><legend><em>*</em> 老师时间是否已沟通</legend><div class="sales-change-choices"><label><input type="radio" name="discussed" value="是" required>是</label><label><input type="radio" name="discussed" value="否">否</label></div></fieldset></div>'+
-      '<footer><span role="alert"></span><button type="button" class="btn plain" data-class-close>取消</button><button type="submit" class="btn primary">申请</button></footer></form>';
+      '<footer><span role="alert"></span><button type="button" class="btn plain" data-class-close>取消</button><button type="submit" class="btn plain" value="legacy">申请</button><button type="submit" class="btn primary" value="smart">发起变更</button></footer></form>';
     renderSelection();
     change.showModal();
     change.querySelector('.sales-change-body').scrollTop=0;
@@ -261,6 +244,12 @@
 
   const courseEdits=new Map();
   let shownCourses=[];
+  function originalCourseValues({source,lessons}){
+    const course=window.processingOrderDetail.sourceCourseValues(source,current.submission.extra);
+    if(current.row.type==='自组班')return course;
+    const teacher=lessons[0]?.teacher;
+    return {...course,currentTeacher:course.currentTeacher??teacher?.name??teacher};
+  }
   function affectedCourseEntries(lessons){
     const normalize=value=>String(value??'').trim().toLowerCase();
     const matched=new Map();
@@ -295,10 +284,11 @@
     const courseInfo=change.querySelector('#salesChangeCourseInfo');
     courseInfo.hidden=!chosen.length||(!editable&&type!=='非换老师');
     shownCourses=courseInfo.hidden?[]:affectedCourseEntries(chosen.map(control=>current.lessons[Number(control.value)]));
-    const {sourceCourseValues,renderSourceCourseTable}=window.processingOrderDetail;
-    courseInfo.lastElementChild.innerHTML=courseInfo.hidden?'':renderSourceCourseTable(shownCourses.map(({source})=>({
-      ...sourceCourseValues(source,current.submission.extra),...(editable?courseEdits.get(source):null)
-    })),editable);
+    const {renderSourceCourseTable}=window.processingOrderDetail;
+    const selfClass=current.row.type==='自组班';
+    courseInfo.lastElementChild.innerHTML=courseInfo.hidden?'':renderSourceCourseTable(shownCourses.map(entry=>({
+      ...originalCourseValues(entry),...(editable?courseEdits.get(entry.source):null)
+    })),editable,{includeTeacherDiscussion:false,selfClass});
   }
 
   change.addEventListener('change',event=>{
@@ -316,10 +306,7 @@
   change.addEventListener('input',event=>{
     if(event.target.name==='other')change.querySelector('output').textContent=event.target.value.length+'/200';
     const row=event.target.closest('#salesChangeCourseInfo tbody tr');
-    if(row){
-      const {source}=shownCourses[row.sectionRowIndex];
-      courseEdits.set(source,{...courseEdits.get(source),[event.target.name]:event.target.value});
-    }
+    if(row)courseEdits.set(shownCourses[row.sectionRowIndex].source,window.processingOrderDetail.readSourceCourseEdits(row));
   });
   change.addEventListener('submit',event=>{
     event.preventDefault();
@@ -335,16 +322,14 @@
     if(!changeTypes.includes(type))return notice('请选择变更类型',change.querySelector('[name="type"]'));
     if(!reasons.length&&!other)return notice('请选择或填写变更原因',change.querySelector('[name="reason"]'));
     const {row,scheduledOrder}=current;
-    const submission=scheduledOrder?.submission||current.submission;
-    const courses=submission.courses||current.courses;
+    const selfClass=row.type==='自组班';
+    const submission=selfClass?current.submission:scheduledOrder?.submission||current.submission;
     const dates=selected.map(lesson=>lesson.date).sort();
     const entries=affectedCourseEntries(selected);
-    const affected=entries.length?entries.map(({source})=>source):courses;
-    const courseInfo=type==='取消课节'?[]:entries.map(({source})=>{
-      const changes=type==='换老师'?{...courseEdits.get(source)}:{};
-      for(const field of Object.keys(changes))changes[field]=changes[field].trim();
-      if('teacherStyles' in changes)changes.teacherStyles=changes.teacherStyles.split(/[、，,]+/).map(style=>style.trim()).filter(Boolean);
-      return {...window.processingOrderDetail.sourceCourseValues(source,current.submission.extra),...changes};
+    const affected=entries.length?entries.map(({source})=>source):current.courses;
+    const courseInfo=type==='取消课节'?[]:entries.map(entry=>{
+      const changes=type==='换老师'?courseEdits.get(entry.source):null;
+      return {...originalCourseValues(entry),...changes};
     });
     const selectedCourses=entries.map(({source,lessons},index)=>({...source,...courseInfo[index],
       hours:lessons.reduce((sum,lesson)=>sum+lessonHours(lesson),0)}));
@@ -357,18 +342,19 @@
         start:dates[0],end:changesTime?'':dates.at(-1),endMode:changesTime?'FINISH_ALL':'SPECIFIED_DATE',
         requirement,originalTimeRequirement:requirement,preciseTime:null,time:'模糊排课',requirementAttachments:[],
         consultTimeSupplements:[],extra:{},
-        salesClassChange:{...changeData,classNumber:row.number,className:row.name,originalOrderName:scheduledOrder?.course||current.order?.course,
-          originalOrderId:current.order?.id||scheduledOrder?.id,originalSubmission:{courses:affected,extra:current.submission.extra},
+        salesClassChange:{...changeData,classNumber:row.number,className:row.name,originalOrderName:current.order?.course||scheduledOrder?.course,
+          originalOrderId:current.order?.id||scheduledOrder?.id,originalSubmission:{courses:affected,extra:current.submission.extra,
+            ...(selfClass?{selfClass:current.submission.selfClass}:{})},
           classTeacher:row.homeroom||current.order?.classTeacher||(row.id==='sample-0'?'李春玲':''),
           ...(row.type==='自组班'?{classOwner:current.order?.classOwner||submission.selfClass?.classOwner,
             students:selfClassRoster(current).filter(student=>student.status!=='已退班')}:{}),
           orderType:row.type==='自组班'?'自组班排课单':'1V1排课单'}
       };
       change.close();
-      if(type!=='取消课节'){
+      if(event.submitter?.value==='smart'){
         drawer.close();
         submitOrderForPrecheck(submitted);
-      }else if(createDemoOrder(submitted))toast('取消课节申请已提交');
+      }else if(createDemoOrder(submitted))toast(type==='取消课节'?'取消课节申请已提交':'排课变更申请已提交');
       return;
     }
     const order=createDemoOrder({...submission,courses:courseInfo.length?selectedCourses:affected,packages:[],start:dates[0],end:dates.at(-1),endMode:'SPECIFIED_DATE',

@@ -24,7 +24,7 @@
 .ai-precheck-detail-label{color:#737b83}
 .ai-precheck-detail-list .requirement-history{padding:0;color:#434950;font-size:13px;line-height:1.9}
 .ai-precheck-detail-list .requirement-history-title{color:#737b83;font-weight:400;font-size:inherit}
-.ai-precheck-detail-list .requirement-history-entry{color:inherit}
+.ai-precheck-detail-list .requirement-history-entry.is-original{color:inherit}
 .ai-precheck-detail-colon{color:#59616a}
 .ai-precheck-detail-value{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .ai-precheck-detail-value.multiline{line-height:1.85}
@@ -99,6 +99,10 @@
 :is(#aiPrecheckResultHeading,.smart-consult-issue-heading)>[data-status="已通过"]{padding:3px 9px;border:1px solid #c4e7d1;border-radius:4px;background:#eef9f2;color:#237846;font-size:12px}
 .sales-workspace #aiPrecheckResultHeading>span::before{content:none}
 .smart-consult-issue-result>.analysis-followup{margin-inline:0}
+.consult-readonly-course-meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:10px 12px;color:#344b68;font-size:12px}
+.consult-readonly-course-meta>div{display:flex;gap:8px;min-width:0}
+.consult-readonly-course-meta dt{flex:none;color:#61748e}
+.consult-readonly-course-meta dd{margin:0;overflow-wrap:anywhere}
 .ai-precheck-drawer[data-mode="success"] .analysis-followup-dates,
 .ai-precheck-drawer[data-mode="loading"] .analysis-followup-dates{display:none}
 .ai-precheck-drawer[data-mode="success"] .ai-precheck-header,

@@ -372,5 +372,8 @@
 .smart-consult-form-table.create-columns th:nth-child(9) { width: 9%; }
 .smart-consult-form-table select:disabled,.smart-consult-create-form .smart-consult-form-table select:disabled{background:#f4f6fa;color:#9ca9ba;cursor:not-allowed}
 .smart-consult-issue-heading>[data-status="已通过"]{border-color:#c4e7d1;color:#237846;background:#eef9f2}
-.smart-consult-issue-result .smart-consult-issue-heading{justify-content:flex-start}
+.smart-consult-issue-result .smart-consult-issue-heading{justify-content:flex-start;gap:8px 12px;padding:0 0 14px;margin:0 0 12px;border-bottom:1px solid #e7ecf3}
+.smart-consult-issue-result #consultIssueHeading{margin:0;color:#24364e;font-size:16px;font-weight:600;line-height:1.4}
+#consultDrawer .smart-consult-issue-heading>.educator-analysis-badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:11px;line-height:1.45;white-space:nowrap}
+.smart-consult-issue-result .smart-consult-issue-heading>.educator-analysis-badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
 .smart-consult-issue-heading :is(.analysis-followup-label,#consultAnalysisReview){margin-inline-start:auto}
