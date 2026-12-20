@@ -1,10 +1,10 @@
 window.homeroomRenewalForm = (() => {
-  const { divisionForSystem, catalogFor, planPackageHeading, planDivisions, systemsFor, itemsFor, planSystemLabel,
+  const { divisionForSystem, catalogFor, consultCourseItem,
     consultProgressField, consultStudentLevels: levels, consultCampuses: campuses } = window.prototypeCourseCatalog;
   const levelPicker = window.teacherLevelPicker;
   const originalSubject = '历史科目续排';
   const purchasedExpansion = '已购课时包扩科';
-  const newSubject = '未购课时包扩科';
+  const newSubject = '未购买课程包扩科';
   const isHistorical = entry => entry?.isHistoricalCourse ?? ['历史科目续排','原科目续排'].includes(entry?.kind);
   const hasPurchasedPackage = entry => entry?.purchasedPackage ?? isHistorical(entry);
   const students = ['授课反馈产品验收', '刘大礼', '陈同学'];
@@ -44,7 +44,7 @@ window.homeroomRenewalForm = (() => {
   };
   const blankHistoryRow=()=>({course:'',hours:''});
   const blankHistoryGroup = () => historyGroupFor('',[blankHistoryRow()]);
-  const blankExpansionGroup = () => ({ package: '', division: '', system: '', item: '', teacherLevels: ['普通'], rows: [] });
+  const blankExpansionGroup = (purchased=false) => ({ package: '', division: '', system: '', item: '', ...(purchased?{}:{teacherLevels:['普通']}), rows: [] });
   const initialState = () => ({
     student: '',
     historical: [],
@@ -52,9 +52,6 @@ window.homeroomRenewalForm = (() => {
     expansion: []
   });
   const trashIcon = '<svg class="hr-renewal-trash" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l.5 1H14v1.5H2V3h3.5L6 2zm-3 3h10l-.7 9H3.7L3 5z"/></svg>';
-  const packageOptions = () => planDivisions.flatMap(division => systemsFor(division).flatMap(system =>
-    itemsFor(division, system).map(item => ({ division, system, item,
-      label: [division, planSystemLabel(system), item].filter(Boolean).join(' / ') }))));
   const option = (value, selected, label = value) =>
     `<option value="${safe(value)}"${String(selected) === String(value) ? ' selected' : ''}>${safe(label)}</option>`;
   const choices = (values, selected, placeholder = '请选择') => option('', selected, placeholder)
@@ -68,7 +65,7 @@ window.homeroomRenewalForm = (() => {
   const hoursStepper = (value,label) =>
     `<span class="hr-renewal-hours"><button type="button" class="hr-button" data-hour-adjust="-0.25" aria-label="减少课时">−</button>${hoursInput(value,label)}<button type="button" class="hr-button" data-hour-adjust="0.25" aria-label="增加课时">+</button></span>`;
   const groupHours = group => group.rows.reduce((sum,row)=>sum+(Number(row.hours)||0),0);
-  const table = (columns, rows, empty, heading='', captionAction='') => `<div class="hr-table-scroll"><table class="hr-table hr-renewal-table"><caption class="plan-course-table-caption" ${heading?'':'hidden'}><span class="hr-renewal-caption-row"><span class="hr-renewal-caption-text">${safe(heading)}</span>${captionAction}</span></caption><thead><tr>${columns.map(label =>
+  const table = (columns, rows, empty, heading='', captionAction='') => `<div class="hr-table-scroll"><table class="hr-table hr-renewal-table">${heading?`<caption class="plan-course-table-caption"><span class="hr-renewal-caption-row"><span class="hr-renewal-caption-text">${safe(heading)}</span>${captionAction}</span></caption>`:''}<thead><tr>${columns.map(label =>
     `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows || `<tr><td colspan="${columns.length}" class="hr-empty">${empty}</td></tr>`}</tbody></table></div>`;
   const courseName = (item, course) => [item, course.subject, course.board, course.grade, course.mode]
     .filter(value => value && value !== '--').join('-');
@@ -76,10 +73,10 @@ window.homeroomRenewalForm = (() => {
   function open(dialog, onSave, onTransfer, formalActions) {
     const formState = initialState();
     const packages = () => history[formState.student] || {};
-    const unpaidPackages=()=>{
-      const purchased=Object.keys(packages()).map(name=>historyGroupFor(name));
-      return packageOptions().filter(option=>!purchased.some(pack=>pack.system===option.system&&pack.item===option.item));
-    };
+    const selectedHistoricalGroups=()=>formState.historical.filter(group=>group.package&&group.rows.some(row=>row.course));
+    const configuredExpansionGroups=()=>[...formState.purchasedExpansion,...formState.expansion].filter(group=>group.item);
+    const canContinueManually=()=>selectedHistoricalGroups().length>0&&!configuredExpansionGroups().some(group=>group.rows.length);
+
     const historyGroup = group => {
       const record = packages()[group.package];
       const packageNames = Object.keys(packages()).filter(name => name === group.package ||
@@ -111,18 +108,19 @@ window.homeroomRenewalForm = (() => {
         <td>${safe(row.mode)}</td><td>${field('campus', campuses, row.campus, '校区', row.mode === '线上' ? '—' : '请选择', row.mode === '线上')}</td>
         <td>${hoursStepper(row.hours,'课时')}</td>
         <td>${action('remove-row', '移除')}</td></tr>`).join('');
-      const packageLabel=purchased?group.package:window.consultPackagePicker.label(group);
-      const packageChoices=purchased?Object.keys(packages()).filter(name=>name===group.package||
-        !formState.purchasedExpansion.some(other=>other.package===name)):unpaidPackages().map(option=>option.label);
-      const teacherLevel = levelPicker.requiredLevels(group.teacherLevels)[0];
+      const packageChoices=Object.keys(packages()).filter(name=>name===group.package||
+        !formState.purchasedExpansion.some(other=>other.package===name));
+      const packageField=purchased?
+        `<label>选择课时包${field('package-select',packageChoices,group.package,'选择课时包',formState.student?'请选择课时包':'请先选择学生',!formState.student)}</label>`:
+        `<label>课程包<button type="button" class="consult-package-field" data-renewal-action="choose-package" aria-haspopup="dialog" aria-expanded="false" ${formState.student?'':'disabled'}>${safe(window.consultPackagePicker.label(group)||(formState.student?'请选择课程包':'请先选择学生'))}<span aria-hidden="true">⌄</span></button></label>`;
+      const teacherLevelField=purchased?'':`<div class="hr-renewal-teacher-levels"><span>教师级别 <b aria-hidden="true">*</b></span>
+        ${levelPicker.render(group.teacherLevels,'data-renewal-teacher-levels',{required:true})}</div>`;
+      const addCourse=action('choose-course',purchased?'添加科目':'＋ 添加科目',!group.item,'hr-renewal-caption-action');
       return `<div class="hr-renewal-group" data-renewal-group="${groupType}" data-index="${index}">
-        <div class="hr-renewal-group-toolbar"><div class="hr-renewal-toolbar-fields"><label>选择课时包${field('package-select',packageChoices,packageLabel, '选择课时包',formState.student?'请选择课时包':'请先选择学生',!formState.student)}</label>
-          <div class="hr-renewal-teacher-levels"><span>教师级别 <b aria-hidden="true">*</b></span>
-            <select data-field="teacher-level" aria-label="教师级别">${levelPicker.options.map(level => option(level, teacherLevel)).join('')}</select></div></div>
-          <button type="button" class="hr-renewal-remove-link" data-renewal-action="remove-group">${trashIcon}移除课时包</button>
+        <div class="hr-renewal-group-toolbar"><div class="hr-renewal-toolbar-fields">${packageField}${teacherLevelField}${purchased?'':addCourse}</div>
+          <button type="button" class="hr-renewal-remove-link" data-renewal-action="remove-group">${trashIcon}${purchased?'移除课时包':'移除课程包'}</button>
         </div>${table(['科目', '考试局', '年级', '模块', progress.label, '授课模式', '校区', '课时', '操作'],
-          rows, '请先选择课程包，再添加科目',purchased?group.package:planPackageHeading(group),
-          action('choose-course','添加科目',!group.item,'hr-renewal-caption-action'))}</div>`;
+          rows, '请先选择课程包，再添加科目',group.package,purchased?addCourse:'')}</div>`;
     };
     dialog.innerHTML = `<form class="hr-renewal-form" novalidate>
       <header><h2 id="hrServiceDialogTitle">新增续排方案</h2><button type="button" class="hr-dialog-close" aria-label="关闭">×</button></header>
@@ -130,11 +128,11 @@ window.homeroomRenewalForm = (() => {
         <div data-renewal-edit><label class="hr-renewal-student">学生姓名<select name="student" required>${choices(students,formState.student,'请选择学生')}</select></label>
           <section><h3>${originalSubject}</h3><div data-renewal-history></div>${action('add-history-group', '添加课时包', false, 'hr-renewal-add-group')}</section>
           <section><h3>${purchasedExpansion}</h3><div data-renewal-purchased-expansion></div>${action('add-purchased-expansion-group','添加课时包',false,'hr-renewal-add-group')}</section>
-          <section><h3>${newSubject}</h3><div data-renewal-expansion></div>${action('add-expansion-group', '添加课时包', false, 'hr-renewal-add-group')}</section>
+          <section><h3>${newSubject}</h3><div data-renewal-expansion></div>${action('add-expansion-group', '＋ 添加课程包', false, 'hr-renewal-add-group')}</section>
         </div>
         <p class="hr-renewal-error" role="alert" hidden></p>
       </div>
-      <footer><button type="button" class="hr-button" data-renewal-action="back">取消</button><button type="submit" class="hr-button" value="manual">下一步</button><button type="submit" class="hr-button hr-primary" value="smart">智能续排</button></footer>
+      <footer><button type="button" class="hr-button" data-renewal-action="back">取消</button><button type="submit" class="hr-button" value="manual" disabled>下一步</button><button type="submit" class="hr-button hr-primary" value="smart">智能续排</button></footer>
     </form>`;
     const form = dialog.querySelector('form');
     const error = form.querySelector('.hr-renewal-error');
@@ -143,6 +141,7 @@ window.homeroomRenewalForm = (() => {
       form.querySelector('[data-renewal-history]').innerHTML = formState.historical.map(historyGroup).join('');
       form.querySelector('[data-renewal-purchased-expansion]').innerHTML=formState.purchasedExpansion.map((group,index)=>expansionGroup(group,index,'purchasedExpansion')).join('');
       form.querySelector('[data-renewal-expansion]').innerHTML=formState.expansion.map((group,index)=>expansionGroup(group,index,'expansion')).join('');
+      form.querySelector('[value="manual"]').disabled=!canContinueManually();
     }
     const groupAt = element => {
       const node = element.closest('[data-renewal-group]');
@@ -179,22 +178,19 @@ window.homeroomRenewalForm = (() => {
     form.addEventListener('change', event => {
       const target = event.target;
       showError('');
-      if (target.dataset.field === 'teacher-level') {
-        const { group } = groupAt(target);
-        group.teacherLevels = [target.value];
-        const caption = target.closest('[data-renewal-group]')?.querySelector('.hr-renewal-caption-text');
-        if (caption) caption.textContent = group.package||planPackageHeading(group);
+      const teacherLevels=target.closest('[data-renewal-teacher-levels]');
+      if(teacherLevels){
+        const {group}=groupAt(target);
+        group.teacherLevels=levelPicker.read(teacherLevels);
         return;
       }
       if (target.dataset.field === 'package-select') {
-        const {group,groups}=groupAt(target);
-        const purchased=groups===formState.purchasedExpansion;
-        const chosen=purchased?historyGroupFor(target.value):unpaidPackages().find(item=>item.label===target.value);
+        const {group}=groupAt(target);
         if (group.rows.length && !window.confirm('切换课程包会清空当前已选科目，是否继续？')) {
-          target.value = purchased?group.package:window.consultPackagePicker.label(group);
+          target.value = group.package;
           return;
         }
-        Object.assign(group, chosen || { division: '', system: '', item: '' }, { rows: [] });
+        Object.assign(group,historyGroupFor(target.value));
         renderGroups();
         return;
       }
@@ -237,10 +233,22 @@ window.homeroomRenewalForm = (() => {
         case 'back': dialog.close(); return;
         case 'add-history-group': formState.historical.push(blankHistoryGroup()); break;
         case 'add-history-row': group.rows.push(blankHistoryRow()); break;
-        case 'add-purchased-expansion-group': formState.purchasedExpansion.push(blankExpansionGroup()); break;
+        case 'add-purchased-expansion-group': formState.purchasedExpansion.push(blankExpansionGroup(true)); break;
         case 'add-expansion-group': formState.expansion.push(blankExpansionGroup()); break;
         case 'remove-row': group.rows.splice(Number(button.closest('tr').dataset.renewalRow), 1); break;
         case 'remove-group': groups.splice(index, 1); break;
+        case 'choose-package': {
+          const purchasedPackages=Object.keys(packages()).map(name=>historyGroupFor(name));
+          window.consultPackagePicker.open(button,group,selection=>{
+            if(group.division===selection.division&&group.system===selection.system&&group.item===selection.item)return;
+            if(group.rows.length&&!window.confirm('切换课程包会清空当前已选科目，是否继续？'))return;
+            Object.assign(group,selection,{rows:[]});
+            renderGroups();
+            form.querySelector(`[data-renewal-group="expansion"][data-index="${index}"] [data-renewal-action="choose-package"]`)?.focus();
+          },{includeItem:({system,item})=>!purchasedPackages.some(pack=>
+            pack.system===system&&consultCourseItem(pack.system,pack.item)===item)});
+          return;
+        }
         case 'choose-course': openCoursePicker(group,button,renderGroups,Object.keys(packages()[group.package]?.courses||{})); return;
         default: return;
       }
@@ -248,13 +256,15 @@ window.homeroomRenewalForm = (() => {
     });
     form.addEventListener('submit', event => {
       event.preventDefault();
-      const historical=formState.historical.filter(group=>group.package).flatMap(group=>group.rows.filter(row=>row.course).map(row=>({
+      const manual=event.submitter?.value==='manual';
+      if(manual&&!canContinueManually())return;
+      const historical=selectedHistoricalGroups().flatMap(group=>group.rows.filter(row=>row.course).map(row=>({
         ...row,division:group.division,system:group.system,item:group.item,package:group.package,kind:originalSubject,
         purchasedPackage:true,historicalTeachers:packages()[group.package]?.courses[row.course]||[]
       })));
-      const expansionGroups=[...formState.purchasedExpansion,...formState.expansion].filter(group=>group.item);
-      const expansion=expansionGroups.flatMap((group,index)=>group.rows.map(row=>({
-        ...row,division:group.division,system:group.system,item:group.item,teacherLevels:[...group.teacherLevels],
+      const expansion=configuredExpansionGroups().flatMap((group,index)=>group.rows.map(row=>({
+        ...row,division:group.division,system:group.system,item:group.item,
+        ...(group.teacherLevels?{teacherLevels:[...group.teacherLevels]}:{}),
         package:group.package||group.item,purchasedPackage:Boolean(group.package),expansionGroupIndex:group.package?undefined:index,
         course:courseName(group.item,row),kind:group.package?purchasedExpansion:newSubject
       })));
@@ -290,7 +300,7 @@ window.homeroomRenewalForm = (() => {
           if (row) dialog.close();
           else form.hidden = false;
         }
-      },{view:event.submitter?.value==='manual'});
+      },{view:manual});
     });
     renderGroups();
     dialog.showModal();

@@ -399,7 +399,7 @@ function showDetail(id,push=true,packageNumber=null){
   $('studentFields').classList.toggle('self-class-detail-class-fields',isSelfClass);
   detailInfo.classList.toggle('self-class-detail-content',isSelfClass);
   orderDrawer.querySelector('.student-card-header strong').textContent=isSelfClass||oneToOne?'班级信息':'学生信息';
-  $('orderConsultBody').closest('.order-consult-card').hidden=changeDetail||(detailOrder.attribute||detailOrder.property)!=='新增排课单';
+  $('orderConsultBody').closest('.order-consult-card').hidden=window.packageOrderAssignment.linkedPlanKind(detailOrder)!=='consult';
   if(selfClassView)$('studentFields').innerHTML=selfClassView.classFields;
   if(oneToOne){
     const sidebar=window.processingOrderDetail.renderOneToOneSidebar(detailOrder,{
@@ -821,9 +821,9 @@ function setAiPrecheckMode(mode,order){
 function openPrecheckStrategyReview(order){
   const dialog=document.createElement('dialog');
   dialog.className='analysis-review-frame';
-  dialog.setAttribute('aria-label','查看策略与要求');
+  dialog.setAttribute('aria-label','查看排课要求');
   const frame=document.createElement('iframe');
-  frame.title='查看策略与要求';
+  frame.title='查看排课要求';
   frame.src=`educator.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   dialog.append(frame);
   document.body.append(dialog);

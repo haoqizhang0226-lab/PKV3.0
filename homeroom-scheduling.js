@@ -250,7 +250,7 @@
       return !selected||selected===record.teacher;
     });
     const approval=plans.approvalResult(matching);
-    return {...row,storedRow:row,number:row.schemeNo?'XP'+row.schemeNo:'--',type:'1V1',status,
+    return {...row,storedRow:row,number:row.schemeNo?'XP'+row.schemeNo:'--',status,
       ...renewalCourseSummary(row),
       customer:plans.customerInfo(row.student,row.customerNo),
       progress:status,
@@ -311,7 +311,7 @@
     row=renewals.find(item=>item.id===row.id)||row;
     if(!canTransferRenewal(row)||!Array.isArray(reasons)||!reasons.length||!canTransferRenewalSnapshot(snapshot))return false;
     const transferReason=reasons.join('、');
-    const next={...row,transferredAt:plans.timestamp(),transferReasons:reasons,transferReason,transferRemark:remark,
+    const next={...row,consultType:'1V1',transferredAt:plans.timestamp(),transferReasons:reasons,transferReason,transferRemark:remark,
       status:'教务待分配',handler:'',handlerName:'',completedAt:''};
     if(snapshot)next.previewOrder={...renewalOrder(row),renewalProgress:snapshot};
     const updated=renewals.map(item=>item===row?next:item);
@@ -400,7 +400,7 @@
     const formalOrders=row.formalOrderResults?.map(({id,name})=>({id,course:name}))||
       (formalRecord?(assignment.combined(formalRecord)?assignment.children(formalRecord):[formalRecord]):[]);
     return {
-      id:row.id,isRenewal:true,schemeNo:row.schemeNo,name:row.name,consultType:summary.type,
+      id:row.id,isRenewal:true,schemeNo:row.schemeNo,name:row.name,consultType:'1V1',
       customerName:row.student,customerNo:row.customerNo,initiatorRole:'学管师',managerName:row.creator,
       status:summary.status,handlerName:summary.handler,created:row.created,completedAt:summary.completedAt,
       transferredToEducator:Boolean(row.transferredAt),transferredAt:row.transferredAt,educatorRenewalView:educatorRenewals,
@@ -422,14 +422,14 @@
       })
     };
   }
-  function openRenewalDetail(dialog,row,trigger,{confirmOnOpen=false,closeOnOpen=false}={}){
+  function openRenewalDetail(dialog,row,trigger,{confirmOnOpen=false}={}){
     const frame=document.createElement('iframe');
     frame.className='hr-renewal-detail-frame';
     frame.title='查看续排方案';
     frame.src='index.html?embed-renewal-detail=1#smart-consult';
     dialog.classList.add('hr-renewal-detail-dialog');
     dialog.setAttribute('aria-label',frame.title);
-    const initialize=()=>frame.contentWindow.postMessage({kind:'RENEWAL_DETAIL_INIT',detail:{...renewalDetailData(row,renewalOrder(row)),confirmOnOpen,closeOnOpen}},
+    const initialize=()=>frame.contentWindow.postMessage({kind:'RENEWAL_DETAIL_INIT',detail:{...renewalDetailData(row,renewalOrder(row)),confirmOnOpen}},
       location.protocol==='file:'?'*':location.origin);
     function receive(event){
       if(!isOrderFrameMessage(event,frame))return;
@@ -530,7 +530,7 @@
     },
     '#renewal-plans': {
       title: '续排方案', add: '新增续排方案', rows: renewals,
-      columns: [['number','方案编号'],['name','方案名称'],['customer','客户信息'],['type','方案类型'],
+      columns: [['number','方案编号'],['name','方案名称'],['customer','客户信息'],
         ['course','课程'],['hours','总课时'],['creator','创建人'],['created','创建时间'],['progress','状态'],
         ['approval','教学审批'],['handler','处理人'],['completedAt','完成时间']]
     }
@@ -551,7 +551,7 @@
   const renewalDateFilters=[['创建时间','created'],['转交时间','transferredAt'],['完成时间','completedAt']];
   const dateRange = (label,key) => `<div class="hr-service-range"><span>${label}</span><div><input type="date" name="${key}From" aria-label="${label}开始日期"><span>至</span><input type="date" name="${key}To" aria-label="${label}结束日期"></div></div>`;
   const renewalFilters = () => input('方案编号','number','请输入方案编号')+input('方案名称','name','请输入方案名称')+
-    input('客户信息','customer','请输入客户姓名或客户编号')+select('方案类型','type',['1V1'],'全部')+
+    input('客户信息','customer','请输入客户姓名或客户编号')+
     input('课程','course','请输入课程或课程包')+
     input('创建人','creator','姓名或工号')+dateRange('创建时间','created')+
     select('状态','progress',plans.progressOptions,'全部')+select('教学审批','approval',plans.approvalOptions,'全部')+
@@ -779,6 +779,7 @@
       created: row.start, type: row.type, attribute: row.property,
       handler: row.suborders ? row.order.handler : row.handler,
       status: row.suborders ? row.order.status : row.status, finished: row.end, applicant: row.applicant,
+      initiatorRole: row.order?.initiatorRole||(!row.order?.source&&row.applicant===owner?'班主任':undefined),
       submission: row.submission || {courses: []}
     };
     delete order.childOrders;
@@ -957,7 +958,6 @@
         <td>${page.rows === orders ? (row.draftId ? action('resume','去提交') : canResumeScheduling(row) ? action('resume-scheduling','去排课') :
           !row.suborders && row.status === '待分配' ? action('withdraw', '撤回') : '')
           : action('preview','预览') + action('view','查看') +
-            (!educatorRenewals&&!row.transferredAt&&canCloseRenewal(row)?action('close-renewal','关闭续排'):'')+
             (educatorRenewals&&row.status==='教务待分配'?action('assign-renewal','分配'):
               canDeleteRenewal(row)?action('delete','删除'):'')}</td>${page.rows===orders?'<td></td>':''}
       </tr>`).join('') || `<tr><td colspan="${page.columns.length + (page.rows===orders?2:1)}" class="hr-empty">暂无数据</td></tr>`;
@@ -1013,10 +1013,6 @@
       if(!educatorRenewals&&!row.transferredAt&&!row.closedAt&&row.status!=='已关闭'){
         openRenewalOperation(dialog,row);
       }else openRenewalDetail(dialog,row,trigger);
-      return;
-    }
-    if(!ordersPage&&actionName==='close-renewal'&&row&&canCloseRenewal(row)){
-      openRenewalDetail(dialog,row,trigger,{closeOnOpen:true});
       return;
     }
     if(actionName==='assign-renewal'&&educatorRenewals&&row?.transferredAt&&!row.assignedAt){

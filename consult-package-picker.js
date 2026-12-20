@@ -3,7 +3,7 @@
   const label=({division,system,item})=>[division,planSystemLabel(system),item].filter(Boolean).join(' / ');
   let active=null;
 
-  function open(trigger,initial,onSelect) {
+  function open(trigger,initial,onSelect,{includeItem=()=>true}={}) {
     if(active?.trigger===trigger){active.close();return;}
     active?.close(false);
     const panel=document.createElement('div');
@@ -20,7 +20,8 @@
 
     function render(focusField) {
       const values=[divisions,systemsFor(branch.division),
-        itemsFor(branch.division,branch.system).map(value=>consultCourseItem(branch.system,value))];
+        itemsFor(branch.division,branch.system).map(value=>consultCourseItem(branch.system,value))
+          .filter(item=>includeItem({division:branch.division,system:branch.system,item}))];
       panel.replaceChildren(...fields.map((field,index)=>{
         const column=document.createElement('div');
         column.className='consult-package-column';

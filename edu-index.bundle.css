@@ -4522,6 +4522,9 @@ body.educator-workspace:not(.consult-preview-mode) #modalBackdrop.flow-drawer-ba
 .formal-add-lesson-drawer > header { flex: none; min-height: 42px; justify-content: flex-start; gap: 16px; }
 .formal-add-lesson-drawer > header > button { width: 29px; height: 29px; border-radius: 3px; background: #3284e9; color: #fff; }
 .formal-add-lesson-drawer > .formal-dialog-body { flex: 1; padding: 24px 20px; }
+.formal-add-lesson-drawer .formal-add-class-tabs { margin-bottom: 14px; }
+.formal-add-class-tabs button { cursor: pointer; }
+.formal-lesson.formal-unassigned-lesson { border-style: dashed; }
 .formal-add-lesson-drawer h3 { margin: 0 0 10px; color: #182840; font-size: 14px; }
 .formal-add-class-info { padding-bottom: 17px; border-bottom: 1px solid #dce3ed; }
 .formal-add-class-info dl, .formal-add-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 20px; margin: 0; }
@@ -5633,6 +5636,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
   display:grid; gap:10px; padding:0; margin:0; list-style:none;
 }
 .teacher-coverage-dialog .picker-dialog-body li { overflow-wrap:anywhere; }
+.teacher-coverage-dialog .picker-dialog-body .coverage-warning-confirmation { margin:16px 0 0; color:#b42318; }
 #teacherPickerTip {
   position:fixed; inset:auto; margin:0; width:max-content; max-width:min(360px,calc(100vw - 24px));
   padding:12px 15px; border:0; border-radius:7px; background:#fff; color:#666;
@@ -5758,6 +5762,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .change-original-course-info .sales-order-change-table table { min-width: 1080px; }
 .change-original-course-info .sales-order-change-table th:first-child { width: 180px; }
 .change-original-course-info td :is(input,select) { box-sizing: border-box; width: 100%; min-width: 68px; padding: 4px; border: 1px solid #d3deee; border-radius: 3px; color: inherit; background: #fff; font: inherit; }
+.change-original-course-info td select[name="specifiedTeacher"] { min-width: 145px; }
 .sales-order-change-students{margin-bottom:16px}
 .sales-order-change-students>.legacy-card-title,.sales-order-change-detail>.legacy-card-title{position:relative}
 .sales-order-change-table td:has(.class-change-medal) .processing-course-teacher{display:inline;color:#6500c2}

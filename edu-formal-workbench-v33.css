@@ -388,6 +388,9 @@
 .formal-add-lesson-drawer > header { flex: none; min-height: 42px; justify-content: flex-start; gap: 16px; }
 .formal-add-lesson-drawer > header > button { width: 29px; height: 29px; border-radius: 3px; background: #3284e9; color: #fff; }
 .formal-add-lesson-drawer > .formal-dialog-body { flex: 1; padding: 24px 20px; }
+.formal-add-lesson-drawer .formal-add-class-tabs { margin-bottom: 14px; }
+.formal-add-class-tabs button { cursor: pointer; }
+.formal-lesson.formal-unassigned-lesson { border-style: dashed; }
 .formal-add-lesson-drawer h3 { margin: 0 0 10px; color: #182840; font-size: 14px; }
 .formal-add-class-info { padding-bottom: 17px; border-bottom: 1px solid #dce3ed; }
 .formal-add-class-info dl, .formal-add-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 20px; margin: 0; }

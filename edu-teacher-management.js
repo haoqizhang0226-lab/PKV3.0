@@ -150,7 +150,7 @@
   const canLinkRenewal=()=>{
     const order=currentOrder();
     return orderDetailParams.has('embed-homeroom-order-detail')&&orderDetailParams.has('link-renewal')&&
-      (order?.attribute||order?.property)==='新增排课单';
+      window.packageOrderAssignment.linkedPlanKind(order)==='renewal';
   };
   const renewalCard=document.getElementById('homeroomRenewalCard');
   const renewalCardBody=document.getElementById('homeroomRenewalCardBody');
@@ -160,7 +160,8 @@
   const renewalLinkConfirm=document.getElementById('homeroomRenewalLinkConfirm');
   const renewalLinkError=document.getElementById('homeroomRenewalLinkError');
   const renderRenewalCard=()=>{
-    renewalCard.hidden=!canLinkRenewal();
+    renewalCard.hidden=window.packageOrderAssignment.linkedPlanKind(currentOrder())!=='renewal';
+    document.getElementById('homeroomRenewalAssociate').parentElement.hidden=!canLinkRenewal();
     if(renewalCard.hidden)return;
     renewalCardBody.innerHTML=linkedRenewals().map(row=>
       `<button type="button" class="educator-consult-linked-plan" data-order-renewal-id="${escapeHtml(renewalRowId(row))}">${escapeHtml(row.name)}</button>`
