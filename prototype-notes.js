@@ -3,7 +3,7 @@
   const workbench = document.body.dataset.prototypeSection || (document.body.classList.contains('educator-workspace') ? 'educator' : 'sales');
   const pages = workbench === 'educator' ? [
     ['scheduleLogDrawer','排课日志'],
-    ['flowRequirementsOverlay','完整排课要求'],['modalBackdrop','补充排课要求'],
+    ['flowRequirementsOverlay','查看排课要求'],['modalBackdrop','补充排课要求'],
     ['educatorConsultLinkModal','关联售前咨单'],['educatorConsultViewModal','售前咨单详情'],
     ['teacherWhitelistPage','教师推荐白名单'],['teacherManagementPage','教师推荐规则管理'],
     ['educatorConsultPage','售前咨单'],['classManagementPage','班级管理'],['resultPage','智能排课结果'],

@@ -599,7 +599,14 @@
     const {originalCourseEntries,renderSourceCourseTable,sourceCourseSnapshot}=window.processingOrderDetail;
     const selfClass=selected.every(lesson=>/-1v(?:[2-9]|\d{2,})(?:$|-)/i.test(lesson.className||''));
     const entries=originalCourseEntries(selected,{selfClass});
-    host.innerHTML='<h3>原排课单信息</h3>'+renderSourceCourseTable(entries.map(([,course])=>course),editable,{includeTeacherDiscussion:false,selfClass});
+    const specifiedTeacherOptions=editable?entries.map(([key])=>{
+      const sourceLessons=selected.filter(lesson=>originalCourseKey(lesson)===key);
+      return Object.keys(window.prototypeTeacherProfiles).filter(name=>
+        !sourceLessons.some(lesson=>window.studentSlotLocks.sameTeacher(lesson.teacher,name)));
+    }):[];
+    host.innerHTML='<h3>原排课单信息</h3>'+renderSourceCourseTable(entries.map(([,course])=>course),editable,{
+      includeTeacherDiscussion:false,selfClass,includeSpecifiedTeacher:editable,specifiedTeacherOptions
+    });
     host.querySelectorAll('tbody tr').forEach((row,index)=>{
       if(!entries.length)return;
       const [key,course]=entries[index];
@@ -627,37 +634,15 @@
       part.setAttribute('aria-labelledby', prefix + part.getAttribute('aria-labelledby'));
     }
     group.querySelectorAll('input[type="checkbox"]').forEach(option=>{option.checked=option.defaultChecked;});
+    group.querySelectorAll('textarea').forEach(field=>{field.value=field.defaultValue;});
     group.hidden = false;
     group.disabled = false;
-    if(type==='teacher')mountSpecifiedCourses(group,selectedBatchLessons(),{sharedReason:true});
     host.replaceChildren(group);
-  }
-
-  function mountSpecifiedCourses(group,selected,{sharedReason=false}={}){
-    const courses=new Map();
-    for(const lesson of selected){
-      if(!courses.has(lesson.course))courses.set(lesson.course,[]);
-      courses.get(lesson.course).push(lesson.teacher);
-    }
-    const reasonField='<label class="hr-lesson-field"><span>指定原因 <b aria-hidden="true">*</b></span><textarea data-teacher-reason required rows="2" maxlength="200" placeholder="请输入指定原因"></textarea></label>';
-    group.querySelector('[data-specified-courses]').innerHTML=[...courses].map(([course,teachers])=>{
-      const options=Object.keys(window.prototypeTeacherProfiles).filter(name=>
-        !teachers.some(teacher=>window.studentSlotLocks.sameTeacher(teacher,name)));
-      return `<section class="hr-specified-course" data-specified-course="${escape(course)}">
-        <strong>${escape(course)}</strong>
-        <div class="hr-specified-course-fields${sharedReason?' hr-specified-course-fields-shared':''}">
-          <label class="hr-lesson-field"><span>指定授课老师 <b aria-hidden="true">*</b></span><select data-teacher-name required>
-            <option value="">请选择授课老师</option>${options.map(name=>`<option value="${escape(name)}">${escape(name)}</option>`).join('')}
-          </select></label>
-          ${sharedReason?'':reasonField}
-        </div>
-      </section>`;
-    }).join('')+(sharedReason?reasonField:'');
   }
 
   function applySpecifiedTeachers(selected,specifiedTeachers){
     return selected.map(lesson=>{
-      const teacher=specifiedTeachers.find(entry=>entry.course===lesson.course);
+      const teacher=specifiedTeachers.get(originalCourseKey(lesson));
       return {...lesson,specifiedTeacher:teacher?.name||'',specifiedTeacherReason:teacher?.reason||''};
     });
   }
@@ -670,17 +655,17 @@
     const hint=group?.querySelector('[data-change-reason-required]');
     if(hint)hint.hidden=!required;
     const specified=group?.querySelector('.hr-specified-teacher-fields');
-    const needsTeacher=reasons.includes('指定老师');
-    if(specified)specified.hidden=specified.disabled=!needsTeacher;
-    const sharedReason=specified?.querySelector('[data-specified-courses] > label [data-teacher-reason]');
-    const specifiedTeachers=needsTeacher?[...specified.querySelectorAll('[data-specified-course]')].map(card=>({
-      course:card.dataset.specifiedCourse,
-      name:card.querySelector('[data-teacher-name]').value,
-      reason:(sharedReason||card.querySelector('[data-teacher-reason]')).value.trim()
-    })):[];
-    const missingTeacher=needsTeacher&&(!specifiedTeachers.length||specifiedTeachers.some(({name,reason})=>!name||!reason));
+    const showTeacherColumn=type==='teacher'&&reasons.includes('指定老师');
+    const names=[...form.querySelectorAll('select[name="specifiedTeacher"]')];
+    for(const column of form.querySelectorAll('[data-specified-teacher-column]'))column.hidden=!showTeacherColumn;
+    for(const field of names)field.disabled=!showTeacherColumn;
+    const reason=specified?.querySelector('[data-teacher-reason]')?.value.trim()||'';
+    const specifiedTeachers=new Map((showTeacherColumn?names:[]).filter(field=>field.value).map(field=>[
+      field.closest('tr').originalCourseKey,{name:field.value,reason}
+    ]));
+    if(specified)specified.hidden=specified.disabled=!specifiedTeachers.size;
     const requirement=type==='teacher'?group?.querySelector('[data-teacher-change-requirement]')?.value.trim()||'':'';
-    return {reasons,specifiedTeachers,requirement,incomplete:required||missingTeacher||type==='teacher'&&!requirement};
+    return {reasons,specifiedTeachers,requirement,incomplete:required||Boolean(specifiedTeachers.size&&!reason)||type==='teacher'&&!requirement};
   }
 
   const totalLessonMinutes = selected => selected.reduce((total, lesson) => total + durationOf(...lesson.time.split('-')), 0);
@@ -1429,9 +1414,9 @@
       aiChangeDialog.close();
     }
     function validateAndApplyChange({lessons:proposed,teachers,automatic}){
-      const replacements=proposed.map(([date,time,courseId])=>{
+      const replacements=proposed.map(([date,time,courseId,,teacher])=>{
         const {base} = changeGroups[Number(courseId.slice(7))-1];
-        return {...base,date,time,teacher:teachers[courseId],changeReasons:reasons,changeDescription:description};
+        return {...base,date,time,teacher:teacher||teachers[courseId],changeReasons:reasons,changeDescription:description};
       });
       const originalMinutes = totalLessonMinutes(original);
       const incorrectDuration = manual&&cancelReplan ? totalLessonMinutes(replacements)!==revised.reduce((sum,lesson)=>sum+(lesson.targetMinutes||durationOf(...lesson.time.split('-'))),0) : manual ? replacements.length!==original.length||new Set(replacements.map(lesson=>lesson.id)).size!==original.length||replacements.some(lesson=>durationOf(...lesson.time.split('-'))>durationOf(...original.find(item=>item.id===lesson.id).time.split('-'))) : type === 'duration-replan' ? changeGroups.some(({slots},index)=>{
@@ -1678,7 +1663,6 @@
     const mode = lesson.course.match(/-(线上|线下|OMO)$/)?.[1] || '线上';
     originalLesson.innerHTML=window.lessonChangeCard.renderSingle(lesson);
     mountOriginalOrderInfo(byId('hrOriginalOrderInfo'),['teacher','time'].includes(type)?[lesson]:[],{editable:type==='teacher'});
-    if(type==='teacher')mountSpecifiedCourses(changeReasonGroups.teacher,[lesson]);
     singleReplanTarget.hidden=type!=='replan';
     singleReplanTarget.replaceChildren();
     readSingleTarget=singleReplanTarget.hidden?()=>null:mountReplanTarget(singleReplanTarget,[lesson],refreshLessonReasons);

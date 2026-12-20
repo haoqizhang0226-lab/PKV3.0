@@ -48,6 +48,7 @@
 .change-original-course-info .sales-order-change-table table { min-width: 1080px; }
 .change-original-course-info .sales-order-change-table th:first-child { width: 180px; }
 .change-original-course-info td :is(input,select) { box-sizing: border-box; width: 100%; min-width: 68px; padding: 4px; border: 1px solid #d3deee; border-radius: 3px; color: inherit; background: #fff; font: inherit; }
+.change-original-course-info td select[name="specifiedTeacher"] { min-width: 145px; }
 .sales-order-change-students{margin-bottom:16px}
 .sales-order-change-students>.legacy-card-title,.sales-order-change-detail>.legacy-card-title{position:relative}
 .sales-order-change-table td:has(.class-change-medal) .processing-course-teacher{display:inline;color:#6500c2}

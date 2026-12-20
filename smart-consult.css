@@ -163,6 +163,7 @@
 .smart-consult-drawer-foot button.primary{border-color:#337ff0;background:#337ff0;color:#fff}
 .smart-consult-drawer-foot button.consult-danger{border-color:#e8a3a8;color:#c52f3e}
 .smart-consult-drawer-foot button.consult-danger:hover{background:#fff1f2}
+.smart-consult-drawer-foot .consult-reject-left{margin-inline-end:auto}
 .smart-consult-drawer-foot button.transfer-button{border-color:#337ff0;background:#fff;color:#2473cf}
 @media(max-width:850px){.smart-consult-filters{align-items:flex-start;flex-direction:column}.smart-consult-filter-actions{margin-left:0}.smart-consult-date input{width:125px}.smart-consult-drawer{width:100vw}.smart-consult-course-top{flex-wrap:wrap}.smart-consult-course-filters{grid-template-columns:repeat(2,1fr)}}
 

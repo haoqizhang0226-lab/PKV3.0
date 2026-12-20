@@ -1014,6 +1014,7 @@ body.educator-workspace.formal-page-active .formal-schedule-page { min-height: c
 .smart-consult-drawer-foot button.primary{border-color:#337ff0;background:#337ff0;color:#fff}
 .smart-consult-drawer-foot button.consult-danger{border-color:#e8a3a8;color:#c52f3e}
 .smart-consult-drawer-foot button.consult-danger:hover{background:#fff1f2}
+.smart-consult-drawer-foot .consult-reject-left{margin-inline-end:auto}
 .smart-consult-drawer-foot button.transfer-button{border-color:#337ff0;background:#fff;color:#2473cf}
 @media(max-width:850px){.smart-consult-filters{align-items:flex-start;flex-direction:column}.smart-consult-filter-actions{margin-left:0}.smart-consult-date input{width:125px}.smart-consult-drawer{width:100vw}.smart-consult-course-top{flex-wrap:wrap}.smart-consult-course-filters{grid-template-columns:repeat(2,1fr)}}
 
@@ -2825,6 +2826,7 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
 .change-original-course-info .sales-order-change-table table { min-width: 1080px; }
 .change-original-course-info .sales-order-change-table th:first-child { width: 180px; }
 .change-original-course-info td :is(input,select) { box-sizing: border-box; width: 100%; min-width: 68px; padding: 4px; border: 1px solid #d3deee; border-radius: 3px; color: inherit; background: #fff; font: inherit; }
+.change-original-course-info td select[name="specifiedTeacher"] { min-width: 145px; }
 .sales-order-change-students{margin-bottom:16px}
 .sales-order-change-students>.legacy-card-title,.sales-order-change-detail>.legacy-card-title{position:relative}
 .sales-order-change-table td:has(.class-change-medal) .processing-course-teacher{display:inline;color:#6500c2}

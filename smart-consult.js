@@ -769,6 +769,7 @@
     }
     const canEscalate=salesConsultView&&(current()?.pendingAnalysis?.failedAttempts||0)>=3&&canTransferConsult(current());
     byId('consultDrawerFoot').innerHTML=(canEscalate?'<button type="button" data-consult-footer="transfer-after-analysis">转教务处理</button>':'')+
+      (educatorMode?'<button type="button" data-consult-footer="manual-scheduling">人工排课</button>':'')+
       '<button type="button" class="primary" data-consult-footer="submit-reply">'+(salesAnalysis?'重新分析':'重新提交智能匹配')+'</button>';
     setConsultDrawerVisibility(true);
     window.analysisMotion.reveal(byId('consultDrawerBody'),'.smart-consult-edit, .smart-consult-detail');
@@ -860,7 +861,8 @@
       drawer.classList.add('create-mode','issue-mode');
       byId('consultDrawerTitle').textContent='售前咨单智能分析';
       byId('consultDrawerBody').innerHTML=consultIssueMarkup(item,'','','已通过');
-      byId('consultDrawerFoot').innerHTML='<button type="button" class="primary" id="consultAnalysisContinue">选择授课老师</button>';
+      byId('consultDrawerFoot').innerHTML=(educatorMode?'<button type="button" data-consult-footer="manual-scheduling">人工排课</button>':'')+
+        '<button type="button" class="primary" id="consultAnalysisContinue">选择授课老师</button>';
       byId('consultAnalysisContinue').onclick=()=>{
         const reply=byId('consultIssueReply').value.trim();
         if(!reply&&!consultIssueAttachments.length){openConsultTeachers(item);return;}
@@ -894,29 +896,34 @@
       requirement:[history.text,...history.supplements.map(entry=>entry.text),item.otherRequirement,item.transferRequirement].filter(Boolean).join('\n'),
       requirementAttachments:item.attachments||[],preciseTime:item.timeRequirement==='precise'?item.preciseTime:null,
       teacherStyles:item.teacherStyles||[],teacherGender:item.teacherGender||'',progress:item.progress||'',courses:item.courses.map(course=>({name:course.subject,item:consultCourseItem(course.system,course.item),system:course.system,board:course.board,grade:course.grade,module:course.module,hours:course.hours,mode:course.mode||'线下',campus:course.mode==='线上'?'':(course.campus||'雅仕校区'),studentLevel:course.studentLevel,studentResult:course.studentResult,teacherLevels:levelsByGroup.get(consultCourseGroupKey(course)),teacherDiscussed:course.teacherDiscussed,
-        currentTeacher:course.currentTeacher||'',historicalTeacher:course.historicalTeacher||''}))}};
+        package:course.package,currentTeacher:course.currentTeacher||'',historicalTeacher:course.historicalTeacher||''}))}};
   }
 
   function consultPickerUrl(payload) {
     return 'educator.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
   }
 
-  function openConsultTeachers(item,{replaceAdvisorTeachers=false,processAssignedConsult=false,editPlan=false}={}) {
+  function openConsultTeachers(item,{replaceAdvisorTeachers=false,processAssignedConsult=false,editPlan=false,manualDraft,manualReturn,openAnalysis=false}={}) {
     const selection=editPlan?displayedPreplan(item):replaceAdvisorTeachers&&salesConsultView?advisorPreplan(item):null;
     const staged=!editPlan&&pendingConsultPlan(item);
-    const selectedPlan=staged?{...item,courses:staged.courses}:preplanData(item,selection);
+    const selectedPlan=manualDraft?{...item,...manualDraft}:staged?{...item,courses:staged.courses}:preplanData(item,selection);
     currentId=item.id;
     drawerMode='teachers';
     byId('consultDrawer').classList.remove('preplan-mode','create-mode','issue-mode');
     byId('consultDrawer').classList.add('teacher-mode');
-    byId('consultDrawerTitle').textContent=editPlan?'修改方案':'选择授课老师';
+    byId('consultDrawerTitle').textContent=manualDraft?'人工排课':editPlan?'修改方案':'选择授课老师';
     byId('consultViewTransfer').hidden=true;
     const frame=document.createElement('iframe');
     frame.className='smart-consult-teacher-frame';
     frame.id='consultTeacherFrame';
-    frame.title=editPlan?'修改方案':'选择授课老师';
+    frame.title=manualDraft?'售前咨单人工排课':editPlan?'修改方案':'选择授课老师';
     const payload=consultPickerPayload(selectedPlan);
-    if(editPlan){
+    if(openAnalysis)payload.openConsultAnalysis=true;
+    if(manualDraft){
+      frame.manualConsultDraft=manualDraft;
+      frame.manualConsultReturn=manualReturn;
+      payload.openConsultManual=true;
+    }else if(editPlan){
       const preview=selectedPlan.preview;
       frame.consultTeacherResume={teachers:selectedPlan.courses.map((_,index)=>preplanTeacher(selectedPlan,index)),pickerSnapshot:preview?.pickerSnapshot};
       frame.consultPlanEdit=preview;
@@ -1474,10 +1481,11 @@
       if(hasPendingEducatorPreplan(item))return confirmButton+
         '<button type="button" data-consult-footer="edit-educator-plan">修改方案</button>';
       if(!canRejectEducatorConsult(item))return '';
-      const rejectButton='<button type="button" data-consult-footer="reject" class="consult-danger">驳回</button>';
+      const rejectButton='<button type="button" data-consult-footer="reject" class="consult-danger consult-reject-left">驳回</button>';
       return rejectButton+(item.status==='教务待分配'
         ? '<button type="button" data-consult-footer="assign" class="primary">分配</button>'
-        : '<button type="button" data-consult-footer="go-process" class="primary">去处理</button>');
+        : '<button type="button" data-consult-footer="manual-educator-consult">人工排课</button>'+
+          '<button type="button" data-consult-footer="smart-educator-consult" class="primary">智能排课</button>');
     }
     if(item.pendingAnalysis&&Boolean(item.transferredToEducator)===educatorMode)
       return '<button type="button" data-consult-footer="resume-issue" class="primary">去处理</button>';
@@ -1987,6 +1995,28 @@
     const button = event.target.closest('[data-consult-footer]');
     if (!button||button.disabled) return;
     const item=current();
+    if(button.dataset.consultFooter==='manual-scheduling'&&educatorMode&&item&&canProcessConsult(item)&&
+      ['issue','analysis-passed'].includes(drawerMode)){
+      const draft=drawerMode==='issue'?consultAnalysisDraft:item;
+      const reply=byId('consultIssueReply')?.value.trim()||'';
+      const supplements=[...(draft.supplements||[])];
+      if(reply||consultIssueAttachments.length)supplements.push({
+        time:currentTimestamp(),analysis:item.pendingAnalysis?.issue||draft.consultAnalysisResult||'',
+        text:reply,attachments:[...consultIssueAttachments]
+      });
+      const intake={...draft,supplements};
+      const start=byId('consultIssueStart');
+      let dates;
+      if(start){
+        const endMode=byId('consultIssueEndMode').value;
+        const end=endMode==='SPECIFIED_DATE'?byId('consultIssueEnd').value:'';
+        if(!start.value||endMode==='SPECIFIED_DATE'&&(!end||end<start.value)){toast('请选择有效的开结课日期');return;}
+        dates={start:start.value,end,endMode};
+        Object.assign(intake,dates);
+      }
+      openConsultTeachers(item,{manualDraft:intake,manualReturn:{reply,dates,attachments:[...consultIssueAttachments]}});
+      return;
+    }
     if(button.dataset.consultFooter==='renewal-formal'&&item?.canLaunchRenewalFormal){
       const options=preplanChoices(item).filter(option=>hasPreplan(preplanData(item,option)));
       const launch=option=>notifyRenewalDetail({kind:'RENEWAL_DETAIL_FORMAL',planId:option.id});
@@ -2038,8 +2068,15 @@
       return;
     }
     if(button.dataset.consultFooter==='assign'&&educatorMode&&item?.status==='教务待分配'){openAssignModal(item.id);return;}
-    if(button.dataset.consultFooter==='go-process'&&educatorMode&&item?.status==='教务处理中'){
-      processConsult(item);
+    if(['manual-educator-consult','smart-educator-consult'].includes(button.dataset.consultFooter)&&
+      educatorMode&&item?.status==='教务处理中'&&!hasPendingEducatorPreplan(item)){
+      if(button.dataset.consultFooter==='manual-educator-consult'){
+        openConsultTeachers(item,{manualDraft:item.pendingAnalysis?.draft||item});
+      }else if(item.pendingAnalysis){
+        resumeConsultIssue(item);
+      }else{
+        openConsultTeachers(item,{processAssignedConsult:true,openAnalysis:true});
+      }
       return;
     }
     if(button.dataset.consultFooter==='edit-educator-plan'&&educatorMode&&hasPendingEducatorPreplan(item)){
@@ -2527,7 +2564,15 @@
     if(!frame||event.source!==frame.contentWindow||event.origin!==pickerMessageOrigin||event.data?.consultId!==currentId)return;
     if(event.data.type==='consult-preview-close'){
       const item=current();
-      if(canConfirmPendingPlan(item)||awaitingPlanConfirmation(item))openConsultPreplan(item,selectedPreplanId);
+      const draft=frame.manualConsultReturn;
+      if(draft&&item?.pendingAnalysis?.issue){
+        const pending=item.pendingAnalysis;
+        consultAnalysisDraft={...pending.draft,...draft.dates};
+        consultAnalysisSourceMode=pending.sourceMode;
+        consultIssueAttachments=draft.attachments;
+        showConsultIssue(pending.issue,draft.reply);
+      }else if(frame.manualConsultDraft&&item)openDrawer(item.id,'view');
+      else if(canConfirmPendingPlan(item)||awaitingPlanConfirmation(item))openConsultPreplan(item,selectedPreplanId);
       else if(frame.consultTeacherResume&&educatorMode&&item?.status==='教务处理中')openDrawer(item.id,'view');
       else closeEntryDrawer();
       return;
@@ -2563,7 +2608,8 @@
     const awaitingApproval=event.data.type==='consult-preview-awaiting-approval';
     if(event.data.type!=='consult-preview-ready'&&!(sharedConsultApprovalFlow&&awaitingApproval))return;
     if(!canProcessConsult(item))return;
-    const plan={...event.data,courses:frame.consultPlanCourses||item.courses};
+    const plan={...event.data,courses:frame.manualConsultDraft?.courses||frame.consultPlanCourses||item.courses,
+      intake:frame.manualConsultDraft};
     if(!Array.isArray(plan.teachers)||plan.teachers.length!==plan.courses.length||!Array.isArray(plan.lessons))return;
     if(awaitingApproval){
       if(!Array.isArray(plan.approvalIds)||!plan.approvalIds.length)return;
@@ -2585,10 +2631,15 @@
     }
   });
 
-  function saveConsultPreplan(item,{teachers,lessons,approvalIds,matchingReview,pickerSnapshot,courses},fromEducator){
+  function saveConsultPreplan(item,{teachers,lessons,approvalIds,matchingReview,pickerSnapshot,courses,intake},fromEducator){
     if(!lessons.length)return false;
     const before={...item,preplanVersions:[...(item.preplanVersions||[])]};
     preserveCurrentPreplan(item);
+    if(intake){
+      const fields=['start','end','endMode','requirement','attachments','supplements','teacherStyles','teacherGender','progress','otherRequirement'];
+      for(const field of fields)if(Object.hasOwn(intake,field))item[field]=intake[field];
+      delete item.pendingAnalysis;
+    }
     item.courses=courses;
     item.preview={teachers,lessons,generatedBy:fromEducator?'educator':'advisor',generatedAt:new Date().toISOString(),
       ...(fromEducator ? {generatedByName:item.handlerName||educatorLoginName()} : {}),

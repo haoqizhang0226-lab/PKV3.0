@@ -57,6 +57,13 @@
     }
     return order.submission?.schedulingHandler;
   }
+  function linkedPlanKind(order){
+    if((order?.attribute||order?.property)!=='新增排课单')return '';
+    if(order.type==='自组班排课单'||order.submission?.selfClass||order.source==='advisor')return 'consult';
+    const homeroom=order.source==='homeroom'||order.renewalId||['self','educator'].includes(order.submission?.schedulingHandler)||
+      ['班主任','学管','学管师'].includes(order.applicantRole||order.initiatorRole);
+    return homeroom?'renewal':'consult';
+  }
   function initialRouting(order) {
     return schedulingHandler(order)==='educator'
       ? {status:'待分配',handler:'--'}
@@ -222,5 +229,5 @@
     catch{return false;}
   }
 
-  window.packageOrderAssignment = {transferToEducator,finishSelfScheduling,apply, packages, combined, isChild, className, newOrderName, changeOrderName, packageName, packageLevel, combinedName, combinedOrderName, children, detachedOrders, canDetach, summarize, pending, assign,reject,findEducator,educatorOptions,schedulingHandler,initialRouting};
+  window.packageOrderAssignment = {transferToEducator,finishSelfScheduling,apply, packages, combined, isChild, className, newOrderName, changeOrderName, packageName, packageLevel, combinedName, combinedOrderName, children, detachedOrders, canDetach, summarize, pending, assign,reject,findEducator,educatorOptions,schedulingHandler,initialRouting,linkedPlanKind};
 })();

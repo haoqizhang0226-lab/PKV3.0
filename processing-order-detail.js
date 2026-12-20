@@ -157,7 +157,7 @@
     }
   }
   function readSourceCourseEdits(row){
-    return Object.fromEntries([...row.querySelectorAll('input[name],select[name]')].map(control=>[
+    return Object.fromEntries([...row.querySelectorAll('input[name]:enabled,select[name]:enabled')].map(control=>[
       control.name,control.name==='teacherStyles'?control.value.split(/[、，,]+/).map(style=>style.trim()).filter(Boolean):control.value.trim()
     ]));
   }
@@ -181,27 +181,35 @@
     return [item,subject,course.board,course.grade].map(part=>String(part??'').trim())
       .filter(part=>part&&!['--','—','/'].includes(part)).join('-');
   }
-  function renderSourceCourseTable(courses,editable,{includeTeacherDiscussion=true,selfClass=false}={}){
+  function renderSourceCourseTable(courses,editable,{
+    includeTeacherDiscussion=true,selfClass=false,includeSpecifiedTeacher=false,specifiedTeacherOptions=[]
+  }={}){
     const courseColumns=selfClass?selfClassCourseColumns:originalCourseColumns;
     const columns=[['course','课程'],...courseColumns.slice(3).filter(([field])=>includeTeacherDiscussion||field!=='teacherDiscussed')];
+    if(includeSpecifiedTeacher){
+      const currentTeacher=columns.findIndex(([field])=>field==='currentTeacher');
+      columns.splice(currentTeacher+1,0,['specifiedTeacher','指定老师']);
+    }
+    const columnMarker=field=>field==='specifiedTeacher'?' data-specified-teacher-column':'';
     const rows=courses.map((course,index)=>`<tr>${columns.map(([field,label])=>{
       if(field==='course')return `<td>${value(originalCourseLabel(course))}</td>`;
+      const cell=`<td${columnMarker(field)}>`;
       const raw=course[field];
       if(field==='campus'&&course.mode==='线上')return '<td>/</td>';
       const content=Array.isArray(raw)?raw.join('、'):String(raw??'');
       const textField=field==='currentTeacher'||(selfClass&&['currentGrade','expectedGrade'].includes(field));
       if(editable&&textField)return `<td><input type="text" name="${field}" aria-label="第${index+1}行${label}" placeholder="${field==='currentTeacher'?'请输入关键词':'请输入'}" value="${escapeHtml(content)}"></td>`;
       const moduleField=selfClass&&field==='module';
-      const options=editable&&(moduleField?window.prototypeCourseCatalog.orderCatalogFor(course.item)
+      const options=editable&&(field==='specifiedTeacher'?specifiedTeacherOptions[index]||[]:moduleField?window.prototypeCourseCatalog.orderCatalogFor(course.item)
         .filter(item=>item.subject===course.subject&&item.board===course.board&&item.grade===course.grade)
         .map(item=>item.module).filter(module=>module&&module!=='/'):sourceCourseOptions(field,course));
-      if(!options)return `<td>${value(content)}</td>`;
+      if(!options)return `${cell}${value(content)}</td>`;
       const selected=moduleField&&['/','--','—'].includes(content)?'':content;
       const choices=[...new Set(['',...options,selected])].map(option=>
-        `<option value="${escapeHtml(option)}"${option===selected?' selected':''}>${escapeHtml(option||'请选择')}</option>`).join('');
-      return `<td><select name="${field}" aria-label="第${index+1}行${label}">${choices}</select></td>`;
+        `<option value="${escapeHtml(option)}"${option===selected?' selected':''}>${escapeHtml(option||(field==='specifiedTeacher'?'选填':'请选择'))}</option>`).join('');
+      return `${cell}<select name="${field}" aria-label="第${index+1}行${label}">${choices}</select></td>`;
     }).join('')}</tr>`).join('');
-    return `<div class="sales-order-change-table"><table aria-label="原排课单信息"><thead><tr>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead>
+    return `<div class="sales-order-change-table"><table aria-label="原排课单信息"><thead><tr>${columns.map(([field,label])=>`<th scope="col"${columnMarker(field)}>${label}</th>`).join('')}</tr></thead>
       <tbody>${rows||`<tr><td colspan="${columns.length}">暂无课程信息</td></tr>`}</tbody></table></div>`;
   }
   const changeCourseKey=order=>'class-change-course-info:'+JSON.stringify([order.combinedOrderId??order.id,order.packageIndex??null]);
@@ -247,17 +255,18 @@
         currentTeacher:source?.currentTeacher??source?.teacher??lesson.teacher?.name??lesson.teacher},submission?.extra)];
     });
   }
-  function renderOriginalCourseInfo(order,{fromOriginalLessons=false}={}){
+  function renderOriginalCourseInfo(order){
     const selfClass=isSelfClassOrder(order);
     const sales=order.source==='advisor'||(!order.source&&Boolean(order.submission?.salesClassChange));
-    const homeroomTeacherOrTime=order.source==='homeroom-change'&&
-      (['teacher','time'].includes(order.change?.type)||order.change?.types?.some(type=>
-        ['换老师','更换老师','变更老师','修改时间','变更上课时间'].includes(type)));
+    const homeroomTeacher=order.source==='homeroom-change'&&(order.change?.type==='teacher'||
+      order.change?.types?.some(type=>['换老师','更换老师','变更老师'].includes(type)));
+    const homeroomTime=order.source==='homeroom-change'&&(order.change?.type==='time'||
+      order.change?.types?.some(type=>['修改时间','变更上课时间'].includes(type)));
     const section=courses=>`<section class="change-original-course-info"><h3>原排课单信息</h3>${renderSourceCourseTable(courses,false,{
-      selfClass,includeTeacherDiscussion:!sales&&!homeroomTeacherOrTime
+      selfClass,includeTeacherDiscussion:!sales&&!homeroomTeacher&&!homeroomTime,
+      includeSpecifiedTeacher:homeroomTeacher&&courses.some(course=>course.specifiedTeacher)
     })}</section>`;
     const submitted=order.change?.courseInfo;
-    if(fromOriginalLessons&&!submitted?.length)return section(originalCourseEntries(order.change?.original||[],{selfClass}).map(([,course])=>course));
     const snapshot=order.change?.originalSubmission;
     const original=selfClass&&!snapshot?.selfClass?originalNewOrder(order)?.submission||snapshot:snapshot||originalNewOrder(order)?.submission;
     const extra=original?.extra||order.submission?.extra||{};
@@ -271,18 +280,25 @@
       return found.find(item=>(item.subject||item.name)===subject&&(!course.board||item.board===course.board)&&(!course.mode||item.mode===course.mode))
         ||found.find(item=>(item.subject||item.name)===subject);
     };
+    const originalSpecifiedTeacher=course=>{
+      if(!homeroomTeacher||!order.change?.groups?.length)return '';
+      const index=Number(course?.schedulingCourseId?.match(/^course-(\d+)$/)?.[1])-1;
+      return order.change.groups[index]?.specifiedTeacher?.name||'';
+    };
     if(submitted?.length)return section(submitted.map(course=>{
       const recorded=sourceCourseValues(course);
       const source=sourceCourseValues(findSource(course)||{});
+      const scheduled=courseRows.find(item=>originalCourseLabel(item)===originalCourseLabel(course)&&item.mode===course.mode);
       return {...recorded,item:recorded.item||source.item||order.submission?.selfClass?.item,
         teacherDiscussed:recorded.teacherDiscussed??source.teacherDiscussed,
         expectedGrade:recorded.expectedGrade??source.expectedGrade,
-        currentTeacher:recorded.currentTeacher??source.currentTeacher};
+        currentTeacher:recorded.currentTeacher??source.currentTeacher,
+        specifiedTeacher:recorded.specifiedTeacher??originalSpecifiedTeacher(scheduled)};
     }));
     const rows=courseRows.map((course,index)=>{
       const base=sourceCourseValues(findSource(course)||course,extra);
       const saved=Object.entries(edits?.[index]||{}).filter(([field])=>sourceCourseOptions(field,base));
-      return {...base,...Object.fromEntries(saved)};
+      return {...base,...Object.fromEntries(saved),specifiedTeacher:originalSpecifiedTeacher(course)};
     });
     return section(rows);
   }
@@ -333,13 +349,14 @@
     const completedLessons=completed?`<h3>变更后课程信息</h3>${combined
       ?children.map(child=>lessonTable(child.scheduleCompletion?.lessons||[],false,childHeading(child))).join('')
       :lessonTable(order.scheduleCompletion?.lessons||[],false)}`:'';
+    const showOriginalCourseInfo=!lessonApproval&&!(analysis&&change.types?.includes('取消重排'));
     const originalLessons=`${analysis?'':'<h3>变更详情</h3>'}${combined
       ?children.map(child=>{
         const table=lessonTable(child.change?.original||[],true,childHeading(child))+
-          (lessonApproval?'':renderOriginalCourseInfo(child,{fromOriginalLessons:analysis&&change.types?.includes('取消重排')}));
+          (showOriginalCourseInfo?renderOriginalCourseInfo(child):'');
         return unifiedDetail?`<div class="one-to-one-change-package">${table}</div>`:table;
       }).join('')
-      :lessonTable(change.original||[],true,'')+(lessonApproval?'':renderOriginalCourseInfo(order,{fromOriginalLessons:analysis&&change.types?.includes('取消重排')}))}`;
+      :lessonTable(change.original||[],true,'')+(showOriginalCourseInfo?renderOriginalCourseInfo(order):'')}`;
     const showReasons=unifiedDetail||!change.types?.includes('取消重排');
     const requirementDetails=`${requirements}
       <section><h3>变更类型</h3><div class="sales-order-change-tags">${changeTypeLabels(change.types||[]).map(type=>`<span>${value(type)}</span>`).join('')||'--'}</div></section>
