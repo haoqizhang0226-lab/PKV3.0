@@ -241,19 +241,47 @@
   });
   Object.assign(operationCombination.submission,{packages:operationPackages,schedulingHandler:'educator'});
   scenarioOrders.unshift(operationCombination);
-  const coverageExamples=[true,false].map((full,index)=>{
-    const teacher='郑扬扬(VA000755)';
-    const dates={start:'2026-12-21',end:'2026-12-22'};
-    const courses=[mathScenario,physicsScenario].map(course=>({...course,hours:2}));
-    const order=makeScenarioOrder(14+index,full?'指定老师·全覆盖':'指定老师·覆盖预警',{
-      courses,analysis:'SUCCESS',start:dates.start,created:`2026-12-17 10:0${index+1}:00`});
-    Object.assign(order.submission,dates,{specifiedTeachers:{'course-1':teacher,'course-2':teacher}});
-    order.strategyAnalysis.strategy={...dates,frequencyPeriod:'week',frequencyMin:1,frequencyMax:1,
+  const coverageDates={start:'2026-12-21',end:'2026-12-27'};
+  const coverageCourses=['数学','物理'].map(subject=>makeScenarioCourse(subject,{mode:'线上',hours:6}));
+  const coverageTeachers={
+    数学:['郑扬扬(VA000755)','荷超(VA000144)'],
+    物理:['王紫(VA001968)','夏红微(VA002413)']
+  };
+  const coverageSlots=[
+    ['2026-12-21','18:30-20:30'],['2026-12-22','10:30-12:30'],
+    ['2026-12-23','08:20-10:20'],['2026-12-24','13:30-15:30'],
+    ['2026-12-25','08:20-10:20'],['2026-12-26','10:30-12:30']
+  ];
+  const calendarFor=slots=>Object.fromEntries(slots.map(([date,time])=>[date,[time]]));
+  const fullMath=calendarFor([coverageSlots[0],coverageSlots[2],coverageSlots[4]]);
+  const fullPhysics=calendarFor([coverageSlots[1],coverageSlots[3],coverageSlots[5]]);
+  const coverageExamples=[
+    {serial:16,label:'学生覆盖度预警·可推荐老师',studentWarning:true},
+    {serial:15,label:'指定老师·覆盖度预警',teacherWarning:true},
+    {serial:14,label:'指定老师·全覆盖'}
+  ].map(({serial,label,studentWarning,teacherWarning})=>{
+    const [mathPrimary,mathAlternate]=coverageTeachers.数学;
+    const [physicsPrimary,physicsAlternate]=coverageTeachers.物理;
+    const studentCalendar=calendarFor(studentWarning?coverageSlots.slice(0,4):coverageSlots);
+    const requirement='数学和物理各6课时，每节2课时，每周1–3节。'+
+      (studentWarning?'学生本周仅有4个空闲时段，两科交叉排课。':'学生本周有6个空闲时段。');
+    const order=makeScenarioOrder(serial,label,{
+      courses:coverageCourses,analysis:'SUCCESS',requirement,start:coverageDates.start,
+      created:'2026-12-21 10:'+serial+':00',
+      demoStudentAvailability:studentCalendar,
+      demoTeacherCandidates:coverageTeachers,
+      demoTeacherAvailability:{
+        [mathPrimary]:teacherWarning?calendarFor([coverageSlots[0],coverageSlots[2]]):fullMath,
+        [mathAlternate]:studentWarning?studentCalendar:fullMath,
+        [physicsPrimary]:fullPhysics,
+        [physicsAlternate]:studentWarning?studentCalendar:fullPhysics
+      }
+    });
+    Object.assign(order.submission,coverageDates);
+    if(!studentWarning)order.submission.specifiedTeachers={'course-1':mathPrimary,'course-2':physicsPrimary};
+    order.strategyAnalysis.strategy={...coverageDates,frequencyPeriod:'week',frequencyMin:1,frequencyMax:3,
+      ...(studentWarning?{global:{method:'交叉排课'}}:{}),
       timeRules:[{type:'常规',weekdays:[],allDay:false,start:'',end:''}]};
-    order.demoTeacherAvailability={[teacher]:{
-      '2026-12-21':['18:30-20:30'],
-      ...(full?{'2026-12-22':['10:30-12:30']}: {})
-    }};
     return order;
   });
   scenarioOrders.unshift(...coverageExamples);
