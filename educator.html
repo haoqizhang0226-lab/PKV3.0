@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="edu-formal-schedule.css?v=20261110g&amp;rev=502d4d2153c3">
     <link rel="stylesheet" href="edu-legacy-pages.css?v=20261110g&amp;rev=c56956cb1a92">
     <link rel="stylesheet" href="edu-strategy-layer.css?v=direct-time-fields&amp;rev=2a7754b09c3b">
-    <link rel="stylesheet" href="edu-formal-layout-v7.css?v=teacher-schedule-order&amp;rev=8acc82c6e8a4">
+    <link rel="stylesheet" href="edu-formal-layout-v7.css?v=teacher-schedule-order&amp;rev=bb5aeb7e160e">
     <link rel="stylesheet" href="edu-end-mode-demo.css?v=20261110g&amp;rev=a11693595d6a">
     <link rel="stylesheet" href="edu-formal-lesson-card.css?v=20261110g&amp;rev=4170f2f2a422">
     <link rel="stylesheet" href="edu-drawer-flow.css?v=20261113a&amp;rev=a71dacf7b51b">
@@ -19,14 +19,14 @@
     <link rel="stylesheet" href="edu-teacher-approval-tip.css?v=20261110g&amp;rev=b1418e91a6f2">
     <link rel="stylesheet" href="edu-teacher-management.css?v=20261114a&amp;rev=7a32a921b33e">
     <link rel="stylesheet" href="edu-educator-consult.css?v=20261115c&amp;rev=a980f8921d23">
-    <link rel="stylesheet" href="edu-supplement-reference.css?v=20261110g&amp;rev=dc5c11094fcd">
+    <link rel="stylesheet" href="edu-supplement-reference.css?v=20261110g&amp;rev=2f3e7b939933">
     <link rel="stylesheet" href="order-list-mode.css?v=20261124-homeroom-analysis&amp;rev=cdd70f4bddbc">
     <link rel="stylesheet" href="edu-order-home-actions.css?v=20261110g&amp;rev=340368645302">
     <link rel="stylesheet" href="edu-strategy-reference.css?v=held-slot-teacher-first&amp;rev=f8faee5cfd7a">
     <link rel="stylesheet" href="edu-teacher-selection-reference.css?v=horizontal-requirement-review&amp;rev=e1d60533b65d">
     <link rel="stylesheet" href="edu-formal-lesson-reference.css?v=20261110g&amp;rev=07f53889bc74">
     <link rel="stylesheet" href="edu-requirement-conversation.css?v=20261110g&amp;rev=b86c981de862">
-    <link rel="stylesheet" href="edu-flow-integration.css?v=unified-analysis-cards&amp;rev=a84424fec7bc">
+    <link rel="stylesheet" href="edu-flow-integration.css?v=unified-analysis-cards&amp;rev=94a748b8c793">
     <link rel="stylesheet" href="precheck.css?v=20261116a&amp;rev=5d095c96afed">
     <link rel="stylesheet" href="precheck-four-categories.css?v=unified-analysis-cards&amp;rev=19fda5d2a040">
     <link rel="stylesheet" href="edu-teacher-direct-v32.css?v=horizontal-requirement-review&amp;rev=a091777af8a8">
@@ -42,9 +42,9 @@
     <link rel="stylesheet" href="edu-class-management.css?v=20261114b&amp;rev=4ec70f179422">
     <link rel="stylesheet" href="edu-educator-order-detail.css?v=processing-order-reject&amp;rev=d97046b86f2f">
     <link rel="stylesheet" href="edu-schedule-log-drawer.css?v=20261114a&amp;rev=d999a3f96c87">
-    <link rel="stylesheet" href="prototype-notes.css?v=20261116-full-tabs&amp;rev=6075fec99abb">
+    <link rel="stylesheet" href="prototype-notes.css?v=20261116-full-tabs&amp;rev=f0eb78c6f6c6">
     <link rel="stylesheet" href="analysis-motion.css?v=20261126&amp;rev=907768c50ded">
-    <link rel="stylesheet" href="scheduling-drawers.css?v=requirement-image-preview&amp;rev=a0273c6ad655">
+    <link rel="stylesheet" href="scheduling-drawers.css?v=analysis-history-card&amp;rev=e2dcb9fecf3a">
     <link rel="stylesheet" href="edu-teacher-picker.css?v=approval-popovers&amp;rev=c6ca5ddd6736">
     <link rel="stylesheet" href="teacher-availability-calendar.css?v=1&amp;rev=84734445c0fc">
     <link rel="stylesheet" href="processing-order-detail.css?v=optional-change-teacher-column&amp;rev=a62451a48704">
@@ -52,7 +52,7 @@
     <link rel="stylesheet" href="lesson-change-card.css?v=manual-replan-courses&amp;rev=e252127bd0ac">
     <link rel="stylesheet" href="student-timetable-preview.css?v=analysis-button-right&amp;rev=b245e236a604">
   -->
-  <link rel="stylesheet" data-workbench-bundle href="edu-index.bundle.css?v=11365d8b15b0&amp;rev=11365d8b15b0">
+  <link rel="stylesheet" data-workbench-bundle href="edu-index.bundle.css?v=7d2779a39889&amp;rev=7d2779a39889">
   <link rel="stylesheet" href="urgent-lesson-start.css?v=consult-urgent-copy&amp;rev=6aca2efd47d7">
 </head>
 <body class="educator-workspace">
@@ -93,7 +93,7 @@
         </form>
         <div class="order-list-card">
           <div class="order-list-toolbar"><div class="order-list-view-controls"><div id="educatorOrderMode" class="order-list-mode" role="group" aria-label="排课单视图"><button type="button" data-mode="combined" aria-pressed="false">组合排课单</button><button type="button" data-mode="individual" aria-pressed="true">排课单</button></div><div class="order-list-tabs" role="tablist" aria-label="排课单范围"><button type="button" class="active" data-order-tab="全部">全部</button><button type="button" data-order-tab="待分配">待分配</button><button type="button" data-order-tab="已分配">已分配</button><button type="button" data-order-tab="我的">我的</button></div></div><button type="button" id="orderListAssign" class="order-list-assign">分配</button></div>
-          <div class="order-list-table-wrap"><table class="order-list-table"><thead><tr><th><input type="checkbox" id="orderListSelectAll" aria-label="全选排课单"></th><th class="order-list-number">排课单编号</th><th>排课单名称</th><th>排课单类型</th><th>排课单属性</th><th>排课方式</th><th>排课单状态</th><th>首排总课时</th><th>发起时间</th><th>完成时间</th><th>发起人</th><th>处理人</th><th>班课班主任</th><th>操作</th></tr></thead><tbody id="orderListRows"></tbody></table></div>
+          <div class="order-list-table-wrap"><table class="order-list-table"><thead><tr><th><input type="checkbox" id="orderListSelectAll" aria-label="全选排课单"></th><th class="order-list-number">排课单编号</th><th>排课单名称</th><th>排课单类型</th><th>排课单属性</th><th>排课方式</th><th>排课单状态</th><th>首排总课时</th><th>发起时间</th><th>完成时间</th><th>发起人</th><th>处理人</th><th id="orderListClassTeacherHeader">班课班主任</th><th>操作</th></tr></thead><tbody id="orderListRows"></tbody></table></div>
           <div class="order-list-pagination"><div id="orderListPages"></div><label><select id="orderListPageSize"><option value="10">10条/页</option><option value="20">20条/页</option><option value="50">50条/页</option></select></label><span id="orderListTotal"></span><label>前往 <input id="orderListJump" type="number" min="1" value="1"> 页</label></div>
         </div>
       </section>
@@ -295,30 +295,30 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script src="edu-teacher-schedule-export.js?v=20261110g&amp;rev=7fdb4ddfc1cd"></script>
   <script src="edu-teacher-priority-recommendation.js?v=20261110g&amp;rev=2fdb9990786f"></script>
-  <script src="edu-teacher-management.js?v=manual-scheduling-entry&amp;rev=f7c62d477e61"></script>
+  <script src="edu-teacher-management.js?v=multi-link-actions&amp;rev=ded733cba100"></script>
   <script src="flow-demo-order.js?v=20261126-analysis-states&amp;rev=289fd8bda597"></script>
   <script src="self-class-order-examples.js?v=states-restored&amp;rev=55d9885a5a14"></script>
   <script src="student-slot-locks.js?v=held-slot-owner&amp;rev=f2c0b2a251e1"></script>
   <script src="analysis-motion.js?v=analysis-header-close&amp;rev=b9e8d1cd1a43"></script>
   <script src="class-change-examples.js?v=educator-change-intake&amp;rev=08e2fe0f9e97"></script>
-  <script src="class-change-orders.js?v=combined-change-orders&amp;rev=190040582676"></script>
+  <script src="class-change-orders.js?v=order-completion&amp;rev=f643e5ca80ab"></script>
   <script src="processing-order-detail.js?v=replan-analysis-course-info&amp;rev=aee58a0e12d9"></script>
-  <script src="course-catalog.js?v=package-columns&amp;rev=684011fca95d"></script>
+  <script src="course-catalog.js?v=default-course-hours&amp;rev=8dd29bce130d"></script>
   <script src="student-timetable-preview.js?v=preview-close&amp;rev=2c972841d648"></script>
-  <script src="order-analysis-summary.js?v=requirement-image-preview&amp;rev=0db047cf86b7"></script>
+  <script src="order-analysis-summary.js?v=analysis-history-confirmation-blue&amp;rev=9a93ba58bb98"></script>
   <script src="self-class-requirement-images.js?v=requirement-image-preview&amp;rev=170127fa95e1"></script>
   <script src="teacher-level-picker.js?v=2&amp;rev=dfa0c7389431"></script>
-  <script src="consult-preplan-pdf.js?v=teacher-availability-export&amp;rev=bffc5d1319f4"></script>
-  <script src="teacher-availability-calendar.js?v=stacked-day-slots&amp;rev=dced56474e68"></script>
+  <script src="consult-preplan-pdf.js?v=compact-timetables&amp;rev=f60be2e0b65f"></script>
+  <script src="teacher-availability-calendar.js?v=statistical-time&amp;rev=ae6a97168bfa"></script>
   <script src="scheduling-approvals.js?v=seven-approval-types&amp;rev=ea6c83b1b9c4"></script>
-  <script src="package-order-assignment.js?v=manual-scheduling-entry&amp;rev=992c76c1c951"></script>
+  <script src="package-order-assignment.js?v=multi-link&amp;rev=1a0207e1802a"></script>
   <script src="edu-teacher-whitelist.js?v=reference-config&amp;rev=5adb1e71ac71"></script>
   <script src="edu-ai-rule-settings.js?v=change-requirement-label&amp;rev=8800054d90eb"></script>
   <script src="lesson-change-card.js?v=manual-replan-courses&amp;rev=6466ff8dd783"></script>
   <script src="prototype-teacher-profiles.js?rev=ed645ee0ccbf"></script>
   <script src="edu-operation-teacher-drawer.js?v=change-transfer&amp;rev=2b71d7686ee9"></script>
-  <script src="edu-app.js?v=teacher-schedule-adjust-hint&amp;rev=317dccbf8d96"></script>
-  <script src="edu-order-list-v32.js?v=coverage-demo-orders&amp;rev=69ce795c6c21"></script>
+  <script src="edu-app.js?v=early-late-conflict-filter&amp;rev=9976eedbec46"></script>
+  <script src="edu-order-list-v32.js?v=combined-order-columns&amp;rev=c8e3b42fef18"></script>
   <script src="class-remarks.js?v=payment-status-remarks&amp;rev=61962d1b8ea5"></script>
   <script src="class-directory.js?v=homeroom-class-list&amp;rev=4543089bcf06"></script>
   <script src="edu-class-management.js?v=homeroom-class-list&amp;rev=6b573cc79473"></script>

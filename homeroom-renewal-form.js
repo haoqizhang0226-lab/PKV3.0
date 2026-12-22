@@ -1,5 +1,5 @@
 window.homeroomRenewalForm = (() => {
-  const { divisionForSystem, catalogFor, consultCourseItem,
+  const { defaultNewCourseHours, divisionForSystem, catalogFor, consultCourseItem,
     consultProgressField, consultStudentLevels: levels, consultCampuses: campuses } = window.prototypeCourseCatalog;
   const levelPicker = window.teacherLevelPicker;
   const originalSubject = '历史科目续排';
@@ -204,9 +204,13 @@ window.homeroomRenewalForm = (() => {
             }
             Object.assign(group,historyGroupFor(target.value,[blankHistoryRow()]));
             break;
-          case 'course':
-            group.rows[Number(target.closest('tr').dataset.renewalRow)].course=target.value;
+          case 'course': {
+            const row=group.rows[Number(target.closest('tr').dataset.renewalRow)];
+            if(!row.course&&target.value&&row.hours==='') row.hours=defaultNewCourseHours;
+            row.course=target.value;
+            if(!row.course) row.hours='';
             break;
+          }
           default:
             if (target.dataset.field && target.dataset.field !== 'hours') {
               group.rows[Number(target.closest('tr').dataset.renewalRow)][target.dataset.field] = target.value;
@@ -368,7 +372,7 @@ window.homeroomRenewalForm = (() => {
       if(button.hasAttribute('data-picker-confirm')&&selected.size) {
         for(const course of selected.values()){
           group.rows.push({...course,module:'/',studentLevel:consultProgressField(group).key==='studentResult'?'':levels[0],
-            studentResult:'',campus:course.mode==='线上'?'':campuses[0],hours:'0.00'});
+            studentResult:'',campus:course.mode==='线上'?'':campuses[0],hours:defaultNewCourseHours});
         }
         onChange();
         picker.close();

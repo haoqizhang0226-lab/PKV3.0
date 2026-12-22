@@ -47,6 +47,8 @@
 .flow-review-time .requirement-image-thumb img:not([hidden])+small{display:none}
 .flow-review-other .requirement-history-entries{padding:16px;border-radius:9px;background:linear-gradient(110deg,#edf9fc,#fdfdf6 55%,#edfafa)}
 .flow-review-other .requirement-history-entry{color:#303940}
+.flow-review-remarks .requirement-history-entries{padding:0;background:transparent}
+.flow-review-time .flow-review-remarks .requirement-history-entry.is-original{color:#222}
 .combined-consult-review .teacher-requirements-review>.flow-requirements-section{margin-bottom:10px;padding:13px 10px;border:1px solid #d0e4fc;border-radius:6px}
 .combined-consult-review .teacher-requirements-review h3{display:flex;align-items:center;gap:7px;margin:0 0 10px;color:#303030;font-size:15px}
 .combined-consult-review .teacher-requirements-review h3::before{content:"";width:4px;height:13px;border-radius:3px;background:linear-gradient(#6740fc,#0084fa)}

@@ -99,5 +99,5 @@ window.prototypeCourseCatalog = (() => {
       return [[subject,board,grade,module,mode].join('|'),course];
     })).values()];
   }
-  return {orderPackages:packages,orderCatalogFor,courseSystems, planDivisions, systemsFor, planSystemLabel, divisionForSystem, itemsFor, catalogFor,consultCourseItem,consultProgressField,consultStudentLevels,consultCampuses,planPackageName,planPackageHeading};
+  return {defaultNewCourseHours:10,orderPackages:packages,orderCatalogFor,courseSystems, planDivisions, systemsFor, planSystemLabel, divisionForSystem, itemsFor, catalogFor,consultCourseItem,consultProgressField,consultStudentLevels,consultCampuses,planPackageName,planPackageHeading};
 })();

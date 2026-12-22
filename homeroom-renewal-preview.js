@@ -37,7 +37,7 @@
       packageLevel:lesson.medal?'金牌':'',kind:lesson.confirmed===false?'pending':'student'})),...planned];
   }
 
-  function open(dialog,row,order,trigger) {
+  function open(dialog,row,order,trigger,openDetails) {
     const original=lessonsFor(order,row);
     const preview=order.renewalPreview;
     const start=preview?.orderDates?.start||order.submission.start||row.created.slice(0,10);
@@ -50,7 +50,7 @@
     dialog.classList.add('hr-renewal-preview-drawer');
     dialog.setAttribute('aria-labelledby','renewalPreviewTitle');
     dialog.innerHTML=`
-      <div class="renewal-preview-header"><button type="button" data-close-preview aria-label="关闭">×</button><h2 id="renewalPreviewTitle">查看学生课表</h2></div>
+      <div class="renewal-preview-header"><button type="button" data-close-preview aria-label="关闭">×</button><h2 id="renewalPreviewTitle">查看学生课表</h2>${openDetails?'<button type="button" data-preview-details>查看方案详情</button>':''}</div>
       <div class="renewal-preview-content"><form class="renewal-preview-filters">
         <div class="renewal-preview-dates"><span>课程时间</span><input type="date" name="start" aria-label="开始日期" required><span>–</span><input type="date" name="end" aria-label="结束日期" required></div>
         <label>时区<select name="zone">${zones.map(([id,label])=>`<option value="${id}">${label}</option>`).join('')}</select></label>
@@ -120,6 +120,10 @@
       render();
     },{signal:bindLifecycle(dialog,trigger)});
     dialog.querySelector('[data-close-preview]').onclick=()=>dialog.close();
+    if(openDetails)dialog.querySelector('[data-preview-details]').onclick=()=>{
+      dialog.addEventListener('close',openDetails,{once:true});
+      dialog.close();
+    };
     for(const button of dialog.querySelectorAll('[data-preview-export]')){
       button.onclick=()=>{
         const title=row.name+' · 学生课表';

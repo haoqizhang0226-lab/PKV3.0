@@ -1,9 +1,9 @@
 .hr-service-dialog.hr-renewal-preview-drawer {
-  --drawer-offset: 163px;
+  --drawer-offset: var(--scheduling-drawer-left, 163px);
   position: fixed;
-  inset: 0 0 0 var(--drawer-offset);
+  inset: var(--scheduling-drawer-top, 0px) 0 0 var(--drawer-offset);
   width: calc(100% - var(--drawer-offset));
-  height: 100dvh;
+  height: var(--scheduling-drawer-height, 100dvh);
   max-width: none;
   max-height: none;
   margin: 0;
@@ -32,6 +32,12 @@
   color: #fff;
   font-size: 19px;
   cursor: pointer;
+}
+.renewal-preview-header button[data-preview-details] {
+  margin-left: auto;
+  width: auto;
+  padding: 0 10px;
+  font: inherit;
 }
 .renewal-preview-content {
   padding: 18px;

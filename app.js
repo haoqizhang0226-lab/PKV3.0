@@ -291,10 +291,10 @@ function renderOrderInfo(order){
   $('detailOrderInfo').innerHTML=groups.map(({title,fields})=>
     `<section class="drawer-card order-info-card"><div class="drawer-card-title"><strong>${title}</strong></div><div class="order-info-grid">${fields.map(field).join('')}</div></section>`).join('');
 }
-let selectedOrderConsultId=null;
+const selectedOrderConsultIds=new Set();
 function linkedOrderConsults(order){
   const catalog=window.salesConsultBridge?.list()||[];
-  return catalog.filter(item=>(item.linkedOrderIds||[]).some(id=>Number(id)===Number(order.id))||order.consultId===item.id);
+  return catalog.filter(item=>(item.linkedOrderIds||[]).some(id=>String(id)===String(order.id))||order.consultId===item.id);
 }
 function renderOrderConsultCard(order){
   const linked=linkedOrderConsults(order);
@@ -303,7 +303,7 @@ function renderOrderConsultCard(order){
 function closeOrderConsultModal(){
   $('orderConsultModal').hidden=true;
   $('orderConsultModalBackdrop').hidden=true;
-  selectedOrderConsultId=null;
+  selectedOrderConsultIds.clear();
 }
 function openOrderConsultModal(title,content,footer=''){
   $('orderConsultModalTitle').textContent=title;
@@ -316,12 +316,12 @@ function orderConsultChoices(query=''){
   const term=query.trim().toLowerCase();
   const order=allOrders.find(item=>item.id===state.currentOrderId);
   const linked=order?linkedOrderConsults(order).map(item=>item.id):[];
-  const choices=(window.salesConsultBridge?.list()||[]).filter(item=>item.status==='已完成'&&!linked.includes(item.id)&&(!term||(item.name+' '+item.customer).toLowerCase().includes(term)));
-  if(!choices.some(item=>item.id===selectedOrderConsultId)){selectedOrderConsultId=null;$('confirmOrderConsultLink').disabled=true}
-  $('orderConsultChoices').innerHTML=choices.length?choices.map(item=>`<label class="order-consult-choice"><input type="radio" name="orderConsultChoice" value="${esc(item.id)}" ${selectedOrderConsultId===item.id?'checked':''}><span>${esc(item.name)}</span><small>${esc(item.customer)}</small></label>`).join(''):'<p class="order-consult-modal-empty">暂无可关联的已完成售前咨单</p>';
+  const choices=(window.salesConsultBridge?.list()||[]).filter(item=>['已完结','教务已完结','已完成'].includes(item.status)&&!linked.includes(item.id)&&(!term||(item.name+' '+item.customer).toLowerCase().includes(term)));
+  $('confirmOrderConsultLink').disabled=!selectedOrderConsultIds.size;
+  $('orderConsultChoices').innerHTML=choices.length?choices.map(item=>`<label class="order-consult-choice"><input type="checkbox" name="orderConsultChoice" value="${esc(item.id)}" ${selectedOrderConsultIds.has(item.id)?'checked':''}><span>${esc(item.name)}</span><small>${esc(item.customer)}</small></label>`).join(''):'<p class="order-consult-modal-empty">暂无可关联的已完成售前咨单</p>';
 }
 function openOrderConsultLink(){
-  selectedOrderConsultId=null;
+  selectedOrderConsultIds.clear();
   openOrderConsultModal('关联售前咨单','<input class="order-consult-search" id="orderConsultSearch" type="search" placeholder="搜索方案名称或客户姓名" aria-label="搜索售前咨单"><div class="order-consult-choices" id="orderConsultChoices"></div>','<button type="button" data-order-consult-cancel>取消</button><button type="button" class="primary" id="confirmOrderConsultLink" disabled>确认关联</button>');
   orderConsultChoices();
   $('orderConsultSearch').focus();
@@ -345,7 +345,7 @@ function openOrderConsultView(id){
   const item=window.salesConsultBridge?.get(id);
   if(!item){toast('未找到售前咨单');return}
   const transferFields=(item.transferFields||[]).map(([label,value])=>`<div class="full"><small>${esc(label)}</small><strong>${esc(value||'--')}</strong></div>`).join('');
-  const content=`<section class="order-consult-view-section"><div class="order-consult-view-fields"><div><small>客户姓名</small><strong>${esc(item.customerDisplay||'--')}</strong></div><div><small>发起人</small><strong>${esc(item.initiatorDisplay||'--')}</strong></div><div><small>发起时间</small><strong>${esc(item.created||'--')}</strong></div><div><small>处理人</small><strong>${esc(item.handlerDisplay||'--')}</strong></div>${transferFields}<div><small>处理时间</small><strong>${esc(item.processedAt||'--')}</strong></div></div></section><section class="order-consult-view-section"><h3>预排课表</h3><div class="order-consult-preplan-wrap"><table class="order-consult-preplan-table"><thead><tr><th>上课时间</th><th>星期</th><th>课程</th><th>授课老师</th><th>授课模式</th><th>课节时长</th></tr></thead><tbody>${orderConsultLessonRows(item)}</tbody></table></div></section>`;
+  const content=`<section class="order-consult-view-section"><div class="order-consult-view-fields"><div><small>客户姓名</small><strong>${esc(item.customerDisplay||'--')}</strong></div><div><small>发起人</small><strong>${esc(item.initiatorDisplay||'--')}</strong></div><div><small>发起时间</small><strong>${esc(item.created||'--')}</strong></div>${transferFields}<div><small>处理时间</small><strong>${esc(item.processedAt||'--')}</strong></div></div></section><section class="order-consult-view-section"><h3>预排课表</h3><div class="order-consult-preplan-wrap"><table class="order-consult-preplan-table"><thead><tr><th>上课时间</th><th>星期</th><th>课程</th><th>授课老师</th><th>授课模式</th><th>课节时长</th></tr></thead><tbody>${orderConsultLessonRows(item)}</tbody></table></div></section>`;
   openOrderConsultModal('售前咨单',content,'<button type="button" data-order-consult-cancel>关闭</button>');
 }
 function showList(push=true){
@@ -497,11 +497,15 @@ $('orderConsultBody').addEventListener('click',event=>{const button=event.target
 $('orderConsultModalClose').onclick=closeOrderConsultModal;
 $('orderConsultModalBackdrop').onclick=closeOrderConsultModal;
 $('orderConsultModalContent').addEventListener('input',event=>{if(event.target.id==='orderConsultSearch')orderConsultChoices(event.target.value)});
-$('orderConsultModalContent').addEventListener('change',event=>{if(event.target.name==='orderConsultChoice'){selectedOrderConsultId=event.target.value;$('confirmOrderConsultLink').disabled=false}});
+$('orderConsultModalContent').addEventListener('change',event=>{if(event.target.name==='orderConsultChoice'){
+  if(event.target.checked)selectedOrderConsultIds.add(event.target.value);
+  else selectedOrderConsultIds.delete(event.target.value);
+  $('confirmOrderConsultLink').disabled=!selectedOrderConsultIds.size;
+}});
 $('orderConsultModalFooter').addEventListener('click',event=>{
   if(event.target.closest('[data-order-consult-cancel]')){closeOrderConsultModal();return}
-  if(event.target.id!=='confirmOrderConsultLink'||!selectedOrderConsultId)return;
-  if(window.salesConsultBridge?.associate(selectedOrderConsultId,state.currentOrderId)){
+  if(event.target.id!=='confirmOrderConsultLink'||!selectedOrderConsultIds.size)return;
+  if(window.salesConsultBridge?.associateMany([...selectedOrderConsultIds],state.currentOrderId)){
     const order=allOrders.find(item=>item.id===state.currentOrderId);
     renderOrderConsultCard(order);closeOrderConsultModal();toast('已关联售前咨单');
   }else toast('关联失败，请重试');

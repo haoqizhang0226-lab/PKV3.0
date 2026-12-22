@@ -31,7 +31,7 @@
     consultViewBody.removeAttribute('role');
     consultViewBody.removeAttribute('aria-labelledby');
   };
-  let selectedConsultId = null;
+  const selectedConsultIds=new Set();
   const currentOrder = () => window.currentEducatorFlowOrder;
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const weekdayOf = date => {
@@ -59,13 +59,12 @@
     const search = document.getElementById('educatorConsultLinkSearch').value.trim().toLowerCase();
     const linkedIds = linkedConsults().map(item => item.id);
     const items = consultCatalog.filter(item => ['已完结','教务已完结'].includes(item.status) && !linkedIds.includes(item.id) && (!search || item.name.toLowerCase().includes(search) || item.customer.toLowerCase().includes(search)));
-    if (!items.some(item => item.id === selectedConsultId)) selectedConsultId = null;
-    document.getElementById('educatorConsultLinkChoices').innerHTML = items.length ? items.map(item => '<label><input type="radio" name="educatorConsultChoice" value="' + escapeHtml(item.id) + '"' + (item.id === selectedConsultId ? ' checked' : '') + '><span>' + escapeHtml(item.name) + '</span><small>' + escapeHtml(item.customer) + '</small></label>').join('') : '<p>暂无可关联的已完成方案</p>';
+    document.getElementById('educatorConsultLinkChoices').innerHTML = items.length ? items.map(item => '<label><input type="checkbox" name="educatorConsultChoice" value="' + escapeHtml(item.id) + '"' + (selectedConsultIds.has(item.id) ? ' checked' : '') + '><span>' + escapeHtml(item.name) + '</span><small>' + escapeHtml(item.customer) + '</small></label>').join('') : '<p>暂无可关联的已完成方案</p>';
   };
   const closeLinkModal = () => {
     document.getElementById('educatorConsultLinkBackdrop').hidden = true;
     document.getElementById('educatorConsultLinkModal').hidden = true;
-    selectedConsultId = null;
+    selectedConsultIds.clear();
   };
   const closeConsultView = () => {
     awaitingLinkedConsults = false;
@@ -122,17 +121,13 @@
     showConsultView('<p class="educator-consult-view-message">正在读取已关联的售前咨单…</p>');
     sendCurrentOrder();
   };
-  const renewalLinkStore='homeroom-order-renewal-links-v1';
-  const renewalRowId=row=>String(row.id??row.name);
+  const renewalRowId=row=>window.packageOrderAssignment.renewalRowId(row);
+  const selectedRenewalIds=new Set();
   const readRenewalRows=()=>{
     try {
       const rows=JSON.parse(localStorage.getItem('homeroom-renewal-plans-v1')||'[]');
       return Array.isArray(rows)?rows.filter(Boolean):[];
     } catch {return [];}
-  };
-  const readRenewalLinks=()=>{
-    try{return new Map(JSON.parse(localStorage.getItem(renewalLinkStore)||'[]'));}
-    catch{return new Map();}
   };
   const linkedRenewals = () => {
     const order=currentOrder();
@@ -140,9 +135,9 @@
     const orderId=String(order.id);
     const parentId=window.packageOrderAssignment.isChild(order)?orderId.split(':package:')[0]:orderId;
     const renewalId=order.renewalId??order.submission?.renewalId;
-    const links=readRenewalLinks();
-    const manualId=links.get(orderId)??links.get(parentId);
-    return readRenewalRows().filter(row=>manualId===renewalRowId(row)||
+    const links=window.packageOrderAssignment.readRenewalLinks();
+    const manualIds=new Set([...(links.get(orderId)||[]),...(links.get(parentId)||[])]);
+    return readRenewalRows().filter(row=>manualIds.has(renewalRowId(row))||
       (renewalId!=null&&[row.id,row.schemeNo].some(id=>String(id)===String(renewalId)))||
       row.linkedOrderIds?.some(id=>[orderId,parentId].includes(String(id))));
   };
@@ -172,19 +167,20 @@
     row.creator===currentOrder()?.applicant);
   function renderRenewalChoices(){
     const search=renewalLinkSearch.value.trim().toLowerCase();
-    const linked=readRenewalLinks().get(String(currentOrder().id));
-    const rows=availableRenewals().filter(row=>!search||
-      [row.name,row.schemeNo,row.student].some(value=>String(value||'').toLowerCase().includes(search)));
+    const linked=new Set(linkedRenewals().map(renewalRowId));
+    const rows=availableRenewals().filter(row=>!linked.has(renewalRowId(row))&&(!search||
+      [row.name,row.schemeNo,row.student].some(value=>String(value||'').toLowerCase().includes(search))));
     renewalLinkChoices.innerHTML=rows.map(row=>{
       const id=renewalRowId(row);
-      const category=row.transferredAt?'教务已完结':'学管自己处理';
-      return `<label><input type="radio" name="renewal" value="${escapeHtml(id)}" ${id===linked?'checked':''}>
-        <span>${escapeHtml(row.name||row.schemeNo)}</span><small>${escapeHtml(row.student||'--')} · ${category}</small></label>`;
+
+      return `<label><input type="checkbox" name="renewal" value="${escapeHtml(id)}" ${selectedRenewalIds.has(id)?'checked':''}>
+        <span>${escapeHtml(row.name||row.schemeNo)}</span><small>${escapeHtml(row.student||'--')}</small></label>`;
     }).join('')||'<p>暂无符合条件的续排方案</p>';
-    renewalLinkConfirm.disabled=!renewalLinkChoices.querySelector(':checked');
+    renewalLinkConfirm.disabled=!selectedRenewalIds.size;
   }
   document.getElementById('homeroomRenewalAssociate').addEventListener('click',()=>{
     if(!canLinkRenewal())return;
+    selectedRenewalIds.clear();
     renewalLinkSearch.value='';
     renewalLinkError.hidden=true;
     renderRenewalChoices();
@@ -192,18 +188,24 @@
     renewalLinkSearch.focus();
   });
   renewalLinkSearch.addEventListener('input',renderRenewalChoices);
-  renewalLinkChoices.addEventListener('change',()=>{renewalLinkConfirm.disabled=false;renewalLinkError.hidden=true;});
+  renewalLinkChoices.addEventListener('change',event=>{
+    if(event.target.name!=='renewal')return;
+    if(event.target.checked)selectedRenewalIds.add(event.target.value);
+    else selectedRenewalIds.delete(event.target.value);
+    renewalLinkConfirm.disabled=!selectedRenewalIds.size;
+    renewalLinkError.hidden=true;
+  });
   renewalLinkDialog.querySelectorAll('[data-close-renewal-link]').forEach(button=>
     button.addEventListener('click',()=>renewalLinkDialog.close()));
   renewalLinkDialog.querySelector('form').addEventListener('submit',event=>{
     event.preventDefault();
     if(!canLinkRenewal())return;
-    const id=renewalLinkChoices.querySelector(':checked')?.value;
-    if(!availableRenewals().some(row=>renewalRowId(row)===id))return;
-    const links=readRenewalLinks();
-    links.set(String(currentOrder().id),id);
-    try{localStorage.setItem(renewalLinkStore,JSON.stringify([...links]));}
-    catch{renewalLinkError.textContent='续排方案关联未保存，请重试';renewalLinkError.hidden=false;return;}
+    const available=new Set(availableRenewals().map(renewalRowId));
+    const ids=[...selectedRenewalIds];
+    if(!ids.length||ids.some(id=>!available.has(id)))return;
+    if(!window.packageOrderAssignment.linkRenewalOrders([currentOrder().id],ids)){
+      renewalLinkError.textContent='续排方案关联未保存，请重试';renewalLinkError.hidden=false;return;
+    }
     renewalLinkDialog.close();
     renderRenewalCard();
   });
@@ -214,7 +216,7 @@
   });
   document.addEventListener('DOMContentLoaded',renderRenewalCard,{once:true});
   window.addEventListener('storage',event=>{
-    if(event.key===renewalLinkStore||event.key==='homeroom-renewal-plans-v1')renderRenewalCard();
+    if(event.key===window.packageOrderAssignment.renewalLinkStore||event.key==='homeroom-renewal-plans-v1')renderRenewalCard();
   });
   const showRenewal = row => {
     const order=row.previewOrder;
@@ -255,7 +257,7 @@
   const renderConsultView = item => {
     if (!item) return;
     document.getElementById('educatorConsultViewTitle').textContent = '售前咨单';
-    const fields = [['客户姓名',item.customerDisplay],['发起人',item.initiatorDisplay],['发起时间',item.created],['处理人',item.handlerDisplay],['处理时间',item.processedAt]];
+    const fields = [['客户姓名',item.customerDisplay],['发起人',item.initiatorDisplay],['发起时间',item.created],['处理时间',item.processedAt]];
     const renderField = ([label,value],full=false) => '<div' + (full?' class="full"':'') + '><small>' + escapeHtml(label) + '</small><strong>' + escapeHtml(value||'--') + '</strong></div>';
     document.getElementById('educatorConsultViewBody').innerHTML = '<div class="educator-consult-view-fields">' + fields.map(field=>renderField(field)).join('') +
       '</div>' + window.processingOrderDetail.renderTransferRecord(item) + '<section class="educator-consult-view-section"><h3>预排课表</h3><div class="educator-consult-view-table-wrap"><table class="educator-consult-view-table"><thead><tr><th>上课时间</th><th>星期</th><th>课程</th><th>授课老师</th><th>授课模式</th><th>课节时长</th></tr></thead><tbody>' + consultLessonRows(item) + '</tbody></table></div></section>';
@@ -347,7 +349,7 @@
   consultFrame.addEventListener('load',sendCurrentOrder);
   document.addEventListener('DOMContentLoaded',sendCurrentOrder,{once:true});
   document.getElementById('educatorConsultAssociate').addEventListener('click',() => {
-    selectedConsultId = null;
+    selectedConsultIds.clear();
     document.getElementById('educatorConsultLinkSearch').value = '';
     document.getElementById('educatorConsultLinkError').hidden = true;
     renderConsultChoices();
@@ -388,14 +390,18 @@
   for (const id of ['educatorConsultLinkClose','educatorConsultLinkCancel','educatorConsultLinkBackdrop']) document.getElementById(id).addEventListener('click',closeLinkModal);
   document.addEventListener('keydown',event => { if (event.key !== 'Escape') return; if (!document.getElementById('educatorConsultViewModal').hidden) closeConsultView(); else if (!document.getElementById('educatorConsultLinkModal').hidden) closeLinkModal(); });
   document.getElementById('educatorConsultLinkSearch').addEventListener('input',renderConsultChoices);
-  document.getElementById('educatorConsultLinkChoices').addEventListener('change',event => {if(event.target.name==='educatorConsultChoice')selectedConsultId=event.target.value;});
+  document.getElementById('educatorConsultLinkChoices').addEventListener('change',event => {
+    if(event.target.name!=='educatorConsultChoice')return;
+    if(event.target.checked)selectedConsultIds.add(event.target.value);
+    else selectedConsultIds.delete(event.target.value);
+  });
   document.getElementById('educatorConsultLinkConfirm').addEventListener('click',() => {
-    if (!selectedConsultId || !currentOrder()?.id) {
+    if (!selectedConsultIds.size || !currentOrder()?.id) {
       const error = document.getElementById('educatorConsultLinkError');
       error.textContent = '请选择售前咨单'; error.hidden = false;
       return;
     }
-    consultFrame.contentWindow?.postMessage({kind:'LINK_CONSULT_TO_ORDER',consultId:selectedConsultId,order:currentOrder()},'*');
+    consultFrame.contentWindow?.postMessage({kind:'LINK_CONSULT_TO_ORDER',consultIds:[...selectedConsultIds],order:currentOrder()},'*');
   });
   frame.addEventListener('load', () => frame.contentWindow?.postMessage({ kind: 'REQUEST_TEACHER_PRIORITY_CONFIG' }, '*'));
   window.addEventListener('message', event => {

@@ -31,19 +31,19 @@
     const order=read().find(item=>String(item.id)===String(id));
     return order?save({...order,...patch}):null;
   }
-  function finish(id,lessons){
-    return update(id,{status:'已完成',finished:timestamp(),scheduleCompletion:{lessons}});
+  function finish(id,lessons,method){
+    return update(id,{...(method?{method}:{}),status:'已完成',finished:timestamp(),scheduleCompletion:{lessons}});
   }
-  function updatePackages(id,indexes,patch){
+  function updatePackages(id,lessonsByPackage,patch){
     const order=read().find(item=>item.id===id);
     const assignment=window.packageOrderAssignment;
     if(!order||!assignment.combined(order))return null;
-    const children=assignment.children(order);
-    const suborders=assignment.packages(order).map((pack,packageIndex)=>{
+    const children=new Map(assignment.children(order).map(child=>[child.packageIndex,child]));
+    const suborders=assignment.packages(order).map((_,packageIndex)=>{
       const previous=order.suborders?.find(item=>item.packageIndex===packageIndex)||{packageIndex};
-      if(!indexes.includes(packageIndex))return previous;
-      return {...previous,handler:children[packageIndex].handler,...patch,
-        ...(patch.scheduleCompletion?{scheduleCompletion:{lessons:patch.scheduleCompletion.lessons.filter(lesson=>lesson.package===pack.name)}}:{})};
+      const child=children.get(packageIndex);
+      if(!child||!lessonsByPackage.has(packageIndex))return previous;
+      return {...previous,handler:child.handler,...patch,scheduleCompletion:{lessons:lessonsByPackage.get(packageIndex)}};
     });
     return save({...order,suborders});
   }

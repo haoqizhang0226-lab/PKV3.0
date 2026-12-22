@@ -289,41 +289,81 @@
     try { const value=JSON.parse(localStorage.getItem(key)||'[]'); return Array.isArray(value)?value.filter(order=>order?.submission&&Array.isArray(order.submission.courses)):[]; }
     catch { return []; }
   };
-  let tab='全部', page=1, criteria={}, selected=new Set();
-  let mode=new URLSearchParams(location.search).get('order-mode')==='combined'?'combined':'individual';
-  const statusField=$('#orderListFilters [name="status"]');
+  const listFilters=$('#orderListFilters');
+  const listStateKey='educator-order-list-return';
+  const isOrderDetail=location.hash.startsWith('#flow-order=');
+  function readListState(){
+    if(homeroomDetail)return null;
+    if(!isOrderDetail)return history.state?.educatorOrderList||null;
+    if(!detailParams.has('return-order-list'))return null;
+    try{return JSON.parse(sessionStorage.getItem(listStateKey));}
+    catch{return null;}
+  }
+  const restored=readListState();
+  let tab=restored?.tab||'全部';
+  let page=restored?.page||1;
+  let criteria=restored?.criteria||{};
+  const selected=new Set(restored?.selected||[]);
+  let mode=restored?.mode||(detailParams.get('order-mode')==='combined'?'combined':'individual');
+  const statusField=listFilters.elements.status;
   const individualStatuses=statusField.innerHTML;
   function syncStatusField(){
     const previous=statusField.value;
     statusField.innerHTML=mode==='combined'?'<option value="">选择状态</option><option>待分配</option><option>处理中</option><option>已驳回</option><option>已完成</option>':individualStatuses;
     statusField.value=[...statusField.options].some(option=>option.value===previous)?previous:'';
-    if(criteria.status)criteria.status=statusField.value;
+    if(criteria.status&&![...statusField.options].some(option=>option.value===criteria.status))criteria.status='';
   }
-  let pageSize=10;
+  let pageSize=restored?.pageSize||10;
+  const readFilterFields=()=>Object.fromEntries(new FormData(listFilters));
+  const snapshotList=()=>({mode,tab,page,pageSize,criteria,selected:[...selected],inputs:readFilterFields()});
+  function fillOrderRequirements(order,{sample=false}={}){
+    if(!order.submission)return order;
+    return {...order,submission:window.orderAnalysisSummary.completeOrderRequirements(order.submission,{
+      forceNew:sample,fallbackStart:order.start||order.created
+    })};
+  }
+  const routedToEducator=order=>{
+    if(!['homeroom','homeroom-change'].includes(order.source))return true;
+    const routed=assignment.combined(order)
+      ?[...assignment.children(order),...assignment.detachedOrders(order)]:[assignment.apply(order)];
+    return routed.some(item=>assignment.schedulingHandler(item)==='educator');
+  };
   const allOrders = () => {
     const changes=window.classChangeOrders.read();
-    const homeroomOrders=readSaved(homeroomOrdersKey).filter(order=>(assignment.combined(order)
-      ?[...assignment.children(order),...assignment.detachedOrders(order)]:[assignment.apply(order)]).some(item=>assignment.schedulingHandler(item)==='educator'));
-    const saved=[...changes,...homeroomOrders,...readSaved(storageKey)];
-    const ids=new Set(saved.map(order=>String(order.id)));
+    const records=[...changes,...readSaved(homeroomOrdersKey),...readSaved(storageKey)];
+    const savedById=new Map();
+    for(const order of records){
+      const id=String(order.id);
+      if(order.status!=='待提交'&&routedToEducator(order)&&!savedById.has(id))savedById.set(id,order);
+    }
+    const saved=[...savedById.values()];
     const demoOrder={id:1,course:'授课反馈产品验收-英联邦学科-ALEVEL-商务&会计-1v1-新增',created:'2026-11-02 11:16:55',type:'1V1排课单',attribute:'新增排课单',status:'处理中',handler:'李春玲',applicant:'李春玲',start:'2026-11-02',finished:'--',method:'智能',hours:20,...demo};
     const submitted=saved.filter(order=> !(order.id>10&&order.id<=2024&&
       order.course===demoOrder.course&&order.created===demoOrder.created));
-    return [...scenarioOrders,...window.selfClassOrderExamples,pendingAnalysisDemo,...submitted,combinedDemo,...mockOrders,...(ids.has('1')?[]:[demoOrder])];
+    const samples=[...scenarioOrders,...window.selfClassOrderExamples,pendingAnalysisDemo,combinedDemo,...mockOrders,...(savedById.has('1')?[]:[demoOrder])];
+    return [...submitted.sort((left,right)=>String(right.created||'').localeCompare(String(left.created||''))).map(order=>fillOrderRequirements(order)),
+      ...samples.map(order=>fillOrderRequirements(order,{sample:true}))];
   };
   const orderNumber=order=>order.orderNumber||order.orderNo||'PK'+String(order.created||'').slice(0,10).replace(/\D/g,'')+String(order.id).padStart(4,'0');
   const individualOrders=()=>allOrders().flatMap(order=>assignment.combined(order)
-    ?assignment.detachedOrders({...order,orderNumber:orderNumber(order)}).filter(child=>order.source!=='homeroom'||assignment.schedulingHandler(child)==='educator')
+    ?assignment.detachedOrders({...order,orderNumber:orderNumber(order)}).filter(child=>routedToEducator(child))
     :[assignment.apply(order)]);
-  const combinedOrders=()=>allOrders().filter(order=>assignment.combined(order)&&(order.source!=='homeroom'||
-    assignment.children(order).some(child=>assignment.schedulingHandler(child)==='educator'))).map(order=>{
+  const combinedOrders=()=>allOrders().filter(order=>assignment.combined(order)&&(assignment.children(order).some(routedToEducator))).map(order=>{
     const summary=assignment.summarize(order);
     return {...summary,status:summary.status==='已完结'?'已完成':summary.status};
   });
   const listOrders=()=>mode==='individual'?individualOrders():combinedOrders();
   function showOrder(order) {
+    const fromList=!location.hash.startsWith('#flow-order=');
+    if(fromList){
+      const list=snapshotList();
+      history.replaceState({...history.state,educatorOrderList:list},'');
+      try{sessionStorage.setItem(listStateKey,JSON.stringify(list));}
+      catch{}
+    }
     const {childOrders,...details}=order;
     const params=new URLSearchParams({'order-list-view':String(order.id),'order-mode':mode});
+    if(fromList)params.set('return-order-list','1');
     if(homeroomDetail)params.set('embed-homeroom-order-detail','1');
     if(assignment.isChild(details)&&location.hash.startsWith('#flow-order=')){
       params.set('order-mode','individual');
@@ -338,10 +378,15 @@
   window.openEducatorPackageOrder=showOrder;
   const textMatch=(value,filter)=>String(value||'').toLowerCase().includes(String(filter||'').trim().toLowerCase());
   const filteredOrders=()=>listOrders().filter(order=>{
-    const pending=mode==='combined'?order.childOrders.some(child=>child.status==='待分配'):order.status==='待分配';
+    const pending=order.status==='待分配';
     if(tab==='待分配'&&!pending)return false;
-    if(tab==='已分配'&&(!order.handler||order.handler==='--'||pending))return false;
-    if(tab==='我的'&&!String(order.handler||'').includes('李春玲'))return false;
+    const handlers=String(order.handler||'').split('、').map(name=>name.trim()).filter(name=>name&&!['--','—'].includes(name));
+    if(tab==='已分配'&&(pending||!handlers.length))return false;
+    if(tab==='我的'){
+      const currentUser=$('#educatorCurrentUserName').textContent.trim();
+      const staffName=name=>assignment.findEducator(name.replace('(','（').replace(')','）'))?.name||name;
+      if(!currentUser||!handlers.some(name=>staffName(name)===staffName(currentUser)))return false;
+    }
     if(!textMatch(orderNumber(order),criteria.number)||!textMatch(order.course,criteria.name)||!textMatch(order.applicant,criteria.initiator)||!textMatch(order.handler,criteria.handler))return false;
     if(criteria.type&&order.type!==criteria.type)return false;
     if(criteria.attribute&&order.attribute!==criteria.attribute)return false;
@@ -362,7 +407,10 @@
   const refreshOrderBadge=()=>setMenuBadge('#schedulePendingCount',
     [...individualOrders(),...combinedOrders()].filter(order=>pendingStatuses.has(order.status)).length);
   function render() {
+    const showClassTeacher=mode==='individual';
+    $('#orderListClassTeacherHeader').hidden=!showClassTeacher;
     $('#educatorOrderMode').querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.mode===mode)));
+    $('.order-list-tabs').querySelectorAll('[data-order-tab]').forEach(button=>button.classList.toggle('active',button.dataset.orderTab===tab));
     refreshOrderBadge();
     const orders=filteredOrders();
     const totalPages=Math.max(1,Math.ceil(orders.length/pageSize));
@@ -371,8 +419,8 @@
     $('#orderListRows').innerHTML=current.length?current.map(order=>{
       const key=String(order.id);
       const badge=assignment.isChild(order)?'<span class="order-origin-badge">组合</span>':'';
-      return `<tr><td><input type="checkbox" data-order-select="${esc(key)}" aria-label="选择${esc(order.course)}" ${selected.has(key)?'checked':''}></td><td class="order-list-number" title="${esc(orderNumber(order))}">${esc(orderNumber(order))}</td><td class="order-list-name" title="${esc(order.course)}">${badge}${esc(order.course)}</td><td>${esc(order.type||'1V1排课单')}</td><td>${esc(order.attribute||'新增排课单')}</td><td>${esc(order.method||'--')}</td><td>${esc(order.status||'处理中')}</td><td>${esc(hoursOf(order))}</td><td>${esc(order.created||'--')}</td><td>${esc(order.finished||'--')}</td><td>${esc(order.applicant||'--')}</td><td>${esc(order.handler||'--')}</td><td>${esc(order.classTeacher||'--')}</td><td><button type="button" class="order-list-view" data-order-view="${esc(key)}">查看</button></td></tr>`;
-    }).join(''):'<tr><td colspan="14" class="order-list-empty">暂无符合条件的排课单</td></tr>';
+      return `<tr><td><input type="checkbox" data-order-select="${esc(key)}" aria-label="选择${esc(order.course)}" ${selected.has(key)?'checked':''}></td><td class="order-list-number" title="${esc(orderNumber(order))}">${esc(orderNumber(order))}</td><td class="order-list-name" title="${esc(order.course)}">${badge}${esc(order.course)}</td><td>${esc(order.type||'1V1排课单')}</td><td>${esc(order.attribute||'新增排课单')}</td><td>${esc(order.method||'--')}</td><td>${esc(order.status||'处理中')}</td><td>${esc(hoursOf(order))}</td><td>${esc(order.created||'--')}</td><td>${esc(order.finished||'--')}</td><td>${esc(order.applicant||'--')}</td><td>${esc(order.handler||'--')}</td>${showClassTeacher?'<td>'+esc(order.classTeacher||'--')+'</td>':''}<td><button type="button" class="order-list-view" data-order-view="${esc(key)}">查看</button></td></tr>`;
+    }).join(''):`<tr><td colspan="${showClassTeacher?14:13}" class="order-list-empty">暂无符合条件的排课单</td></tr>`;
     $('#orderListSelectAll').checked=!!current.length&&current.every(order=>selected.has(String(order.id)));
     $('#orderListSelectAll').indeterminate=current.some(order=>selected.has(String(order.id)))&&!$('#orderListSelectAll').checked;
     const buttons=[];
@@ -395,7 +443,7 @@
     $('#resultPage').hidden=true;
     $('#orderListPage').hidden=false;
     document.body.classList.remove('formal-page-active');
-    if(location.hash.startsWith('#flow-order='))history.replaceState(null,'',location.pathname+location.search);
+    if(location.hash.startsWith('#flow-order='))history.replaceState({educatorOrderList:snapshotList()},'',location.pathname+location.search);
     render();
   }
   if(location.hash.startsWith('#flow-order=')) {
@@ -414,16 +462,22 @@
     mode=button.dataset.mode;page=1;selected.clear();syncStatusField();render();
   });
   syncStatusField();
-  $('#orderListFilters').addEventListener('submit',event=>{
+  if(restored){
+    for(const [name,value] of Object.entries(restored.inputs||{})){
+      const field=listFilters.elements.namedItem(name);
+      if(field)field.value=value;
+    }
+    $('#orderListPageSize').value=String(pageSize);
+  }
+  listFilters.addEventListener('submit',event=>{
     event.preventDefault();
-    criteria=Object.fromEntries(new FormData(event.currentTarget).entries());
+    criteria=readFilterFields();
     page=1;selected.clear();render();
   });
-  $('#orderListFilters').addEventListener('reset',()=>{criteria={};page=1;selected.clear();setTimeout(render,0);});
+  listFilters.addEventListener('reset',()=>{criteria={};page=1;selected.clear();setTimeout(render,0);});
   $('.order-list-tabs').addEventListener('click',event=>{
     const button=event.target.closest('[data-order-tab]');if(!button)return;
     tab=button.dataset.orderTab;page=1;selected.clear();
-    $('.order-list-tabs').querySelectorAll('button').forEach(item=>item.classList.toggle('active',item===button));
     render();
   });
   $('#orderListRows').addEventListener('click',event=>{

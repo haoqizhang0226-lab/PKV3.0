@@ -10,6 +10,10 @@
   const CJK = '"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif';
   const AVAILABILITY_TITLE = '教师可排课时段';
   const SLOT_ROW_HEIGHT = 27;
+  const WEEK_DATE_HEADER_HEIGHT = 74;
+  const WEEK_LESSON_PADDING = 6;
+  const PAGE_CONTENT_BOTTOM = 1540;
+  const WEEK_GAP = 24;
 
   function utcDate(value) {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '');
@@ -118,10 +122,27 @@
     return 25 + lessonLines(ctx, lesson, cellWidth).length * 19 + 21 + 10;
   }
   function weekHeight(ctx, week) {
-    if (week.times) return Math.max(410, 88 + week.times.length * SLOT_ROW_HEIGHT);
+    if (week.dates) return 82 + Math.max(...week.days.map(day => day.length)) * SLOT_ROW_HEIGHT;
     const cellWidth = (RIGHT - LEFT) / 7;
     const max = Math.max(...week.days.map(day => day.reduce((height, lesson) => height + cardHeight(ctx, lesson, cellWidth), 0)));
-    return Math.max(410, 75 + max + 12);
+    return WEEK_DATE_HEADER_HEIGHT + max + WEEK_LESSON_PADDING;
+  }
+  function splitLessonWeek(ctx, week, height) {
+    const availableHeight = height - WEEK_DATE_HEADER_HEIGHT - WEEK_LESSON_PADDING;
+    const cellWidth = (RIGHT - LEFT) / 7;
+    const first = [];
+    const rest = [];
+    for (const day of week.days) {
+      let usedHeight = 0;
+      const split = day.findIndex(lesson => {
+        usedHeight += cardHeight(ctx, lesson, cellWidth);
+        return usedHeight > availableHeight;
+      });
+      const fitting = split === -1 ? day.length : Math.max(1, split);
+      first.push(day.slice(0, fitting));
+      rest.push(day.slice(fitting));
+    }
+    return [{...week, days:first}, {...week, days:rest}];
   }
   function drawWeek(ctx, week, y, height) {
     const width = RIGHT - LEFT;
@@ -140,9 +161,8 @@
       ctx.fillStyle = '#303030'; setFont(ctx, 16);
       const date = week.dates ? week.dates[day] : dateText(addDays(week.start, day));
       if (date) ctx.fillText(date, x + 10, y + 65);
-      if (week.times) {
-        week.times.forEach((time,index) => {
-          if (!week.days[day].includes(time)) return;
+      if (week.dates) {
+        week.days[day].forEach((time,index) => {
           const top = y + 78 + index * SLOT_ROW_HEIGHT;
           roundedRect(ctx, x + 8, top, cw - 16, 22, 3, '#eefde3');
           roundedRect(ctx, x + 13, top + 6, 4, 10, 2, '#416cff');
@@ -151,7 +171,7 @@
         });
         continue;
       }
-      let cardY = y + 74;
+      let cardY = y + WEEK_DATE_HEADER_HEIGHT;
       for (const lesson of week.days[day]) {
         const h = cardHeight(ctx, lesson, cw);
         line(ctx, x, cardY, x + cw, cardY, '#e4ebf3');
@@ -170,7 +190,7 @@
     ctx.strokeRect(LEFT + .5, y + .5, width - 1, height - 1);
     for (let day = 1; day < 7; day++) line(ctx, LEFT + day * cw, y, LEFT + day * cw, y + height);
     line(ctx, LEFT, y + 41, RIGHT, y + 41, '#d0dbe7');
-    line(ctx, LEFT, y + 74, RIGHT, y + 74, '#d0dbe7');
+    line(ctx, LEFT, y + WEEK_DATE_HEADER_HEIGHT, RIGHT, y + WEEK_DATE_HEADER_HEIGHT, '#d0dbe7');
   }
   function readLessons(table, selected) {
     return [...table.querySelectorAll('tbody tr[data-course-index]')]
@@ -217,11 +237,22 @@
       ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, WIDTH, HEIGHT);
       let y = drawHeader(ctx, summaries, options);
       let drawn = 0;
-      while (weekIndex < weeks.length && drawn < 2) {
-        const height = weekHeight(ctx, weeks[weekIndex]);
-        if (drawn && y + height > 1540) break;
-        drawWeek(ctx, weeks[weekIndex], y, Math.min(height, 1540 - y));
-        y += height + 40; weekIndex++; drawn++;
+      while (weekIndex < weeks.length) {
+        let week = weeks[weekIndex];
+        let height = weekHeight(ctx, week);
+        if (y + height > PAGE_CONTENT_BOTTOM) {
+          if (drawn) break;
+          if (!options.availability) {
+            const [first, rest] = splitLessonWeek(ctx, week, PAGE_CONTENT_BOTTOM - y);
+            week = first;
+            height = weekHeight(ctx, week);
+            if (rest.days.some(day => day.length)) weeks.splice(weekIndex + 1, 0, rest);
+          }
+        }
+        drawWeek(ctx, week, y, height);
+        y += height + WEEK_GAP;
+        weekIndex++;
+        drawn++;
       }
       drawFooter(ctx, pages.length + 1, options);
       pages.push(canvas.toDataURL('image/jpeg', .9).split(',')[1]);
@@ -296,15 +327,15 @@
       if (!weekRows.some(week => week.some(cell => cell?.times.length))) return false;
       const weeks = weekRows.flatMap(week => {
         const dates = Array.from({length: 7}, (_, day) => week[day]?.date);
-        const days = Array.from({length: 7}, (_, day) => week[day]?.times || []);
-        const times = [...new Set(days.flat())].sort();
-        // Keep every time row within the printable area when a week has many custom slots.
+        const days = Array.from({length: 7}, (_, day) => [...new Set(week[day]?.times || [])].sort());
+        const maxSlots = Math.max(...days.map(day => day.length));
+        // Continue long custom schedules on another week block without clipping slots.
         const rowsPerWeek = 32;
-        return Array.from({length: Math.max(1, Math.ceil(times.length / rowsPerWeek))}, (_, index) =>
-          ({dates, days, times: times.slice(index * rowsPerWeek, (index + 1) * rowsPerWeek)}));
+        return Array.from({length: Math.max(1, Math.ceil(maxSlots / rowsPerWeek))}, (_, index) =>
+          ({dates, days: days.map(day => day.slice(index * rowsPerWeek, (index + 1) * rowsPerWeek))}));
       });
       const details = [`教师：${teacher}    课程：${course}`, `老师可排课时段统计时间：${statisticalTime}`];
-      downloadPages([], weeks, AVAILABILITY_TITLE + '.pdf', {title: AVAILABILITY_TITLE, details});
+      downloadPages([], weeks, AVAILABILITY_TITLE + '.pdf', {title: AVAILABILITY_TITLE, details, availability:true});
       return true;
     }
   };

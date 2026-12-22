@@ -397,8 +397,18 @@
         generatedByName:plan.generatedByName||summary.handler,generatedAt:plan.generatedAt||plan.createdAt};
     };
     const formalRecord=row.formalOrder;
-    const formalOrders=row.formalOrderResults?.map(({id,name})=>({id,course:name}))||
+    const generatedOrders=row.formalOrderResults?.map(({id,name})=>({id,course:name}))||
       (formalRecord?(assignment.combined(formalRecord)?assignment.children(formalRecord):[formalRecord]):[]);
+    const formalOrders=new Map(generatedOrders.map(order=>[String(order.id),order]));
+    const renewalId=assignment.renewalRowId(row);
+    const linkedIds=[...(row.linkedOrderIds||[]).map(String)];
+    for(const [id,renewalIds] of assignment.readRenewalLinks()){
+      if(renewalIds.includes(renewalId))linkedIds.push(id);
+    }
+    for(const id of linkedIds){
+      const linked=findRenewalFormalOrder(id);
+      if(linked&&!formalOrders.has(id))formalOrders.set(id,{id,course:linked.name});
+    }
     return {
       id:row.id,isRenewal:true,schemeNo:row.schemeNo,name:row.name,consultType:'1V1',
       customerName:row.student,customerNo:row.customerNo,initiatorRole:'学管师',managerName:row.creator,
@@ -408,7 +418,9 @@
       canLaunchRenewalFormal:canLaunchRenewalFormal(row),canCloseRenewal:canCloseRenewal(row),
       canConfirmRenewalPlan:canConfirmRenewalPlan(row),confirmedPreplanId:row.confirmedPreplanId,planConfirmed:Boolean(row.confirmedPreplanId),
       transferReasons:row.transferReasons,transferReason:row.transferReason,transferRemark:row.transferRemark,
-      approvalResult:summary.approval,formalGenerated:summary.linked==='已发起',formalOrders,courses,courseGroups,
+      approvalResult:summary.approval,formalGenerated:summary.linked==='已发起',formalOrders:[...formalOrders.values()],
+      linkedOrderIds:[...new Set([...formalOrders.keys(),...linkedIds])],canAssociateOrders:canAssociateRenewalOrders(row),
+      formalOrderChoices:canAssociateRenewalOrders(row)?associableRenewalOrders():[],courses,courseGroups,
       start:snapshot?.orderDates?.start||requirements.start,
       end:requirements.endMode==='FINISH_ALL'?'':snapshot?.orderDates?.end||requirements.end,
       requirement:requirements.originalTimeRequirement||requirements.requirement,
@@ -422,15 +434,25 @@
       })
     };
   }
-  function openRenewalDetail(dialog,row,trigger,{confirmOnOpen=false}={}){
+  const canAssociateRenewalOrders=row=>!educatorRenewals&&!row.closedAt&&row.status!=='已关闭'&&
+    (!row.transferredAt||window.renewalQueueData.transferredStatus(row)==='教务已完结');
+  const associableRenewalOrders=()=>[...combinedOrders,...orders]
+    .filter(row=>row.order?.id&&row.property==='新增排课单')
+    .map(row=>({id:String(row.order.id),course:row.name}));
+  const findRenewalFormalOrder=id=>[...combinedOrders,...combinedOrders.flatMap(row=>row.suborders||[]),...orders]
+    .find(row=>String(row.order?.id)===String(id));
+
+  function openRenewalDetail(dialog,row,trigger,{confirmOnOpen=false,associationView=false}={}){
     const frame=document.createElement('iframe');
     frame.className='hr-renewal-detail-frame';
     frame.title='查看续排方案';
     frame.src='index.html?embed-renewal-detail=1#smart-consult';
     dialog.classList.add('hr-renewal-detail-dialog');
     dialog.setAttribute('aria-label',frame.title);
-    const initialize=()=>frame.contentWindow.postMessage({kind:'RENEWAL_DETAIL_INIT',detail:{...renewalDetailData(row,renewalOrder(row)),confirmOnOpen}},
-      location.protocol==='file:'?'*':location.origin);
+    const initialize=()=>{
+      const detail={...renewalDetailData(row,renewalOrder(row)),confirmOnOpen,associationView};
+      frame.contentWindow.postMessage({kind:'RENEWAL_DETAIL_INIT',detail},location.protocol==='file:'?'*':location.origin);
+    };
     function receive(event){
       if(!isOrderFrameMessage(event,frame))return;
       if(event.data?.kind==='RENEWAL_DETAIL_CLOSE'){dialog.close();return;}
@@ -481,9 +503,19 @@
         cleanup();
         openRenewalOperation(dialog,row);
       }
+      if(event.data?.kind==='RENEWAL_DETAIL_LINK_ORDERS'){
+        const ids=event.data.orderIds;
+        const choices=new Set(associableRenewalOrders().map(item=>item.id));
+        const linked=canAssociateRenewalOrders(row)&&Array.isArray(ids)&&ids.every(id=>choices.has(id))&&
+          assignment.linkRenewalOrders(ids,[assignment.renewalRowId(row)]);
+        frame.contentWindow.postMessage({kind:linked?'RENEWAL_DETAIL_LINK_SAVED':'RENEWAL_DETAIL_UPDATE_FAILED'},
+          location.protocol==='file:'?'*':location.origin);
+        if(linked)initialize();
+        return;
+      }
       if(event.data?.kind==='RENEWAL_DETAIL_ORDER'){
         const id=event.data.id;
-        if(!orders.some(item=>String(item.order?.id)===String(id)))return;
+        if(!findRenewalFormalOrder(id))return;
         cleanup();
         openRenewalFormalOrder(dialog,id);
       }
@@ -843,6 +875,13 @@
   window.addEventListener('message',event=>{
     if(!isOrderFrameMessage(event,selfSchedulingPage.querySelector('iframe')))return;
     if(event.data?.kind==='homeroom-order-detail-close')closeSelfScheduling();
+    if(event.data?.kind==='homeroom-order-schedule-finished'&&activeSelfSchedulingOrder){
+      const order=assignment.apply(activeSelfSchedulingOrder);
+      const params=new URLSearchParams({'embed-homeroom-order-detail':'1','order-list-view':String(order.id),
+        'order-mode':assignment.combined(order)?'combined':'individual'});
+      selfSchedulingPage.querySelector('iframe').src=schedulingFrameUrl(order,params);
+      if(page?.rows===orders)renderRows();
+    }
     if(event.data?.kind==='homeroom-order-transfer'&&activeSelfSchedulingOrder)
       openSchedulingTransfer(activeSelfSchedulingOrder,closeSelfScheduling);
   });
@@ -884,7 +923,7 @@
   }
 
   function openRenewalFormalOrder(dialog,id){
-    const row=orders.find(item=>String(item.order?.id)===String(id));
+    const row=findRenewalFormalOrder(id);
     if(!row)return;
     openOrderDetail(dialog,row,{goSchedule:true});
   }
@@ -1006,7 +1045,8 @@
       const order=renewalOrder(row);
       const progress=order.renewalProgress;
       if(!row.transferredAt&&!row.closedAt&&progress?.renewalStep==='schedule')order.renewalPreview=progress;
-      window.homeroomRenewalPreview.open(dialog,row,order,trigger);
+      const openDetails=canAssociateRenewalOrders(row)?()=>openRenewalDetail(dialog,row,trigger,{associationView:true}):null;
+      window.homeroomRenewalPreview.open(dialog,row,order,trigger,openDetails);
       return;
     }
     if (!ordersPage && actionName === 'view' && row) {
