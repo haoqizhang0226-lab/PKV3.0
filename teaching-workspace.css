@@ -238,8 +238,10 @@ body.teaching-page{margin:0;color:#25354a;background:#f8f9fb;font:12px/1.5 "Micr
 .ew-rule-hint{color:#93a1b1;font-size:11px}
 .ew-rule-dialog footer{display:flex;justify-content:flex-end;gap:10px;flex:none;padding:14px 24px;border-top:1px solid #edf0f5}
 /* 选择教师抽屉：从右侧滑出，铺满高度 */
-.ew-picker-backdrop{z-index:50;inset:49px 0 0}
-.ew-picker-dialog{position:fixed;z-index:51;top:49px;right:0;left:auto;display:flex;flex-direction:column;width:min(1180px,100vw);height:calc(100dvh - 49px);border:0;border-left:1px solid #dbe4f0;border-radius:0;background:#fff;box-shadow:-12px 0 38px #12213433;animation:ewDrawerIn .22s ease-out}
+.teaching-page .prototype-doc-topbar{position:sticky;top:0;z-index:35}
+.teaching-page{--teaching-drawer-top:49px}
+.ew-picker-backdrop{z-index:50;inset:var(--teaching-drawer-top) 0 0}
+.ew-picker-dialog{position:fixed;z-index:51;inset:var(--teaching-drawer-top) 0 0 auto;display:flex;flex-direction:column;width:min(1180px,100vw);border:0;border-left:1px solid #dbe4f0;border-radius:0;background:#fff;box-shadow:-12px 0 38px #12213433;animation:ewDrawerIn .22s ease-out}
 @keyframes ewDrawerIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
 .ew-picker-dialog>header{display:flex;align-items:center;gap:9px;flex:none;height:46px;padding:0 18px;border-bottom:1px solid #edf0f5}
 .ew-picker-mark{display:grid;place-items:center;width:18px;height:18px;border-radius:3px;background:#3a8bf1;color:#fff;font-size:12px}

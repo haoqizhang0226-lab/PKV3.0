@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>教学工作台｜智慧排课原型</title>
   <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs&amp;rev=99994f06251f">
-  <link rel="stylesheet" href="teaching-workspace.css?v=approval-ui-design&amp;rev=4d2f7891dd93">
+  <link rel="stylesheet" href="teaching-workspace.css?v=unified-drawer-height&amp;rev=7ac7795e7d5f">
   <link rel="stylesheet" href="teacher-availability-calendar.css?v=stacked-day-slots&amp;rev=84734445c0fc">
 </head>
 <body class="prototype-doc-page teaching-page">
@@ -91,7 +91,7 @@
         <label class="ew-batch"><input type="checkbox" id="ewBatch" checked><span>批量设置</span></label>
       </div></div>
       <div class="ew-field" id="ewWeekdayField"><label><em>*</em>星期</label><div class="ew-field-control"><select id="ewWeekday"><option value="">请选择</option><option>星期一</option><option>星期二</option><option>星期三</option><option>星期四</option><option>星期五</option><option>星期六</option><option>星期日</option></select></div></div>
-      <div class="ew-field ew-rule-field"><label><em>*</em>早晚课规则</label><div class="ew-field-control"><select id="ewRuleType"><option value="">请选择</option><option value="morning">早课可排</option><option value="evening">晚课可排</option><option value="either">早/晚课可排</option></select><span class="ew-rule-hint">为所选老师在指定日期设置可排的早晚课类型</span></div></div>
+      <div class="ew-field ew-rule-field"><label><em>*</em>早晚课规则</label><div class="ew-field-control"><select id="ewRuleType"><option value="">请选择</option><option value="morning">早课可排</option><option value="evening">晚课可排</option><option value="either">早或晚可排</option></select><span class="ew-rule-hint">为所选老师在指定日期设置可排的早晚课类型</span></div></div>
     </div>
     <footer><button type="button" id="ewRuleCancel" class="ew-btn ew-btn-outline">取消</button><button type="button" id="ewRuleConfirm" class="ew-btn ew-btn-primary">确认</button></footer>
   </section>
@@ -146,8 +146,8 @@
     </form>
   </dialog>
   <div id="teachingToast" class="teaching-toast" role="status" hidden></div>
-  <script src="teacher-availability-calendar.js?v=stacked-day-slots&amp;rev=dced56474e68"></script>
+  <script src="teacher-availability-calendar.js?v=statistical-time&amp;rev=ae6a97168bfa"></script>
   <script src="scheduling-approvals.js?v=seven-approval-types&amp;rev=ea6c83b1b9c4"></script>
-  <script src="teaching-workspace.js?v=seven-approval-types&amp;rev=40ec50256426"></script>
+  <script src="teaching-workspace.js?v=either-slot-label&amp;rev=e7f9528950c6"></script>
 </body>
 </html>

@@ -258,6 +258,7 @@
 .smart-consult-readonly-requirements{display:grid;gap:12px;margin:0;padding:0 18px;color:#344b68;font-size:13px;line-height:1.65}
 .smart-consult-detail>.smart-consult-readonly-requirements{padding-inline:0}
 .smart-consult-readonly-requirements>div{display:grid;grid-template-columns:minmax(126px,30%) minmax(0,1fr);gap:12px}
+.smart-consult-view-layout .smart-consult-readonly-requirements>div{grid-template-columns:min(158px,40%) minmax(0,1fr)}
 .smart-consult-readonly-requirements dt{color:#61748e}
 .smart-consult-readonly-requirements dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .smart-consult-issue-result .ai-precheck-upload{width:100%;border:0;text-align:left}

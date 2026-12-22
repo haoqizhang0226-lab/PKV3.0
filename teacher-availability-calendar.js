@@ -30,9 +30,15 @@
     return [...weeks].sort(([a],[b])=>a.localeCompare(b)).map(([,week])=>week);
   }
 
+  function formatCapturedAt(value){
+    if(!value)return '';
+    const local=typeof value==='string'&&value.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?$/);
+    const date=new Date(local?local[1]+'T'+local[2]+':'+(local[3]||'00')+'+08:00':value);
+    return Number.isNaN(date.getTime())?'':formatTime.format(date).replaceAll('/','-');
+  }
+
   function render({weeks=[],capturedAt}={}){
-    const date=capturedAt?new Date(capturedAt):null;
-    const statisticalTime=date&&!Number.isNaN(date.getTime())?formatTime.format(date).replaceAll('/','-'):'--';
+    const statisticalTime=formatCapturedAt(capturedAt)||'--';
     const hasAvailable=weeks.some(week=>week.some(cell=>cell?.times.length));
     const body=hasAvailable?weeks.map(week=>{
       const dates=week.map(cell=>cell?`<td><time class="availability-date" datetime="${escape(cell.date)}">${escape(cell.date)}</time></td>`:'<td></td>').join('');
@@ -47,5 +53,5 @@
     return {markup,hasAvailable,statisticalTime};
   }
 
-  window.teacherAvailabilityCalendar={standardSlots,weeksFromDays,render,readEarlyLateRules,saveEarlyLateRules};
+  window.teacherAvailabilityCalendar={standardSlots,weeksFromDays,formatCapturedAt,render,readEarlyLateRules,saveEarlyLateRules};
 })();

@@ -27,7 +27,6 @@ body.educator-workspace .modal-backdrop,body.educator-workspace .legacy-fixed-ac
 .prototype-reset-data:hover{background:#edf5ff;border-color:#80b4f0}
 body.prototype-nav-active .sidebar{top:44px}
 body.prototype-nav-active .create-order-page,body.prototype-nav-active .detail-backdrop,body.prototype-nav-active .order-drawer,body.prototype-nav-active .ai-precheck-backdrop,body.prototype-nav-active .ai-precheck-drawer,body.prototype-nav-active .modal-backdrop{top:44px}
-body.prototype-nav-active.educator-workspace #modalBackdrop.flow-drawer-backdrop:not(.strategy-edit-modal)>.wizard[data-step]{height:calc(100dvh - 44px);max-height:calc(100dvh - 44px);min-height:0}
 body.prototype-nav-active.educator-workspace:not(.consult-preview-mode) #modalBackdrop.flow-drawer-backdrop.strategy-edit-modal>.wizard[data-step="2"]{height:min(920px,calc(100dvh - 92px));max-height:calc(100dvh - 92px);min-height:0}
 /* Keep sales dialogs inside the prototype canvas, below the four workspace tabs. */
 body.prototype-nav-active.sales-workspace .self-class-wizard{top:44px;right:var(--prototype-notes-width);bottom:0;left:0;min-height:0}
@@ -38,7 +37,7 @@ body.prototype-nav-active.sales-workspace .self-class-course-modal{height:min(76
 body.prototype-nav-active.sales-workspace .smart-consult-drawer{top:44px;right:var(--prototype-notes-width);max-width:calc(100vw - var(--prototype-notes-width))}
 body.prototype-nav-active.sales-workspace .ai-precheck-fab{right:calc(var(--prototype-notes-width) + 25px)}
 body.prototype-nav-active.educator-workspace .formal-dialog-backdrop,body.prototype-nav-active.educator-workspace .formal-lesson-confirm-backdrop,body.prototype-nav-active.educator-workspace .teacher-load-backdrop,body.prototype-nav-active.educator-workspace .teacher-schedule-backdrop,body.prototype-nav-active.educator-workspace .educator-consult-link-backdrop,body.prototype-nav-active.educator-workspace .educator-consult-view-backdrop{top:44px;right:var(--prototype-notes-width)}
-body.prototype-nav-active.educator-workspace .teacher-schedule-drawer{height:calc(100dvh - 44px);max-width:calc(100vw - var(--prototype-notes-width))}
+body.prototype-nav-active.educator-workspace .teacher-schedule-drawer{max-width:calc(100vw - var(--prototype-notes-width))}
 body.prototype-nav-active.educator-workspace:not(.consult-preview-mode) #flowRequirementsOverlay{top:44px;right:var(--prototype-notes-width);bottom:0;left:0}
 body.prototype-nav-active.educator-workspace:not(.consult-preview-mode) #flowRequirementsOverlay .flow-requirements-dialog{max-height:calc(100dvh - 92px)}
 body.prototype-nav-active.educator-workspace #modalBackdrop.flow-drawer-backdrop>.wizard[data-step]{max-width:calc(100vw - var(--prototype-notes-width))}

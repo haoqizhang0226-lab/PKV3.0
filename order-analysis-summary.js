@@ -22,7 +22,7 @@
   }
   function otherRequirements(submission={}){
     const extra=submission.extra||{};
-    const text=[...new Set([extra.otherRequirement,extra.courseNote].map(value=>String(value??'').trim()).filter(Boolean))].join('\n');
+    const text=[...new Set([extra.otherRequirement,extra.courseNote].filter(hasRequirementValue).map(value=>value.trim()))].join('\n');
     const legacy=extra.vouchers?.length?extra.vouchers:[submission.credential];
     const attachments=(extra.otherRequirementAttachments??legacy)
       .map(file=>typeof file==='string'?file:file?.name).filter(name=>name&&!['--','—','无','/'].includes(name));
@@ -35,6 +35,29 @@
     const times=[...(precise.slots||[]),...(precise.custom||[]).map(([start,end])=>`${start}-${end}`)].join('、');
     return [days,times].filter(Boolean).join(' ');
   };
+  const hasRequirementValue=value=>typeof value==='string'&&Boolean(value.trim())&&!['--','—','/','时间要求字段'].includes(value.trim());
+  function completeOrderRequirements(submission={}, {forceNew=false,fallbackStart}={}) {
+    const extra=submission.extra||{};
+    const subjects=[...new Set((submission.courses||[]).map(course=>course.subject||course.name).filter(Boolean))];
+    const subjectText=subjects.join('、')||'本次课程';
+    const requirement=[submission.originalTimeRequirement,submission.requirement,preciseDescription(submission.preciseTime),submission.selfClass?.description]
+      .find(hasRequirementValue)||subjectText+'优先安排工作日18:30—20:30，时间冲突时可协调周末上午，按各课程目标课时排完。';
+    const styles=(Array.isArray(extra.teacherStyles)?extra.teacherStyles:[extra.teacherStyles]).filter(hasRequirementValue);
+    const start=[submission.start, fallbackStart].find(value=>/^\d{4}-\d{2}-\d{2}/u.test(value||''))?.slice(0,10);
+    const end=hasRequirementValue(submission.end)?submission.end:'';
+    return {...submission,start,end,
+      endMode:end?submission.endMode||'SPECIFIED_DATE':'FINISH_ALL',
+      type:forceNew||!hasRequirementValue(submission.type)?'此科目新排':submission.type,
+      requirement,
+      ...(submission.originalTimeRequirement!=null?{originalTimeRequirement:requirement}:{}),
+      extra:{...extra,
+        teacherStyles:styles.length?styles:['循序善诱'],
+        teacherGender:hasRequirementValue(extra.teacherGender)?extra.teacherGender:'都可以',
+        progress:hasRequirementValue(extra.progress)?extra.progress:'首节课先核对'+subjectText+'的校内进度，重点梳理薄弱知识点。',
+        ...([extra.otherRequirement,extra.courseNote,submission.selfClass?.notes].some(hasRequirementValue)?{}:{otherRequirement:'首节课后反馈学习情况，再确认后续上课安排。'})
+      }
+    };
+  }
   const hasContent = entry => typeof entry==='string'?entry.trim():entry?.analysis||entry?.text?.trim()||fileNames(entry?.attachments);
   function inheritedSupplementsMarkup(supplements){
     return supplements.map((entry,index)=>hasContent(entry)?renderHistoryEntry(entry,
@@ -59,29 +82,43 @@
       fixedDates?'请填写不早于开课日期的结课日期。':'有最晚结课日期时，选择「指定结课日期」并填写日期，结课日期须不早于开课日期。没有截止日期时，选择「排完全部课程结束」，无需填写结课日期。');
     return guidance.length?'<div class="analysis-followup-guidance"><ol>'+[...new Set(guidance)].map(text=>'<li>'+esc(text)+'</li>').join('')+'</ol><span aria-hidden="true">AI✦</span></div>':'';
   }
+  function renderAnalysisAttachments(attachments){
+    const icon='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5 11.5 20a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8.5-8.5"/></svg>';
+    const chips=attachments.map(file=>{
+      const name=typeof file==='string'?file:file?.name;
+      if(!name&&!file?.imageId)return '';
+      const label=esc(name||'图片附件');
+      const chip=icon+'<span>'+label+'</span>';
+      return file?.imageId
+        ? '<button type="button" class="requirement-analysis-attachment requirement-image-preview-trigger" data-requirement-image="'+esc(file.imageId)+'" aria-label="预览图片 '+label+'">'+chip+'</button>'
+        : '<span class="requirement-analysis-attachment">'+chip+'</span>';
+    }).join('');
+    return chips?'<div class="requirement-analysis-attachments">'+chips+'</div>':'';
+  }
   function renderHistoryEntry(entry,{round,showImages=false,removeIndex}={}){
     const content=typeof entry==='string'?entry:entry?.text;
     const attachments=entry?.attachments||[];
-    const supplement=round!==undefined;
-    const imageFiles=showImages||supplement?attachments.filter(file=>file?.imageId):[];
-    const files=fileNames(imageFiles.length?attachments.filter(file=>!file?.imageId):attachments);
-    const images=supplement?imageFiles.map(file=>
-      `<button type="button" class="requirement-image-preview-trigger" data-requirement-image="${esc(file.imageId)}" aria-label="预览图片 ${esc(file.name)}">${esc(file.name||'预览图片')}</button>`).join(''):
-      imageFiles.map(file=>
-      `<div class="requirement-image-thumb"><img class="self-class-requirement-image" data-self-class-image="${esc(file.imageId)}" alt="${esc(file.name)}" hidden><small class="requirement-history-files">${esc(file.name)}</small></div>`).join('');
-    const media=`${files?`<p class="requirement-history-files">${esc(files)}</p>`:''}${images?`<div class="self-class-requirement-images">${images}</div>`:''}`;
-    const reply=esc(content||(files||images?'':'--'));
     if(round!==undefined){
-      const title=`智能分析${esc(round)}`;
+      const label='第'+esc(round)+'轮智能分析';
       const removable=removeIndex!==undefined;
-      return `<div class="requirement-history-entry is-supplement requirement-analysis-card"${removable?` data-inherited-supplement="${removeIndex}"`:''}>
-        <strong class="requirement-analysis-card-title">${title}</strong>
-        ${removable?`<button type="button" data-remove-inherited-supplement aria-label="删除${title}" title="删除这轮补充要求">×</button>`:''}
-        <p><strong>分析结果：</strong>${esc(entry?.analysis||'--')}</p>
-        <p><strong>补充要求：</strong>${reply}</p>
-        ${media}</div>`;
+      const media=renderAnalysisAttachments(attachments);
+      const reply=esc(content||(media?'见附件':'本轮未填写文字回复'));
+      const analysis=esc(hasRequirementValue(entry?.analysis)?entry.analysis:'本轮未保存待确认事项');
+      return '<div class="requirement-history-entry is-supplement requirement-analysis-card" role="group" aria-label="'+label+'"'+
+        (removable?' data-inherited-supplement="'+removeIndex+'"':'')+'>'+
+        '<strong class="requirement-analysis-card-title">智能分析'+esc(round)+'</strong>'+
+        (removable?'<button type="button" data-remove-inherited-supplement aria-label="删除'+label+'" title="删除这轮补充要求">×</button>':'')+
+        '<div class="requirement-analysis-card-copy"><p><strong class="requirement-analysis-confirmation-label">待确认事项：</strong>'+analysis+'</p>'+
+        '<p><strong>补充回复：</strong>'+reply+'</p></div>'+
+        media+'<span class="requirement-analysis-card-watermark" aria-hidden="true">AI</span></div>';
     }
-    return `<div class="requirement-history-entry is-original">${content||!files&&!images?`<p>${reply}</p>`:''}${media}</div>`;
+    const imageFiles=showImages?attachments.filter(file=>file?.imageId):[];
+    const files=fileNames(imageFiles.length?attachments.filter(file=>!file?.imageId):attachments);
+    const images=imageFiles.map(file=>
+      '<div class="requirement-image-thumb"><img class="self-class-requirement-image" data-self-class-image="'+esc(file.imageId)+'" alt="'+esc(file.name)+'" hidden><small class="requirement-history-files">'+esc(file.name)+'</small></div>').join('');
+    const media=(files?'<p class="requirement-history-files">'+esc(files)+'</p>':'')+
+      (images?'<div class="self-class-requirement-images">'+images+'</div>':'');
+    return '<div class="requirement-history-entry is-original">'+(content||!media?'<p>'+esc(content||'--')+'</p>':'')+media+'</div>';
   }
   function historyMarkup(label,{text='',attachments=[],supplements=[],descriptionList=false,previewStudentSchedule=false,showImages=false}={}){
     const heading=descriptionList?'dt':'strong';
@@ -101,13 +138,31 @@
     const label='排课时间要求';
     return [label,schedulingRequirementMarkup(label,submission,supplements,options),{history:true}];
   }
-  function changeRequirementMarkup({submission={},change={},supplements},label='变更要求'){
-    return schedulingRequirementMarkup(label,
-      {...submission,requirement:change.requirement||submission.requirement},supplements??change.supplements,{
-        fallbackAttachments:change.requirementAttachments
-      });
+  function changeRequirementText({submission={},change={},supplements}={}){
+    const original=[change.requirement,submission.originalTimeRequirement,submission.requirement].find(hasRequirementValue);
+    if(original)return original;
+    const reply=(supplements??change.supplements??[]).findLast(entry=>{
+      const text=typeof entry==='string'?entry:entry?.text;
+      return hasRequirementValue(text)&&!isPlaceholderChangeRequirement(text);
+    });
+    if(reply)return typeof reply==='string'?reply:reply.text;
+    const types=[...(change.types||[]),change.type].filter(Boolean).join('、');
+    if(/取消重排/.test(types))return '取消所选原课节，按学生和老师共同可用的时段重新排课。';
+    if(/取消课节/.test(types))return '取消所选课节，其余课节保持原安排。';
+    if(/(?:换老师|变更老师|teacher)/.test(types))return '为所选课节更换符合任教要求的老师，优先保留原上课时段。';
+    if(/(?:时间|time)/.test(types))return '将所选课节调整到学生和原授课老师共同空闲的时段，其他安排保持不变。';
+    if(/(?:校区|教室|授课模式|时长)/.test(types))return '按已选变更类型调整所选课节，其他安排保持不变。';
+    return '调整所选课节，优先保留原课程和授课安排，具体变更以确认结果为准。';
   }
-  function fieldGroups({submission={},supplements=[],previewStudentSchedule=false,selfClassAnalysis=false,source,attribute,descriptionList=false}={}){
+  function changeRequirementMarkup(order,label='变更要求',{showImages=false}={}){
+    const {submission={},change={},supplements}=order;
+    return historyMarkup(label,{text:changeRequirementText(order),showImages,
+      attachments:change.requirementAttachments??submission.requirementAttachments,
+      supplements:supplements??change.supplements
+    });
+  }
+  function fieldGroups({submission={},supplements=[],previewStudentSchedule=false,selfClassAnalysis=false,source,attribute,start,created,descriptionList=false}={}){
+    if(source!=='homeroom-renewal')submission=completeOrderRequirements(submission,{fallbackStart:start||created});
     const extra=submission.extra||{};
     const specifiedEnd=submission.endMode==='SPECIFIED_DATE'||(!submission.endMode&&!!submission.end);
     const scores=key=>{
@@ -126,18 +181,19 @@
         ['老师性别',extra.teacherGender],
         ...(source==='homeroom'&&attribute!=='变更排课单'&&!submission.selfClass?[]:
           [['目前校内进度/需要听的知识点',extra.progress,{multiline:true}]]),
-        selfClassAnalysis?['其他排课要求和课程备注',extra.courseNote??extra.otherRequirement,{multiline:true}]:
+        selfClassAnalysis?['其他排课要求和课程备注',[extra.courseNote,extra.otherRequirement,submission.selfClass?.notes].find(hasRequirementValue),{multiline:true}]:
           ['其他排课要求与课程备注',historyMarkup('其他排课要求与课程备注',{...otherRequirements(submission),descriptionList}),{history:true}]
       ]},
       {title:'其他信息',fields:[
-        ['预计/已报名考试时间',extra.examDate],
-        ['学习目的',extra.studyPurposes?.join('、')],
-        ['家庭与学习关系',extra.familyRelation],
+        ['预计/已报名考试时间',hasRequirementValue(extra.examDate)?extra.examDate:'暂无考试安排'],
+        ['学习目的',extra.studyPurposes?.filter(hasRequirementValue).join('、')||'暂未填写'],
+        ['家庭与学习关系',hasRequirementValue(extra.familyRelation)?extra.familyRelation:'暂未填写'],
         ...(selfClassAnalysis?[['凭证',fileNames(extra.vouchers)||submission.credential,{attachment:true}]]:[])
       ]}
     ];
   }
   function selfClassDetailGroups({submission,supplements=[],descriptionList=false,showImages=false}){
+    submission=completeOrderRequirements(submission);
     const draft=submission.selfClass||{};
     const extra=submission.extra||{};
     return [
@@ -287,5 +343,5 @@
   document.addEventListener('DOMContentLoaded',()=>{
     document.querySelectorAll('[data-demo-analysis-hint]').forEach(host=>{host.innerHTML=demoAnalysisHint(host.dataset.demoAnalysisHint);});
   },{once:true});
-  window.orderAnalysisSummary={demoAnalysisExamples,demoAnalysisFailure,demoAnalysisMatch,demoAnalysisHint,render,renderStudentInformation,analysisStatusMarkup,fieldGroups,selfClassDetailGroups,historyMarkup,changeRequirementMarkup,otherRequirements,preciseDescription,inheritedSupplementsMarkup,readInheritedSupplements,isDateGuidanceIssue,isPlaceholderChangeRequirement,followupGuidanceMarkup,consultTypeLabel,consultCustomerNumber,consultCourseGroupSummary};
+  window.orderAnalysisSummary={demoAnalysisExamples,demoAnalysisFailure,demoAnalysisMatch,demoAnalysisHint,render,renderStudentInformation,analysisStatusMarkup,fieldGroups,selfClassDetailGroups,historyMarkup,changeRequirementText,changeRequirementMarkup,otherRequirements,preciseDescription,inheritedSupplementsMarkup,readInheritedSupplements,isDateGuidanceIssue,isPlaceholderChangeRequirement,followupGuidanceMarkup,completeOrderRequirements,consultTypeLabel,consultCustomerNumber,consultCourseGroupSummary};
 })();

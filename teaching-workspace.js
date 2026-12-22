@@ -198,7 +198,7 @@
   });
 
   // ===== 早晚课配置：添加/删除早晚课弹窗 + 多选教师 + 首页日程标记 =====
-  const ewRuleLabels = { morning: '早课可排', evening: '晚课可排', either: '早/晚课可排' };
+  const ewRuleLabels = { morning: '早课可排', evening: '晚课可排', either: '早或晚可排' };
   const ewSlots = [
     { key: 'morning', time: '08:20-10:20', label: '早课' },
     { key: '', time: '10:30-12:30', label: '' },
@@ -382,7 +382,7 @@
     const rule = ewRules.get(`${code}|${date}`);
     if (rule === 'morning' && slot.key === 'morning') return '<span class="ew-mark" data-rule="morning">早课可排</span>';
     if (rule === 'evening' && slot.key === 'evening') return '<span class="ew-mark" data-rule="evening">晚课可排</span>';
-    if (rule === 'either' && (slot.key === 'morning' || slot.key === 'evening')) return '<span class="ew-mark" data-rule="either">早/晚课可排</span>';
+    if (rule === 'either' && (slot.key === 'morning' || slot.key === 'evening')) return '<span class="ew-mark" data-rule="either">'+ewRuleLabels.either+'</span>';
     return '';
   }
   const ewWeekbar = document.querySelector('#teachingEveningRulePage .teaching-evening-weekbar');
@@ -629,7 +629,8 @@
     const sessions=detail.sessions??(demo?.sessions||[]).map(([date,time,className,campus,hours,conflict])=>({date,time,course:record.subject,className,mode,campus:mode==='线上'?'—':campus,hours:Number(hours),conflict}));
     const teacher=teacherLabel(record);
     const firstDate=approvalFirstDate(record);
-    const availability=detail.availability??(record.orderKey?[{teacher,weeks:[]}]:demoApprovalAvailability(teacher,firstDate,record.appliedAt));
+    const availability=(detail.availability??(record.orderKey?[{teacher,weeks:[]}]:demoApprovalAvailability(teacher,firstDate,record.appliedAt)))
+      .map(entry=>({...entry,capturedAt:window.teacherAvailabilityCalendar.formatCapturedAt(entry.capturedAt)?entry.capturedAt:record.appliedAt}));
     return {sessions,teacher,firstDate,availability,mode,campus:detail.campus||sessions[0]?.campus||(record.orderKey||mode==='线上'?'':'雅仕校区'),
       hours:detail.hours??(record.orderKey?null:sessions.length?sessions.reduce((sum,lesson)=>sum+lesson.hours,0):2),
       requirement:detail.requirement||(record.orderKey?'':'优先安排在学生与老师均有空的时段，请核实首课时间。'),

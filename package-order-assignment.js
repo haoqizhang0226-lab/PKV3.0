@@ -108,6 +108,7 @@
         course:details?.course || details?.name || (isNew(order) ? packageName(order.submission,pack) : className(order.submission,pack)),
         orderNumber:details?.orderNumber || (order.orderNumber || order.orderNo ? (order.orderNumber || order.orderNo) + '-' + (index + 1) : undefined),
         strategyAnalysis:details?.strategyAnalysis ?? order.strategyAnalysis,
+        method:details?.method ?? order.method,
         status:details?.status ?? pack.status ?? order.status,
         handler:details?.handler ?? pack.handler ?? (ownsStatus ? '--' : order.handler),
         finished:details?.finished ?? pack.finished ?? (ownsStatus ? '--' : order.finished),
@@ -149,7 +150,8 @@
     const finished=terminal.has(status)
       ?childOrders.map(child=>child.finished).filter(date=>date&&date!=='--').sort().at(-1)||order.finished
       :order.finished;
-    return {...order,course:combinedOrderName(order),childOrders,status,finished,
+    const methods=[...new Set(childOrders.map(child=>child.method).filter(method=>method&&method!=='--'))];
+    return {...order,course:combinedOrderName(order),childOrders,status,finished,method:methods.length===1?methods[0]:order.method,
       handler:handlers.join('、')||'--'};
   }
 
@@ -218,16 +220,34 @@
     catch{return false;}
   }
 
-  function finishSelfScheduling(targets,finished){
+  function finishScheduling(targets,{finished,method}){
     if(!targets.length)return false;
     const assignments=read();
     for(const {id,lessons} of targets){
       if(assignments[id]?.status==='已完成')continue;
-      assignments[id]={...assignments[id],status:'已完成',finished,scheduleCompletion:{lessons}};
+      assignments[id]={...assignments[id],status:'已完成',finished,method,scheduleCompletion:{lessons}};
     }
     try{localStorage.setItem(storageKey,JSON.stringify(assignments));return true;}
     catch{return false;}
   }
 
-  window.packageOrderAssignment = {transferToEducator,finishSelfScheduling,apply, packages, combined, isChild, className, newOrderName, changeOrderName, packageName, packageLevel, combinedName, combinedOrderName, children, detachedOrders, canDetach, summarize, pending, assign,reject,findEducator,educatorOptions,schedulingHandler,initialRouting,linkedPlanKind};
+  const renewalLinkStore='homeroom-order-renewal-links-v1';
+  const renewalRowId=row=>String(row.id??row.name);
+  function readRenewalLinks(){
+    try{
+      const entries=JSON.parse(localStorage.getItem(renewalLinkStore)||'[]');
+      return new Map(entries.map(([orderId,ids])=>[String(orderId),(Array.isArray(ids)?ids:[ids]).map(String)]));
+    }catch{return new Map();}
+  }
+  function linkRenewalOrders(orderIds,renewalIds){
+    if(!orderIds.length||!renewalIds.length)return false;
+    const links=readRenewalLinks();
+    for(const id of orderIds.map(String)){
+      links.set(id,[...new Set([...(links.get(id)||[]),...renewalIds.map(String)])]);
+    }
+    try{localStorage.setItem(renewalLinkStore,JSON.stringify([...links]));return true;}
+    catch{return false;}
+  }
+
+  window.packageOrderAssignment = {renewalLinkStore,renewalRowId,readRenewalLinks,linkRenewalOrders,transferToEducator,finishScheduling,apply, packages, combined, isChild, className, newOrderName, changeOrderName, packageName, packageLevel, combinedName, combinedOrderName, children, detachedOrders, canDetach, summarize, pending, assign,reject,findEducator,educatorOptions,schedulingHandler,initialRouting,linkedPlanKind};
 })();

@@ -19,19 +19,6 @@
 .requirement-history .requirement-history-files { color:#2d78cb; font-size:12px; }
 .self-class-requirement-images { display:flex; flex-wrap:wrap; gap:8px; }
 .self-class-requirement-image:not([hidden]) { display:block; max-width:min(280px, 100%); max-height:200px; margin-top:6px; border:1px solid #dce5f2; border-radius:4px; object-fit:contain; }
-.requirement-analysis-card .requirement-image-preview-trigger {
-  max-width:100%;
-  padding:4px 8px;
-  border:1px solid #e8c69e;
-  border-radius:4px;
-  background:#fffaf3;
-  color:#75400c;
-  font:inherit;
-  text-align:start;
-  overflow-wrap:anywhere;
-  cursor:zoom-in;
-}
-.requirement-analysis-card .requirement-image-preview-trigger:hover { text-decoration:underline; }
 .requirement-image-preview {
   box-sizing:border-box;
   width:min(900px, calc(100vw - 32px));
@@ -76,39 +63,107 @@
 #createConsultTimeSupplements:not([hidden]) { display:grid; gap:8px; }
 .requirement-history-entry.requirement-analysis-card {
   position:relative;
+  isolation:isolate;
   display:grid;
-  gap:5px;
+  grid-template-columns:minmax(0,1fr);
+  gap:10px;
   min-width:0;
-  padding:12px 16px;
-  border:1px solid transparent;
-  border-radius:12px;
-  background:#ffedd0;
-  color:#30343b;
-  line-height:1.5;
+  overflow:hidden;
+  padding:15px clamp(12px,2vw,22px);
+  border-radius:9px;
+  background:linear-gradient(105deg,#eaf8fb 0%,#fbfcf6 50%,#eafafa 100%);
+  white-space:normal;
 }
-.requirement-analysis-card[data-inherited-supplement] { padding-inline-end:44px; }
-.requirement-analysis-card-title { display:block; margin-bottom:3px; color:#98540d; }
-.requirement-analysis-card p,
-.requirement-history .requirement-analysis-card p:not(:first-child) { margin:0; white-space:pre-wrap; }
-.requirement-analysis-card .requirement-history-files { color:#6c4630; font-size:12px; }
+.requirement-analysis-card[data-inherited-supplement] { padding-inline-end:42px; }
+.requirement-analysis-card-title {
+  justify-self:start;
+  color:#245cda;
+  background:linear-gradient(100deg,#5039e3,#0079db);
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  font-size:1.18em;
+  font-weight:700;
+  line-height:1.45;
+}
+.requirement-analysis-card-copy {
+  display:grid;
+  gap:4px;
+  color:#48525a;
+  font-weight:400;
+  line-height:1.65;
+}
+.requirement-analysis-card-copy p,
+.requirement-history .requirement-analysis-card-copy p:not(:first-child) { margin:0; white-space:pre-wrap; }
+.requirement-analysis-card-copy strong { font-weight:650; }
+.requirement-analysis-confirmation-label { color:#245c9c; }
+.requirement-analysis-attachments {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  gap:8px 10px;
+}
+.requirement-analysis-card .requirement-analysis-attachment {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  max-width:100%;
+  min-width:0;
+  min-height:30px;
+  padding:4px 10px;
+  border:1px solid #b8d5fc;
+  border-radius:5px;
+  background:#fff;
+  color:#266ac9;
+  font:inherit;
+  font-weight:500;
+  line-height:1.4;
+  text-align:start;
+  overflow-wrap:anywhere;
+}
+.requirement-analysis-attachment svg { flex:none; }
+.requirement-analysis-card button.requirement-analysis-attachment { cursor:zoom-in; }
+.requirement-analysis-card button.requirement-analysis-attachment:hover { border-color:#669eef; background:#f4f9ff; }
+.requirement-analysis-card button:focus-visible { outline:2px solid #266ac9; outline-offset:1px; }
+.requirement-analysis-card-watermark {
+  position:absolute;
+  z-index:-1;
+  inset:auto 24px -10px auto;
+  color:#577bfb20;
+  font:italic 900 56px/1 Arial,sans-serif;
+  letter-spacing:-.1em;
+  transform:rotate(-7deg);
+  pointer-events:none;
+}
+.requirement-analysis-card-watermark::after {
+  position:absolute;
+  inset:0 -13px auto auto;
+  content:"✦";
+  color:#329cda20;
+  font-size:24px;
+  font-style:normal;
+}
 .requirement-analysis-card [data-remove-inherited-supplement] {
   position:absolute;
   inset:9px 10px auto auto;
   display:grid;
   place-items:center;
-  width:23px;
-  height:23px;
+  width:24px;
+  height:24px;
   padding:0;
-  border:0;
+  border:1px solid #b8d5fc;
   border-radius:50%;
-  background:#a64b14;
-  color:#fff;
-  font-family:inherit;
+  background:#fff;
+  color:#266ac9;
+  font:inherit;
   font-size:18px;
   line-height:1;
   cursor:pointer;
 }
-.requirement-analysis-card [data-remove-inherited-supplement]:hover { background:#863a0d; }
+.requirement-analysis-card [data-remove-inherited-supplement]:hover { background:#e6f2ff; }
+@media (forced-colors:active) {
+  .requirement-analysis-card-title { background:none; -webkit-text-fill-color:currentColor; }
+  .requirement-analysis-card-watermark { display:none; }
+}
 :is(dialog.assignment-dialog,.smart-consult-associate-modal.assignment-dialog){box-sizing:border-box;width:min(360px,calc(100vw - 32px));padding:0;border:0;border-radius:3px;background:#fff;color:#3c424b;box-shadow:0 6px 22px #15234140;font-size:13px}
 dialog.assignment-dialog::backdrop{background:#0008}
 .assignment-dialog :is(header,footer){display:flex;align-items:center;gap:16px;padding:10px 18px}
@@ -151,6 +206,7 @@ dialog.assignment-dialog::backdrop{background:#0008}
 body {
   --plan-detail-drawer-left: 164px;
   --scheduling-drawer-top: 0px;
+  --scheduling-drawer-height: calc(100dvh - var(--scheduling-drawer-top));
   --scheduling-drawer-left: 0px;
   --scheduling-drawer-gutter: clamp(14px, 1.6vw, 28px);
 }
@@ -181,6 +237,9 @@ body.educator-workspace.consult-preview-mode {
 }
 html:is(.embedded-homeroom-order, .embedded-homeroom-supplement) .prototype-global-nav { display: none; }
 html.embedded-homeroom-order body.prototype-nav-active .create-order-page { top: var(--scheduling-drawer-top); }
+html:is(.embedded-renewal-queue-detail, .embedded-wecom-renewal) body.homeroom-page {
+  --scheduling-drawer-top: 0px;
+}
 
 html body.sales-workspace :is(#orderDrawer, #aiPrecheckDrawer, #selfClassAiDrawer, #consultDrawer) {
   inset: var(--scheduling-drawer-top) var(--prototype-notes-width, 0px) 0 var(--scheduling-drawer-left);
@@ -239,6 +298,9 @@ body.educator-workspace #teacherScheduleDrawer > .teacher-schedule-drawer {
   box-shadow: none;
 }
 body.educator-workspace #scheduleLogDrawer { box-shadow: none; }
+body.educator-workspace #formalDialog:has(> :is(.formal-conflict-drawer, .formal-add-lesson-drawer)) {
+  top: var(--scheduling-drawer-top);
+}
 .schedule-log-body { flex: 1; overscroll-behavior: contain; }
 
 body.educator-workspace .educator-drawer-frame:not([hidden]) {
@@ -250,11 +312,19 @@ body.educator-workspace .educator-drawer-frame:not([hidden]) {
   min-height: 0;
 }
 
+body.homeroom-page dialog.hr-order-form-dialog:not(.hr-change-frame-dialog, .hr-scheduling-active, .hr-batch-replan-intake) {
+  top: var(--scheduling-drawer-top);
+  height: var(--scheduling-drawer-height);
+}
+body.sales-workspace :is(.sales-class-drawer, .sales-class-change) {
+  top: var(--scheduling-drawer-top);
+  height: var(--scheduling-drawer-height);
+}
 dialog.hr-order-form-dialog:is(.hr-change-frame-dialog, .hr-scheduling-active),
 dialog.hr-service-dialog:has(> .hr-renewal-schedule-frame) {
   inset: var(--scheduling-drawer-top) 0 0 var(--scheduling-drawer-left);
   width: calc(100% - var(--scheduling-drawer-left));
-  height: calc(100% - var(--scheduling-drawer-top));
+  height: var(--scheduling-drawer-height);
   max-width: none;
   max-height: none;
 }
@@ -262,10 +332,9 @@ dialog.hr-service-dialog:has(> .hr-renewal-schedule-frame) {
   background: transparent;
 }
 dialog.hr-order-form-dialog.hr-change-frame-dialog.hr-batch-change-frame {
-  inset: 0 0 0 auto;
+  inset: var(--scheduling-drawer-top) 0 0 auto;
   margin: 0;
   width: min(1020px, calc(100vw - 40px));
-  height: 100dvh;
 }
 .hr-batch-dialog .hr-batch-list { overscroll-behavior: contain; }
 .hr-batch-dialog .hr-batch-table th { position: sticky; top: 0; z-index: 1; }

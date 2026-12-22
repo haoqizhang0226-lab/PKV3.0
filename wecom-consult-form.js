@@ -1,6 +1,6 @@
 (() => {
   const storageKey = 'smart-scheduling-v32-consults';
-  const {divisionForSystem,catalogFor,consultCourseItem,consultProgressField,consultStudentLevels,consultCampuses,planPackageHeading} = window.prototypeCourseCatalog;
+  const {defaultNewCourseHours,divisionForSystem,catalogFor,consultCourseItem,consultProgressField,consultStudentLevels,consultCampuses,planPackageHeading} = window.prototypeCourseCatalog;
   const levelPicker = window.teacherLevelPicker;
   const styles = ['风趣幽默','可全英文','热情活泼','严格严肃','循序善诱','疑难专家','生动形象','温柔耐心','雷厉风行','其他'];
   const customerCatalog = [{name:'张同学',no:'VA100073946'},{name:'陈同学',no:'VA100086215'},{name:'王同学',no:'VA100094332'},
@@ -10,7 +10,7 @@
   const options = (values,value,blank=true) => (blank ? '<option value="">请选择</option>' : '') + values.map(item => `<option value="${safe(item)}"${item===value?' selected':''}>${safe(item)}</option>`).join('');
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
   const write = (key,value) => { try { localStorage.setItem(key,JSON.stringify(value)); return true; } catch { return false; } };
-  const blankCourse = () => ({subject:'',board:'',grade:'',module:'/',studentLevel:consultStudentLevels[0],studentResult:'',mode:'线下',campus:'',hours:'0.00'});
+  const blankCourse = () => ({subject:'',board:'',grade:'',module:'/',studentLevel:consultStudentLevels[0],studentResult:'',mode:'线下',campus:'',hours:defaultNewCourseHours});
   const blankDraft = (customerName,customerNo='') => ({consultType:'1V1',customerMode:'registered',customerName,customerNo,start:'',requirement:'',attachments:[],teacherStyle:'',teacherGender:'',progress:'',otherRequirement:'',groups:[],step:0});
   let body,footer,onSubmitted,onSaved,customerName,draft,draftKey,phase='editing',searchResults=null,searchQuery='',validation='',mounted=false;
   let coursePicker=null;

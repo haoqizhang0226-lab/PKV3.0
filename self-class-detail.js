@@ -397,7 +397,7 @@
     if(button?.matches('[data-class-history]')){
       const history=allOrders.filter(order=>order.classNumber===current.row.number&&order.change);
       openSecondary('变更历史',table('变更历史',['申请时间','变更类型','变更要求','状态'],history.map(order=>
-        [order.created,order.change.types?.join('、'),order.change.requirement,order.status].map(show)),'暂无变更记录'));
+        [order.created,order.change.types?.join('、'),window.orderAnalysisSummary.changeRequirementText(order),order.status].map(show)),'暂无变更记录'));
     }
     if(button?.matches('[data-class-export]')){
       exportSchedule(button.dataset.classExport==='pending');

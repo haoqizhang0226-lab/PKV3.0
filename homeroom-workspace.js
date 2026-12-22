@@ -1366,14 +1366,6 @@
     aiChangeDialog.classList.toggle('hr-batch-change-frame',batchDialog.open&&!fullAnalysis);
     aiChangeDialog.classList.toggle('hr-batch-analysis-frame',fullAnalysis);
     aiChangeDialog.replaceChildren(frame);
-    const topbar=document.querySelector('.hr-topbar');
-    const alignAnalysis=()=>aiChangeDialog.style.setProperty('--hr-batch-analysis-top',
-      (topbar.getBoundingClientRect().bottom+window.scrollY)+'px');
-    const analysisSizeObserver=fullAnalysis?new ResizeObserver(alignAnalysis):null;
-    if(analysisSizeObserver){
-      alignAnalysis();
-      analysisSizeObserver.observe(topbar);
-    }
     const reply=data=>frame.contentWindow.postMessage(data,location.protocol==='file:'?'*':location.origin);
     let completed=false;
     let showCompletion=null;
@@ -1459,7 +1451,6 @@
       return {hasOnline:replacements.some(lesson=>lesson.course.endsWith('-线上'))};
     }
     function cleanup(){
-      analysisSizeObserver?.disconnect();
       window.removeEventListener('message',receive);
       aiChangeDialog.removeEventListener('close',onClose);
       frame.remove();

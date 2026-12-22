@@ -10,6 +10,7 @@ body.homeroom-page { background: #f7f7f7; color: #222c3e; font-size: 12px; }
 .homeroom-page button, .homeroom-page input, .homeroom-page select { font: inherit; }
 .homeroom-page button { cursor: pointer; }
 .homeroom-page a { color: var(--hr-link); text-decoration: none; }
+.homeroom-page .prototype-doc-topbar { position: sticky; top: 0; z-index: 35; }
 .homeroom-page .prototype-doc-topbar a { color: #66758b; }
 .homeroom-page .prototype-doc-topbar a.active { color: #2479e9; }
 .hr-shell { display: grid; grid-template-columns: 163px minmax(0, 1fr); min-height: calc(100dvh - 49px); }
@@ -568,7 +569,7 @@ button.hr-service-link:disabled { opacity: .45; cursor: default; }
   position:fixed;
   inset:var(--scheduling-drawer-top) var(--prototype-notes-width,0px) 0 var(--plan-detail-drawer-left);
   width:calc(100% - var(--plan-detail-drawer-left) - var(--prototype-notes-width,0px));
-  height:calc(100dvh - var(--scheduling-drawer-top));
+  height:var(--scheduling-drawer-height);
   max-width:none; max-height:none; margin:0; border:0; border-radius:0; overflow:hidden;
 }
 .embedded-wecom-renewal .hr-service-dialog.hr-renewal-detail-dialog {
@@ -578,7 +579,6 @@ button.hr-service-link:disabled { opacity: .45; cursor: default; }
 }
 .hr-renewal-detail-frame { display:block; width:100%; height:100%; border:0; }
 .hr-service-dialog.hr-renewal-operation-view:has(.hr-renewal-schedule-frame) {
-  --scheduling-drawer-top: 0px;
   --scheduling-drawer-left: 0px;
   border-radius: 0;
   overflow: hidden;
@@ -589,9 +589,9 @@ button.hr-service-link:disabled { opacity: .45; cursor: default; }
 }
 
 .hr-service-dialog:has(.hr-order-detail-frame) {
-  inset: 0;
+  inset: var(--scheduling-drawer-top) 0 0;
   width: 100vw;
-  height: 100dvh;
+  height: var(--scheduling-drawer-height);
   max-width: none;
   max-height: none;
   margin: 0;
@@ -600,13 +600,13 @@ button.hr-service-link:disabled { opacity: .45; cursor: default; }
   overflow: hidden;
 }
 .hr-order-detail-frame, .hr-self-scheduling > iframe { display: block; width: 100%; height: 100%; border: 0; }
-.hr-main:has(> .hr-self-scheduling:not([hidden])) {
-  display: flex;
-  flex-direction: column;
-  height: calc(100dvh - 49px);
-}
 .hr-main:has(> .hr-self-scheduling:not([hidden])) > .hr-content { display: none; }
-.hr-self-scheduling { flex: 1; min-height: 0; }
+.hr-self-scheduling {
+  position: fixed;
+  inset: var(--scheduling-drawer-top) 0 0 var(--scheduling-drawer-left);
+  z-index: 40;
+  min-height: 0;
+}
 
 .hr-replan-schedule [hidden], .hr-replan-package [hidden] { display: none; }
 .hr-replan-package-heading { justify-content: flex-start; gap: 12px; padding: 9px 12px; border-radius: 7px; background: #eaf2fe; }
@@ -1017,12 +1017,6 @@ dialog.hr-lesson-dialog.hr-cancel-approval-drawer {
 .hr-cancel-approval-drawer .hr-cancel-reject { background: #ed6467; border-color: #ed6467; color: #fff; }
 .hr-cancel-approval-drawer .hr-cancel-pass { background: #61ba36; border-color: #61ba36; color: #fff; }
 
-.homeroom-page dialog.hr-order-form-dialog.hr-batch-analysis-frame {
-  inset: var(--hr-batch-analysis-top) 0 0 var(--scheduling-drawer-left);
-  width: calc(100% - var(--scheduling-drawer-left));
-  height: calc(100dvh - var(--hr-batch-analysis-top));
-  margin: 0;
-}
 .homeroom-page:has(.hr-batch-analysis-frame[open]) :is(#hrBatchDialog, #hrBatchOperationDialog, .hr-batch-replan-intake)[open] {
   visibility: hidden;
 }
