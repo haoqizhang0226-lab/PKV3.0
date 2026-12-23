@@ -33,8 +33,10 @@
     const input=schedulingAnalysisInput(submission,options);
     return window.schedulingAiCallLog?.start({scene:input.scene,source:'demo',input})||(()=>{});
   };
-  if (window.liveSchedulingAnalysisEnabled) {
-    window.requestSchedulingAnalysis = async (submission, options = {}) => {
+  const currentArkConnection=()=>window.liveSchedulingAnalysisEnabled?{endpoint:'/api/scheduling-analysis'}:window.schedulingArkConnection?.();
+  async function requestSchedulingAnalysis(submission, options = {}) {
+      const arkConnection=currentArkConnection();
+      if(!arkConnection)throw new Error('方舟连接已断开，请在方舟配置中重新连接。');
       const input=schedulingAnalysisInput(submission,options);
       const {scene}=input;
       if(submission.requirementAttachments?.some(file=>file?.imageId)||options.supplements?.some(entry=>entry?.attachments?.some(file=>file?.imageId))){
@@ -47,9 +49,10 @@
       } catch { /* 新会话使用服务端提供的已确认原文。 */ }
       const record=window.schedulingAiCallLog?.start({scene,source:'ark',input:{...input,prompt}});
       try {
-        const response = await fetch('/api/scheduling-analysis', {
+        const response = await fetch(arkConnection.endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json',...(arkConnection.token?{Authorization:`Bearer ${arkConnection.token}`}:{}) },
+          redirect: 'error',
           body: JSON.stringify({...input,prompt})
         });
         const {audit,...result} = await response.json();
@@ -63,8 +66,10 @@
         record?.('ERROR',{error:error.message});
         throw error;
       }
-    };
   }
+  Object.defineProperty(window,'requestSchedulingAnalysis',{configurable:true,get(){
+    return currentArkConnection()?requestSchedulingAnalysis:undefined;
+  }});
   const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
   const fileNames = files => [...new Set((files||[]).map(file=>typeof file==='string'?file:file?.name).filter(Boolean))].join('、');
   function consultTypeLabel(type,classType){

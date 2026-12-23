@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>方舟配置</title>
+  <link rel="stylesheet" href="workspace-tabs.css">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f3f5f8;color:#223653;font:14px/1.55 "Microsoft YaHei",system-ui,sans-serif}
+    header{display:flex;min-height:44px;overflow:auto;padding-inline:20px;background:#fff;border-bottom:1px solid #dbe4ee}
+    main{padding:0 20px;margin:36px auto;max-width:760px}
+    h1{margin:0;font-size:22px}
+    .panel{padding:24px;margin-top:16px;border:1px solid #dbe4ee;border-radius:8px;background:#fff}
+    form{display:grid;gap:18px}
+    form label{display:grid;gap:6px}
+    form input[type="url"],form input[type="password"]{width:100%;min-height:38px;padding:6px 10px;border:1px solid #bdcbe0;border-radius:4px;background:#fff;color:inherit;font:inherit}
+    form .remember{display:flex;align-items:center;gap:8px}
+    input[type="checkbox"]{accent-color:#176ac8}
+    small{color:#526884}
+    .actions{display:flex;flex-wrap:wrap;gap:10px}
+    button{min-height:36px;padding:6px 14px;border:1px solid #bdcbe0;border-radius:4px;background:#fff;color:#176ac8;font:inherit;cursor:pointer}
+    button[type="submit"]{background:#176ac8;color:#fff}
+    button:disabled{opacity:.65;cursor:wait}
+    #arkConnectionStatus{min-height:1.5em;margin:14px 0 0;color:#365478}
+  </style>
+  <script defer src="ai-call-records.js?rev=9602dd680466"></script>
+</head>
+<body>
+  <header><nav class="workspace-tabs" aria-label="工作台切换">
+    <a class="workspace-tab" href="index.html">销售工作台</a>
+    <a class="workspace-tab" href="educator.html">教务工作台</a>
+    <a class="workspace-tab" href="homeroom-workspace.html">班主任工作台</a>
+    <a class="workspace-tab" href="teaching-workspace.html">教学工作台</a>
+    <a class="workspace-tab" href="dingtalk-workspace.html">钉钉工作台</a>
+    <a class="workspace-tab" href="ai-call-records.html">AI调用记录</a>
+    <a class="workspace-tab active" href="ark-configuration.html" aria-current="page">方舟配置</a>
+  </nav></header>
+  <main>
+    <h1>方舟配置</h1>
+    <section class="panel" aria-label="方舟连接">
+      <form id="arkConnectionForm">
+        <label>分析接口地址<input name="endpoint" type="url" placeholder="https://服务域名/api/scheduling-analysis" required></label>
+        <label>后端连接口令<input name="token" type="password" autocomplete="off" aria-describedby="arkTokenHint">
+          <small id="arkTokenHint">使用后端配置的连接口令。方舟 API Key 在后端设置。</small></label>
+        <label class="remember"><input name="remember" type="checkbox"> 在本浏览器记住连接</label>
+        <div class="actions">
+          <button type="submit">测试并连接</button>
+          <button type="button" data-ark-disconnect>断开</button>
+        </div>
+      </form>
+      <p id="arkConnectionStatus" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>
