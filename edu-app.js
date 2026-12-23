@@ -478,7 +478,7 @@
       for(const [index,course] of courses.entries()){
         const rules=strategy.courses[index];
         draft.courseTargetHours[course.id]=rules.courses_hours;
-        draft.courseLessonHours[course.id]=rules.lesson_hours[0];
+        draft.courseLessonHours[course.id]=Array.isArray(rules.lesson_hours) ? rules.lesson_hours[0] : rules.lesson_hours;
         draft.courses[course.id]=rules.stages.map(stage=>{
           const windows=stage.availability_range.windows;
           const unrestricted=windows.some(rule=>rule.days.includes('DAILY')&&wholeDay(rule));
@@ -1448,7 +1448,7 @@
       return;
     }
     educatorRequirementDraft=values;
-    if(window.requestSchedulingAnalysis&&!demoAnalysis.demoAnalysisMatch(demoRequirementKind(),values.reply||values.text||values.supplement)){
+    if(window.requestSchedulingAnalysis){
       setLoading(null,null,token=>analyzeEducatorRequirementPage({chooseTeachers,token}),true);
     }else setAnalysisLoading(()=>analyzeEducatorRequirementPage({chooseTeachers}));
   }
@@ -1674,7 +1674,7 @@
     if(lockError){lockedSlotModes.forEach(refreshStrategyTeacher);notify(lockError);return;}
     const input=state.supplement.trim()||(lessonChange?lessonChange.requirement:orderText);
     const example=demoAnalysis.demoAnalysisMatch(demoRequirementKind(),input);
-    const live=Boolean(window.requestSchedulingAnalysis&&flowSubmission&&!example);
+    const live=Boolean(window.requestSchedulingAnalysis&&flowSubmission);
     const submission={...flowSubmission,...orderDates,endMode:state.orderEndRule===endRules[0]?'SPECIFIED_DATE':'FINISH_ALL'};
     const inputOptions={scene:submittingTeacherChange?'conditionCheck':lessonChange||isChangeFormalOrder?'change':'initial',
       change:lessonChange||flowOrder.change,requirement:lessonChange?.requirement||orderText,

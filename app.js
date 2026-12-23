@@ -704,8 +704,7 @@ async function submitOrderForPrecheck(submitted){
   pendingSubmissions.push(draft);
   if(draft.changeOrderId)savePendingSubmissions();
   activeFormDraftId=submitted.salesClassChange?null:draft.id;
-  const example=window.orderAnalysisSummary.demoAnalysisMatch(submitted.salesClassChange?'change':'schedule',submitted.requirement);
-  if(window.requestSchedulingAnalysis&&!example){
+  if(window.requestSchedulingAnalysis){
     openAiPrecheckLoading(draft);
     let result;
     try{
@@ -1407,8 +1406,7 @@ $('submitAiPrecheckReply').onclick=()=>{
     });
     let result;
     try{
-      const example=window.orderAnalysisSummary.demoAnalysisMatch(draft.submission.salesClassChange?'change':'schedule',text||draft.submission.requirement);
-      result=window.requestSchedulingAnalysis&&!example?await requestOrderAnalysis(draft.submission,supplements):analyzeDemoOrderStrategy(draft.submission,text,supplements);
+      result=window.requestSchedulingAnalysis?await requestOrderAnalysis(draft.submission,supplements):analyzeDemoOrderStrategy(draft.submission,text,supplements);
     }catch(error){
       activeAnalysisOrderId=null;
       setAiPrecheckMode('issues');
