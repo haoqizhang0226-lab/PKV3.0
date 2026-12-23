@@ -114,6 +114,7 @@
     const rule = window.schedulingAiRequiredRules?.[scene];
     const content = [template.replaceAll('{{analysis_date}}',date),contract];
     if (rule && !template.includes(rule)) content.push(rule);
+    if (window.schedulingAiSupplementPriority) content.push(window.schedulingAiSupplementPriority);
     return {role:'system',content:content.join('\n\n')};
   }
 

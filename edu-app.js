@@ -52,7 +52,7 @@
   const managedScheduleChange=smartScheduleChange||manualScheduleChange;
   const changeAnalysisReview=submittingTeacherChange||singleLessonChange||smartScheduleChange;
   const demoRequirementKind=()=>submittingTeacherChange||lessonChange?.type==='teacher'?'teacher':lessonChange?.type==='time'&&!smartScheduleChange?'shift':'schedule';
-  const changeSupplements=[];
+  const changeSupplements=Array.isArray(flowOrder.supplements)?[...flowOrder.supplements]:[];
   let completedSmartChange=false;
   let formalOrderPublished=(packageAssignment.combined(flowOrder)?packageAssignment.summarize(flowOrder):flowOrder).status==='已完成';
   let replanConflictMessage='';
@@ -390,7 +390,7 @@
   }
   const copyData=value=>JSON.parse(JSON.stringify(value));
   const state = { step:1, supplement:flowOrder?.supplements?.map(item=>item.text).join('\n')||'', files:[], aiAnalysisError:'', requirementConversation:null, direct:{}, multiSpecified:{}, selected:{}, teacherRequirements:Object.fromEntries(courses.map(course=>[course.id,defaultTeacherRequirement(course)])), teacherRequirementDrafts:null, orderEndRule:flowFinishesAll?endRules[1]:endRules[0], scheduleTimezone:'Asia/Shanghai', editing:false, strategyEditFromTeachers:false, dirty:false, draft:null, aiSnapshot:null, coursePlans:null,  recommended:false, completed:false, restartingSchedule:false, resultLessons:[], unassignedLessons:[], selectedResultLessons:new Set(), newPlacedLessons:new Set(), pickedSlots:new Set(), versions:loadVersions(), activeVersionId:null, planMode:'智能排课', pendingPlanVersionId:null, currentPlanCreatedAt:null, sideCollapsed:true, lessonAdjustSource:null, lessonConfirm:null };
-  if(changeAnalysisReview)state.supplement=lessonChange.requirement||'';
+  if(changeAnalysisReview)state.supplement=demoAnalysis.latestAnalysisRequirement(lessonChange.requirement||'',changeSupplements);
   for(const [index,course] of courses.entries()){
     if(smartTimeChange){
       const teacher=lessonChange.groups[index]?.teacher;
@@ -1025,7 +1025,8 @@
       const original=new Set((flowOrder.supplements||[]).map(entry=>JSON.stringify(entry)));
       educatorSupplementHistory=(pending.history||[]).filter(entry=>!original.has(JSON.stringify(entry)));
       if(changeAnalysisReview){
-        changeSupplements.splice(0,changeSupplements.length,...(pending.changes||[]));
+        if(pending.changes)changeSupplements.splice(0,changeSupplements.length,...pending.changes);
+        state.supplement=demoAnalysis.latestAnalysisRequirement(lessonChange.requirement||'',changeSupplements);
         state.homeroomAnalysisResult={questions:pending.issues};
         if(lessonChange.dateRange){
           const {start,end,mode}=pending.values;
@@ -1474,7 +1475,11 @@
     const inputOptions={scene:isChangeFormalOrder?'change':'initial',change:lessonChange||flowOrder.change,requirement:text,
       supplements:[...history,...((reply||attachments.length||!history.length&&supplement)?
         [{analysis:previousAnalysis,text:reply||(!history.length?supplement:''),attachments}]:[])]};
-    const demoRecord=token?null:window.startDemoSchedulingAnalysis(submission,inputOptions);
+    const example=demoAnalysis.demoAnalysisMatch(demoRequirementKind(),
+      demoAnalysis.latestAnalysisRequirement(text||supplement,inputOptions.supplements));
+    const useArk=Boolean(token&&!example);
+    if(token&&!useArk)stopWizardLoading();
+    const demoRecord=useArk?null:window.startDemoSchedulingAnalysis(submission,inputOptions);
     // A follow-up can replace an undecided clause while retaining the other original requirements.
     const saveChangeAnalysis=(status,questions=[],strategy)=>{
       const order=window.classChangeOrders.read().find(item=>item.id===flowOrder.id);
@@ -1516,7 +1521,7 @@
       $('#educatorRequirementIssues')?.focus();
     };
     let liveStrategy;
-    if(token){
+    if(useArk){
       let result;
       try{
         result=await window.requestSchedulingAnalysis(submission,inputOptions);
@@ -1530,7 +1535,7 @@
       stopWizardLoading();
       if(result.questions.length){failure(result.questions.join('\n'));return;}
       liveStrategy=result.strategy;
-    }else if(!demoAnalysis.demoAnalysisMatch(demoRequirementKind(),reply||text||supplement)){
+    }else if(!example){
       failure(demoAnalysis.demoAnalysisFailure,true);
       return;
     }
@@ -1687,15 +1692,22 @@
     activeSlotLocks=window.studentSlotLocks.active();
     const lockError=validateLockedSlots();
     if(lockError){lockedSlotModes.forEach(refreshStrategyTeacher);notify(lockError);return;}
-    const input=state.supplement.trim()||(lessonChange?lessonChange.requirement:orderText);
+    const requirement=lessonChange?.requirement||orderText;
+    const supplement=state.supplement.trim();
+    const supplements=changeAnalysisReview?[...changeSupplements]:requirementHistory();
+    if(changeAnalysisReview&&supplement&&supplement!==requirement&&
+        supplement!==demoAnalysis.latestAnalysisRequirement(requirement,supplements)&&!supplements.at(-1)?.attachments?.length){
+      supplements.push({text:supplement,attachments:state.files});
+    }
+    const input=demoAnalysis.latestAnalysisRequirement(requirement,supplements);
     const example=demoAnalysis.demoAnalysisMatch(demoRequirementKind(),input);
-    const live=Boolean(window.requestSchedulingAnalysis&&flowSubmission);
+    if(example)state.supplement=String(input);
+    const live=Boolean(window.requestSchedulingAnalysis&&flowSubmission&&!example);
     const submission={...flowSubmission,...orderDates,endMode:state.orderEndRule===endRules[0]?'SPECIFIED_DATE':'FINISH_ALL'};
     const inputOptions={scene:submittingTeacherChange?'conditionCheck':lessonChange||isChangeFormalOrder?'change':'initial',
-      change:lessonChange||flowOrder.change,requirement:lessonChange?.requirement||orderText,
-      supplements:changeAnalysisReview?changeSupplements:requirementHistory()};
+      change:lessonChange||flowOrder.change,requirement,supplements};
     const demoRecord=live?null:window.startDemoSchedulingAnalysis(submission,inputOptions);
-    if(!live&&!demoAnalysis.demoAnalysisMatch(demoRequirementKind(),input)){
+    if(!live&&!example){
       const rejected={questions:[demoAnalysis.demoAnalysisFailure]};
       demoRecord?.('NOT_PASS',rejected);
       if(homeroomSupplement)showHomeroomAnalysisError(rejected);
@@ -2321,7 +2333,6 @@
   }
   function retryLessonChangeAnalysis(){
     if($('.wizard').dataset.loading==='true')return;
-    if(educatorAnalysisPassed){continueAfterSupplementAnalysis(3);return;}
     const text=$('#educatorRequirementSupplement').value.trim();
     const attachments=[...educatorSupplementFiles];
     const {start,mode}=educatorRequirementDraft;
@@ -2329,6 +2340,7 @@
     const endMode=mode===endRules[1]?'FINISH_ALL':'SPECIFIED_DATE';
     const range=lessonChange.dateRange;
     const datesChanged=range&&(start!==range.start||end!==range.end||endMode!==(range.endMode||'SPECIFIED_DATE'));
+    if(educatorAnalysisPassed&&!text&&!attachments.length&&!datesChanged){continueAfterSupplementAnalysis(3);return;}
     const retryingDateValidation=singleTimeChangeWithoutIntake&&educatorAnalysisIssues.length>0&&
       educatorAnalysisIssues.every(issue=>issue==='全局策略日期须从开课日开始连续覆盖，日期不可重叠或留空'||
         issue==='最后一条全局策略须覆盖到排课单结课日')&&
@@ -2617,7 +2629,8 @@
     const {requestedRoom,campus}=lessonChange.groups[courses.findIndex(course=>course.id===courseId)];
     const [originalStart,originalEnd]=originalSlot.split('-').map(minutes);
     const originalMinutes=targetMinutes||originalEnd-originalStart;
-    const shape=changeAnalysisReview?[text,...changeSupplements.map(entry=>entry.text).reverse(),lessonChange.requirement||''].join('\n'):text;
+    const shape=changeAnalysisReview&&!demoAnalysis.demoAnalysisMatch(demoRequirementKind(),text)
+      ? [text,...changeSupplements.map(entry=>entry.text).reverse(),lessonChange.requirement||''].join('\n') : text;
     const split=shape.match(/(?:拆(?:分)?成|改为|改成|安排)\s*([一二两三四五六]|\d+)\s*节/u);
     const number=value=>Number(value)||({一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10})[value];
     const requestedLength=shape.match(/(?:每节|各|改为|改成|时长(?:为)?)\s*(\d+(?:\.\d+)?)\s*(课时|小时|分钟)/u);

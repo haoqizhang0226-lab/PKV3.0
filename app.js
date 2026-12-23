@@ -704,7 +704,10 @@ async function submitOrderForPrecheck(submitted){
   pendingSubmissions.push(draft);
   if(draft.changeOrderId)savePendingSubmissions();
   activeFormDraftId=submitted.salesClassChange?null:draft.id;
-  if(window.requestSchedulingAnalysis){
+  const demo=window.orderAnalysisSummary;
+  const example=demo.demoAnalysisMatch(submitted.salesClassChange?'change':'schedule',
+    demo.latestAnalysisRequirement(submitted.requirement,draft.supplements));
+  if(window.requestSchedulingAnalysis&&!example){
     openAiPrecheckLoading(draft);
     let result;
     try{
@@ -1030,14 +1033,14 @@ function analyzeDemoOrderStrategy(submission,supplement='',supplements=[...(subm
   const finish=window.startDemoSchedulingAnalysis(submission,{
     scene:submission.salesClassChange?'conditionCheck':'initial',supplements
   });
-  const result=demoOrderStrategy(submission,supplement);
+  const result=demoOrderStrategy(submission,window.orderAnalysisSummary.latestAnalysisRequirement(supplement||submission.requirement,supplements));
   finish(result.issues.length?'NOT_PASS':'PASS',result);
   return result;
 }
 function demoOrderStrategy(submission,supplement=''){
   const analysis=window.orderAnalysisSummary;
   const kind=submission.salesClassChange?'change':'schedule';
-  const input=supplement.trim()||submission.requirement;
+  const input=supplement;
   if(!analysis.demoAnalysisMatch(kind,input))return {issues:[{category:'time',text:analysis.demoAnalysisFailure}]};
   if(submission.salesClassChange)return analyzeSalesClassChange(submission,input);
   supplement=input;
@@ -1065,21 +1068,18 @@ function demoOrderStrategy(submission,supplement=''){
 }
 function analyzeSalesClassChange(submission,supplement){
   const {types,original}=submission.salesClassChange;
-  const latestRequirement=supplement.trim()||submission.requirement;
+  const latestRequirement=supplement.trim();
   const readWindow=value=>[...value.matchAll(/([01]?\d|2[0-3])[:：]([0-5]\d)\s*[—–～~至到-]\s*([01]?\d|2[0-3])[:：]([0-5]\d)/g)]
     .map(([,sh,sm,eh,em])=>[sh.padStart(2,'0')+':'+sm,eh.padStart(2,'0')+':'+em])
     .filter(([start,end])=>start<end);
-  const windows=readWindow(supplement);
-  if(!windows.length)windows.push(...readWindow(submission.requirement));
+  const windows=readWindow(latestRequirement);
   const readDates=value=>(value.match(/\b\d{4}-\d{2}-\d{2}\b/g)||[]).filter(date=>{
     const parsed=new Date(date+'T00:00:00Z');
     return !Number.isNaN(parsed.getTime())&&parsed.toISOString().startsWith(date);
   }).sort();
-  const replyDates=readDates(supplement);
-  const dates=replyDates.length?replyDates:readDates(submission.requirement);
+  const dates=readDates(latestRequirement);
   const readWeekdays=value=>[...new Set([...value.matchAll(/(?:周|星期)([一二三四五六日天])/g)].map(([,day])=>'周'+(day==='天'?'日':day)))];
-  const replyWeekdays=readWeekdays(supplement);
-  const weekdays=replyWeekdays.length?replyWeekdays:readWeekdays(submission.requirement);
+  const weekdays=readWeekdays(latestRequirement);
   const changesTime=types.includes('变更上课时间');
   const needsDetails=window.orderAnalysisSummary.isPlaceholderChangeRequirement(latestRequirement)&&
     !(changesTime&&(readDates(latestRequirement||'').length||readWindow(latestRequirement||'').length));
@@ -1411,7 +1411,9 @@ $('submitAiPrecheckReply').onclick=()=>{
     });
     let result;
     try{
-      result=window.requestSchedulingAnalysis?await requestOrderAnalysis(draft.submission,supplements):analyzeDemoOrderStrategy(draft.submission,text,supplements);
+      const example=window.orderAnalysisSummary.demoAnalysisMatch(draft.submission.salesClassChange?'change':'schedule',
+        window.orderAnalysisSummary.latestAnalysisRequirement(draft.submission.requirement,supplements));
+      result=window.requestSchedulingAnalysis&&!example?await requestOrderAnalysis(draft.submission,supplements):analyzeDemoOrderStrategy(draft.submission,text,supplements);
     }catch(error){
       if(error.code==='ARK_REQUEST_FAILED'){draft.requestError=error.message;savePendingSubmissions();}
       activeAnalysisOrderId=null;
