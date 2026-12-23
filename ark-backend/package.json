@@ -1,0 +1,10 @@
+{
+  "name": "vision-scheduling-ark-api",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node preview-ark.mjs"
+  }
+}
