@@ -163,9 +163,9 @@
       change:scenarioChange(chemistryScenario,'取消课节','取消12月21日18:30的化学课。')
     })
   ];
-  const combinationScenario = makeScenarioOrder(8,'组合单·部分已分配',{
-    status:'待分配',courses:[mathScenario,computingScenario],
-    suborders:[{status:'处理中',handler:'李春玲'},{status:'待分配'}]
+  const combinationScenario = makeScenarioOrder(8,'组合单·整单已分配',{
+    status:'处理中',courses:[mathScenario,computingScenario],
+    suborders:[{status:'处理中',handler:'李春玲'},{status:'处理中',handler:'李春玲'}]
   });
   combinationScenario.submission.packages=combinationScenario.submission.courses.map(course=>({
     name:'英联邦-英联邦学科-'+course.item+'-1v1',system:course.system,item:course.item,courses:[course]

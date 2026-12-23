@@ -783,7 +783,7 @@
     const name=`<span class="educator-suborder-name" data-package-name="${index}">${window.processingOrderDetail.renderPackageLabel(child.course)}</span>`;
     if(homeroomOrderDetail||!packageAssignment.canDetach(flowOrder,index))return name;
     const reject=`<button class="educator-suborder-reject" type="button" data-reject-package="${index}">驳回排课单</button>`;
-    const assign=`<button class="educator-suborder-assign" type="button" data-assign-package="${index}">分配排课单</button>`;
+    const assign=`<button class="educator-suborder-assign" type="button" data-assign-package="${index}">拆出并分配</button>`;
     return name+'<span class="educator-suborder-actions">'+reject+assign+'</span>';
   }
 
