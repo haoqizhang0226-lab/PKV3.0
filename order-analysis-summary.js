@@ -1,4 +1,70 @@
 (() => {
+  function schedulingAnalysisInput(submission, {requirement, supplements = [], scene = 'initial',
+      change = submission.salesClassChange, preciseTime = submission.preciseTime} = {}) {
+      const nameOf = course => {
+        if(course.courses_name)return course.courses_name;
+        const full=course.courseName||[course.item,course.subject||course.name,course.board,course.mode]
+          .filter(value=>value&&value!=='--'&&value!=='/').join('-');
+        return course.mode!=='线上'&&course.campus&&!['/','--','不限'].includes(course.campus)&&!full.endsWith('-'+course.campus)
+          ?full+'-'+course.campus:full;
+      };
+      const orderText = requirement ?? submission.originalTimeRequirement ?? submission.requirement ?? '';
+      const business = scene === 'conditionCheck' ? {
+        change_type: [change?.type === 'teacher' ? '换老师' : '', ...(change?.types || [])].filter(Boolean).filter((type,index,all)=>all.indexOf(type)===index).join('/'),
+        change_text: orderText
+      } : {
+        courses: (submission.courses || []).map(course => ({courses_name: nameOf(course), courses_hours: Number(course.hours)})),
+        order_text: [orderText, preciseTime ? preciseDescription(preciseTime) : ''].filter(Boolean).join('\n'),
+        start: submission.start || '', end: submission.endMode === 'SPECIFIED_DATE' ? submission.end : 'UNTIL_COMPLETE'
+      };
+      if (scene === 'change') business.original_lessons = (change?.original || []).map(lesson => {
+        const [from,to]=(lesson.time || lesson.slot || '').split(/\s*[-~～—]\s*/);
+        return {courses_name: nameOf({...lesson,courseName:lesson.courseName||lesson.course}),
+          lesson_date: lesson.lesson_date || lesson.date,
+          start_time: String(lesson.start_time || lesson.start || from || '').slice(0,5),
+          end_time: String(lesson.end_time || lesson.end || to || '').slice(0,5)};
+      });
+      return {scene,business,supplements:supplements.filter(entry=>typeof entry==='string'?entry.trim():entry?.text?.trim()).map((entry,index)=>({
+        supplement_order:index+1,supplement_text:typeof entry==='string'?entry:entry.text,
+        previous_confirmation_message:typeof entry==='object'?entry.analysis||undefined:undefined
+      }))};
+  }
+  window.startDemoSchedulingAnalysis=(submission,options)=>{
+    const input=schedulingAnalysisInput(submission,options);
+    return window.schedulingAiCallLog?.start({scene:input.scene,source:'demo',input})||(()=>{});
+  };
+  if (window.liveSchedulingAnalysisEnabled) {
+    window.requestSchedulingAnalysis = async (submission, options = {}) => {
+      const input=schedulingAnalysisInput(submission,options);
+      const {scene}=input;
+      if(submission.requirementAttachments?.some(file=>file?.imageId)||options.supplements?.some(entry=>entry?.attachments?.some(file=>file?.imageId))){
+        throw new Error('当前真实分析支持文字要求。请将图片中的排课限制写入排课要求后提交。');
+      }
+      let prompt;
+      try {
+        const saved=JSON.parse(localStorage.getItem('teacher-scheduling-v32-ai-rule-settings')||'{}')?.prompts;
+        prompt=window.schedulingAiRules?.promptFor(scene)??saved?.[scene]??(scene==='conditionCheck'?saved?.homeroomChange:undefined);
+      } catch { /* 新会话使用服务端提供的已确认原文。 */ }
+      const record=window.schedulingAiCallLog?.start({scene,source:'ark',input:{...input,prompt}});
+      try {
+        const response = await fetch('/api/scheduling-analysis', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({...input,prompt})
+        });
+        const {audit,...result} = await response.json();
+        if (!response.ok) {
+          record?.('ERROR',audit?.output||result,audit?.input);
+          throw new Error(result.error || '火山方舟分析暂不可用，请重试。');
+        }
+        record?.(result.questions.length?'NOT_PASS':'PASS',audit?.output||result,audit?.input);
+        return result;
+      } catch(error){
+        record?.('ERROR',{error:error.message});
+        throw error;
+      }
+    };
+  }
   const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
   const fileNames = files => [...new Set((files||[]).map(file=>typeof file==='string'?file:file?.name).filter(Boolean))].join('、');
   function consultTypeLabel(type,classType){
@@ -109,7 +175,7 @@
         '<strong class="requirement-analysis-card-title">智能分析'+esc(round)+'</strong>'+
         (removable?'<button type="button" data-remove-inherited-supplement aria-label="删除'+label+'" title="删除这轮补充要求">×</button>':'')+
         '<div class="requirement-analysis-card-copy"><p><strong class="requirement-analysis-confirmation-label">待确认事项：</strong>'+analysis+'</p>'+
-        '<p><strong>补充回复：</strong>'+reply+'</p></div>'+
+        '<p><strong>补充排课要求：</strong>'+reply+'</p></div>'+
         media+'<span class="requirement-analysis-card-watermark" aria-hidden="true">AI</span></div>';
     }
     const imageFiles=showImages?attachments.filter(file=>file?.imageId):[];
@@ -314,7 +380,7 @@
   };
   const demoAnalysisFailure='AI分析未通过，请输入下方的演示示例后重新提交。';
   const demoAnalysisMatch=(kind,value)=>String(value??'').trim().replace(/[。.]$/u,'')===demoAnalysisExamples[kind].replace(/。$/u,'');
-  const demoAnalysisHint=(kind='schedule')=>`<p class="demo-analysis-hint">原型演示：输入「<strong>${esc(demoAnalysisExamples[kind]??demoAnalysisExamples.schedule)}</strong>」<button type="button" data-copy-analysis-example>复制</button>可进入下一步，其他内容提交后进入「待确认以下信息」。<span class="demo-analysis-copy-status" role="status"></span></p>`;
+  const demoAnalysisHint=(kind='schedule')=>`<p class="demo-analysis-hint">演示示例：<strong>${esc(demoAnalysisExamples[kind]??demoAnalysisExamples.schedule)}</strong><button type="button" data-copy-analysis-example>复制</button> 使用示例可直接通过分析。${window.requestSchedulingAnalysis?'其他内容提交后由 AI 分析。':''}<span class="demo-analysis-copy-status" role="status"></span></p>`;
   document.addEventListener('click',async event=>{
     const button=event.target.closest('[data-copy-analysis-example]');
     if(!button)return;

@@ -1,5 +1,5 @@
 (() => {
-  const previewUrl=new URL('student-timetable-zoom-demo.html?embedded=1&v=preview-close',document.currentScript.src);
+  const previewUrl=new URL('student-timetable-zoom-demo.html?embedded=1&v=default-overview',document.currentScript.src);
   const buttonMarkup="<button type=\"button\" class=\"student-timetable-preview-button\" data-student-timetable-preview>速览学生课表</button>";
   let dialog;
   let frame;

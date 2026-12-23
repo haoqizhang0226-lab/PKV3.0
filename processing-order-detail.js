@@ -625,5 +625,47 @@
       </section>`;
     return {classFields,content};
   }
-  window.processingOrderDetail = { renderPackageLabel, renderChangeLessonTable, renderChangeReasons, renderTransferRecord, renderOneToOneSidebar, usesNewOneToOneDetail, renderNewOneToOneDetail, renderSelfClassOrder, render, renderScheduleCard, renderScheduleStatus, renderCompletion, isSalesClassChange, usesStyledChangeLayout, renderClassChange, renderChangeAnalysis, nonTeacherChangeTypes, sourceCourseValues, renderSourceCourseTable, readSourceCourseEdits, sourceCourseSnapshot, originalNewOrder, originalCourseKey, originalCourseEntries, renderOriginalCourseInfo, isSelfClassOrder, submittedCourses };
+  function renderPresetClassOrder(order) {
+    const submission=order.submission||{};
+    const info=submission.presetClass||submission.selfClass||{};
+    const extra=submission.extra||{};
+    const courses=submission.courses||[];
+    const first=courses[0]||{};
+    const classType=info.classType||order.classType||first.classType;
+    const item=info.item||first.item;
+    const sideField=([label,text])=>`<div class="self-class-detail-side-field"><small>${label}</small><strong>${value(text)}</strong></div>`;
+    const classFields=[
+      ['预设班编号',order.classNumber||order.classNo||info.number],['预设班名称',order.className||info.name||order.course],
+      ['报名日期',[info.registrationFrom,info.registrationTo].filter(Boolean).join(' 至 ')],
+      ['开课日期',submission.start],['结课日期',submission.end],
+      ['最大承载人数',info.capacity],['开班最低人数',info.minimum],
+      ['班级介绍',info.introduction],['教学目标',info.learningGoal],['班课班主任',order.classOwner||info.classOwner||order.classTeacher]
+    ].map(sideField).join('');
+    const rows=courses.map(course=>`<tr>${[course.item||item,course.classType||classType,course.subject||course.name,
+      course.board,course.grade,course.mode,course.campus,course.hours].map(text=>`<td>${value(text)}</td>`).join('')}</tr>`).join('');
+    const fact=(label,text)=>`<div class="self-class-detail-fact"><span>${label}</span><b>：</b><strong>${value(text)}</strong></div>`;
+    const stamp=['处理中','已完成'].includes(order.status)?`<span aria-hidden="true" class="self-class-status-stamp" data-status="${order.status}"><span>${order.status}</span></span>`:'';
+    const summary=window.orderAnalysisSummary;
+    const requirements=summary.historyMarkup('排课要求',{
+      text:submission.originalTimeRequirement??(submission.requirement||info.description),
+      supplements:order.supplements||[],showImages:true
+    });
+    const content=`
+      <section class="self-class-detail-card" aria-label="课程信息"><header>课程信息 ${stamp}</header><div class="self-class-detail-card-body">
+        <div class="self-class-detail-course-meta">${[['归属事业部',info.division||first.division],['课程体系',info.system||first.system],['课程项',item],['班型',classType]].map(sideField).join('')}</div>
+        <h3>包含课程</h3><div class="self-class-detail-table-scroll"><table><thead><tr>${['课程项','班型','科目','考试局','年级','授课模式','校区','课时'].map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${rows||'<tr><td colspan="8">暂无课程</td></tr>'}</tbody></table></div>
+      </div></section>
+      <section class="self-class-detail-card" aria-label="排课单详情"><header>排课单详情</header>
+        <div class="self-class-detail-card-body self-class-detail-facts self-class-detail-requirements">
+          <div class="self-class-detail-fact-row">${fact('排课单状态',order.status)}${fact('排课单属性',order.attribute||order.property)}${fact('发起人',order.applicant)}</div>
+          <div class="self-class-detail-fact-row">${fact('开课日期',submission.start)}${fact('结课日期',submission.end)}</div>
+          ${fact('要求时间',submission.time)}
+          ${requirements}
+          ${fact('课程备注',extra.courseNote||info.notes)}
+          ${extra.vouchers?.length?summary.historyMarkup('凭证',{attachments:extra.vouchers,showImages:true}):fact('凭证',submission.credential||'无')}
+        </div>
+      </section>`;
+    return {classFields,content};
+  }
+  window.processingOrderDetail = { renderPackageLabel, renderChangeLessonTable, renderChangeReasons, renderTransferRecord, renderOneToOneSidebar, usesNewOneToOneDetail, renderNewOneToOneDetail, renderSelfClassOrder, renderPresetClassOrder, render, renderScheduleCard, renderScheduleStatus, renderCompletion, isSalesClassChange, usesStyledChangeLayout, renderClassChange, renderChangeAnalysis, nonTeacherChangeTypes, sourceCourseValues, renderSourceCourseTable, readSourceCourseEdits, sourceCourseSnapshot, originalNewOrder, originalCourseKey, originalCourseEntries, renderOriginalCourseInfo, isSelfClassOrder, submittedCourses };
 })();

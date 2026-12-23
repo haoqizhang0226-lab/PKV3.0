@@ -630,7 +630,7 @@
       '<label class="smart-consult-end-date"' + (endMode === 'FINISH_ALL' ? ' hidden' : '') + '><input name="end" type="date" aria-label="指定结课日期" value="' + safe(data.end) + '" min="' + safe(data.start) + '"' + (endMode === 'SPECIFIED_DATE' ? ' required' : '') + '></label>') +
       '</div><input name="scheduleType" type="hidden" value="' + safe(data.scheduleType || '此科目新排') + '"><input name="timeRequirement" type="hidden" value="vague">' +
       '<div class="smart-consult-edit-grid smart-consult-requirement-fields"><div class="full"><div class="student-timetable-preview-label"><label for="consultTimeRequirement"><span>' + requiredMark + '排课时间要求</span></label>' + (isNew&&salesConsultView?window.studentTimetablePreview.buttonMarkup:'') + '</div><textarea id="consultTimeRequirement" name="requirement"' + required + ' maxlength="1000" placeholder="请输入学生可上课的日期、时段及频次要求">' + safe(data.requirement) + '</textarea></div></div>' +
-      window.orderAnalysisSummary.demoAnalysisHint() + '<div class="smart-consult-attachments">' + attachments + '</div>' +
+      '<div class="smart-consult-attachments">' + attachments + '</div>' + window.orderAnalysisSummary.demoAnalysisHint() +
       '<div class="smart-consult-choice-field"><span>' + requiredMark + '老师风格</span><div role="radiogroup" aria-label="老师风格">' + teacherStyles.map(style => '<label><input type="radio" name="teacherStyles" value="' + style + '"' + required + ((data.teacherStyles || [])[0] === style ? ' checked' : '') + '>' + style + '</label>').join('') + '</div></div>' +
       '<div class="smart-consult-choice-field"><span>' + requiredMark + '老师性别</span><div role="radiogroup" aria-label="老师性别">' + ['男老师','女老师','都可以'].map(gender => '<label><input type="radio" name="teacherGender" value="' + gender + '"' + required + (data.teacherGender === gender ? ' checked' : '') + '>' + gender + '</label>').join('') + '</div></div>' +
       '<div class="smart-consult-edit-grid smart-consult-requirement-fields" data-consult-progress' + (data.consultType==='自组班'?' hidden':'') + '><label class="full">目前校内进度/需要听的知识点<textarea name="progress" maxlength="500"' + (data.consultType==='自组班'?' disabled':isNew?'':' required') + ' placeholder="请输入学生目前校内进度和需要学习的知识点">' + safe(data.progress) + '</textarea></label></div>' +
@@ -726,13 +726,13 @@
       '</section><section class="smart-consult-detail smart-consult-issue-result" aria-labelledby="consultIssueHeading" tabindex="0"><div class="smart-consult-issue-heading"><h3 id="consultIssueHeading">智能分析结果</h3>'+window.orderAnalysisSummary.analysisStatusMarkup(status) +
       '</div><section class="analysis-followup">' +
       (followup?window.orderAnalysisSummary.followupGuidanceMarkup([issue],{includeDates:!salesAnalysis}):'') +
-      window.orderAnalysisSummary.demoAnalysisHint() +
       '<h3 class="student-timetable-preview-heading">'+supplementLabel+window.studentTimetablePreview.buttonMarkup+'</h3><div class="analysis-followup-reply">' +
       '<textarea id="consultIssueReply" maxlength="1000" aria-label="'+supplementLabel+'" placeholder="'+(followup?'针对上述问题'+supplementLabel:'请输入需要补充的排课要求')+'">' + safe(reply) + '</textarea>' +
       (followup?'<span class="analysis-followup-count" id="consultIssueReplyCount">'+reply.length+'/1000</span>':'') +
       '<button type="button" class="ai-precheck-upload" id="consultIssueAttachmentDrop"><strong>⊕ 上传附件</strong><span>点击选择或拖拽 JPG、PNG、BMP 图片</span></button>' +
       '<input id="consultIssueAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden>' +
-      '<div class="create-voucher-list smart-consult-issue-attachments" id="consultIssueAttachments">' + formAttachmentsMarkup(consultIssueAttachments) + '</div></div>' +
+      '<div class="create-voucher-list smart-consult-issue-attachments" id="consultIssueAttachments">' + formAttachmentsMarkup(consultIssueAttachments) + '</div>' +
+      window.orderAnalysisSummary.demoAnalysisHint() + '</div>' +
       (followup&&!salesAnalysis?`<section class="analysis-followup-dates"><h4>修改结课日期</h4><div class="ai-precheck-supplement-dates">
         <label>开课日期<input type="date" id="consultIssueStart" value="${safe(preview.start)}" required></label>
         <label>结课方式<select id="consultIssueEndMode"><option value="FINISH_ALL">排完全部课程结束</option><option value="SPECIFIED_DATE" ${endMode==='SPECIFIED_DATE'?'selected':''}>指定结课日期</option></select></label>
@@ -802,7 +802,9 @@
       currentId=item.id;
       renderConsults();
     }
-    if(reply.trim()||consultIssueAttachments.length){
+    const pendingAttachments=[...consultIssueAttachments];
+    const isSupplement=Boolean(reply.trim()||pendingAttachments.length);
+    if(isSupplement){
       const analysis=draft.consultAnalysisResult||current()?.pendingAnalysis?.issue||'';
       (draft.supplements||=[]).push({time:currentTimestamp(),analysis,text:reply.trim(),attachments:[...consultIssueAttachments]});
     }
@@ -815,10 +817,29 @@
       header:drawer.firstElementChild,surface:[byId('consultDrawerBody'),byId('consultDrawerFoot')]});
     const token=Symbol('analysis');
     runConsultAnalysis.token=token;
-    setTimeout(()=>{
+    const finishAnalysis=async ()=>{
       if (runConsultAnalysis.token!==token || byId('consultDrawer').hidden) return;
+      let issue;
+      if(window.requestSchedulingAnalysis&&consultIssue(draft,reply)){
+        try{
+          const result=await window.requestSchedulingAnalysis(consultPickerPayload(draft).submission,{supplements:draft.supplements||[]});
+          if(runConsultAnalysis.token!==token||drawer.hidden)return;
+          issue=result.questions.join('\n');
+          draft.liveStrategy=result.strategy;
+        }catch(error){
+          if(runConsultAnalysis.token!==token||drawer.hidden)return;
+          if(isSupplement)draft.supplements.pop();
+          consultIssueAttachments=pendingAttachments;
+          window.analysisMotion.stop(drawer);
+          showConsultIssue(error.message,reply);
+          return;
+        }
+      }else{
+        issue=consultIssue(draft,reply);
+        window.startDemoSchedulingAnalysis(consultPickerPayload(draft).submission,{supplements:draft.supplements||[]})(
+          issue?'NOT_PASS':'PASS',{analysis_status:issue?'NOT_PASS':'PASS',confirmation_message:issue||''});
+      }
       window.analysisMotion.stop(drawer);
-      const issue=consultIssue(draft,reply);
       draft.consultAnalysisResult=issue||'智能分析已通过';
       if (issue) {
         const item=current();
@@ -871,7 +892,9 @@
         consultAnalysisSourceMode='edit';
         runConsultAnalysis(reply);
       };
-    },1500);
+    };
+    if(window.requestSchedulingAnalysis)finishAnalysis();
+    else setTimeout(finishAnalysis,1500);
   }
 
   function clearWecomFormDraft(){
@@ -887,6 +910,7 @@
       ? item.transferRequirement?.trim()||item.transferReason?.trim() : '';
     return {id:item.id,consultId:item.id,consultPreview:true,educatorConsultScheduling:educatorMode,salesAdvisorConsult:salesConsultView,consultName:planNameFor(item),
       consultStatus:consultDisplayStatus(item),consultCustomerNo:item.customerNo,consultCustomerName:item.customerName,consultAnalysisResult:item.consultAnalysisResult,
+      ...(item.liveStrategy?{strategyAnalysis:{status:'SUCCESS',strategy:item.liveStrategy}}:{}),
       wecomMobile:wecomMode==='mobile',allowConsultTransfer:canTransferConsult(item),consultType:item.consultType||'1V1',consultClassType:item.classType,analysisFailures:item.teacherAnalysisFailures||0,course:courseLabel(item),matchingReview:item.matchingReview,supplements:history.supplements,
       approvalSource:educatorMode?'教务售前咨单':'顾问售前咨单',
       applicant:educatorMode?(handlerName(item)||educatorLoginName()):starterName(item),submission:{
