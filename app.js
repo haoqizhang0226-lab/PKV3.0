@@ -121,9 +121,9 @@ try{
     const shared=window.classChangeOrders.read();
     pendingSubmissions=saved.filter(draft=>draft?.submission&&(draft.changeOrderId
       ?shared.some(order=>order.id===draft.changeOrderId&&['PENDING','BUSINESS_FAILED'].includes(order.strategyAnalysis?.status))
-      :draft.precheckIssues?.length));
+      :draft.requestError||draft.precheckIssues?.length));
     for(const draft of pendingSubmissions){
-      if(draft.changeOrderId&&!draft.precheckIssues?.length)draft.precheckIssues=[{category:'time',text:'分析未完成，请重新提交变更要求。'}];
+      if(draft.changeOrderId&&!draft.requestError&&!draft.precheckIssues?.length)draft.precheckIssues=[{category:'time',text:'分析未完成，请重新提交变更要求。'}];
     }
   }
 }catch{}
@@ -710,7 +710,8 @@ async function submitOrderForPrecheck(submitted){
     try{
       result=await requestOrderAnalysis(submitted,draft.supplements);
     }catch(error){
-      draft.precheckIssues=[{category:'time',text:error.message}];
+      if(error.code==='ARK_REQUEST_FAILED')draft.requestError=error.message;
+      else draft.precheckIssues=[{category:'time',text:error.message}];
     }
     if(!pendingSubmissions.includes(draft))return;
     if(result&&!result.issues.length){
@@ -726,7 +727,7 @@ async function submitOrderForPrecheck(submitted){
     savePendingSubmissions();
     if(activeAnalysisOrderId===draft.id&&!$('aiPrecheckDrawer').hidden){
       activeAnalysisOrderId=null;
-      setAiPrecheckMode('issues');
+      setAiPrecheckMode('issues',draft);
       refreshAiPrecheckList(draft.id);
     }else updateAiPrecheckFab();
     return;
@@ -817,7 +818,7 @@ function renderAiPrecheckReadOnly(draft,hideCreate=true){
   const summary=$('aiPrecheckLeft');
   const previousScroll=summary.scrollTop;
   const change=draft?.submission?.salesClassChange;
-  $('submitAiPrecheckReply').textContent=change?'发起变更':'发起排课';
+  $('submitAiPrecheckReply').textContent=draft?.requestError?'重试智能分析':change?'发起变更':'发起排课';
   summary.innerHTML=change
     ?window.processingOrderDetail.renderChangeAnalysis({...draft,change,type:change.orderType||'1V1排课单',attribute:'变更排课单'})
     :window.orderAnalysisSummary.render(homeroomOrderEmbed?{...draft,source:'homeroom'}:draft);
@@ -829,7 +830,8 @@ function setAiPrecheckMode(mode,order){
   const wasLoading=drawer.dataset.mode==='loading';
   window.analysisMotion.cancelSuccessClose(drawer);
   drawer.dataset.mode=mode;
-  const status=mode==='success'?'已通过':mode==='issues'?'待补充':'待分析';
+  const requestFailed=mode==='issues'&&(order||pendingSubmissions.find(draft=>draft.id===activePrecheckOrderId))?.requestError;
+  const status=mode==='success'?'已通过':mode==='issues'?(requestFailed?'调用失败':'待补充'):'待分析';
   const heading=$('aiPrecheckResultHeading');
   heading.innerHTML=`<h2>智能分析结果</h2>${window.orderAnalysisSummary.analysisStatusMarkup(status)}`;
   if(mode==='success'&&order){
@@ -1149,10 +1151,13 @@ function renderAiPrecheck(order,issues,{includeDates=true}={}){
   const submission=order.submission||{};
   const change=Boolean(submission.salesClassChange);
   const analysis=window.orderAnalysisSummary;
-  $('aiPrecheckQuestions').innerHTML=analysis.followupGuidanceMarkup(grouped.map(issue=>issue.text===analysis.demoAnalysisFailure
+  const requestFailed=Boolean(order.requestError);
+  $('aiPrecheckQuestions').innerHTML=requestFailed?analysis.followupGuidanceMarkup([order.requestError]):analysis.followupGuidanceMarkup(grouped.map(issue=>issue.text===analysis.demoAnalysisFailure
     ?{...issue,text:change?'请补充具体的变更目标和可接受的安排。':'请补充上课频次或可排时段。'}:issue),{includeDates:includeDates&&!change});
   $('aiPrecheckExample').innerHTML=analysis.demoAnalysisHint(change?'change':'schedule');
-  $('aiPrecheckDates').hidden=change;
+  $('aiPrecheckDates').hidden=change||requestFailed;
+  $('aiPrecheckReplyHeading').parentElement.style.display=requestFailed?'none':'';
+  $('aiPrecheckReply').parentElement.style.display=requestFailed?'none':'';
   $('aiPrecheckReplyHeading').textContent=change?'补充变更要求':'补充排课要求';
   $('aiPrecheckReply').setAttribute('aria-label',change?'补充变更要求':'补充排课时间要求');
   $('aiPrecheckReply').placeholder=change?'针对上述问题补充变更要求':'针对上述问题补充排课要求';
@@ -1189,7 +1194,7 @@ function addAiPrecheckFiles(files){
   savePendingSubmissions();
 }
 function pendingAiPrecheckOrders(){
-  return pendingSubmissions.filter(draft=>draft.precheckIssues?.length);
+  return pendingSubmissions.filter(draft=>draft.requestError||draft.precheckIssues?.length);
 }
 function updateAiPrecheckFab(){
   const pending=pendingAiPrecheckOrders();
@@ -1408,13 +1413,15 @@ $('submitAiPrecheckReply').onclick=()=>{
     try{
       result=window.requestSchedulingAnalysis?await requestOrderAnalysis(draft.submission,supplements):analyzeDemoOrderStrategy(draft.submission,text,supplements);
     }catch(error){
+      if(error.code==='ARK_REQUEST_FAILED'){draft.requestError=error.message;savePendingSubmissions();}
       activeAnalysisOrderId=null;
-      setAiPrecheckMode('issues');
+      setAiPrecheckMode('issues',draft);
       refreshAiPrecheckList(draft.id);
-      toast(error.message);
+      if(error.code!=='ARK_REQUEST_FAILED')toast(error.message);
       return;
     }
     if(!pendingSubmissions.includes(draft))return;
+    delete draft.requestError;
     const {issues,strategy}=result;
     if(issues.length){
       draft.precheckIssues=issues;
@@ -1426,7 +1433,7 @@ $('submitAiPrecheckReply').onclick=()=>{
       }
       savePendingSubmissions();
       activeAnalysisOrderId=null;
-      setAiPrecheckMode('issues');
+      setAiPrecheckMode('issues',draft);
       refreshAiPrecheckList(draft.id);
       $('aiPrecheckReplyError').hidden=false;
       return;

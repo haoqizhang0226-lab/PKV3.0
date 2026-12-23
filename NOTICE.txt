@@ -1,0 +1,7 @@
+Browser CP-SAT runtime
+- cpsat-js 1.6.0, including Google OR-Tools CP-SAT. The package includes an MIT notice, its metadata declares Apache-2.0, and the underlying OR-Tools license is Apache-2.0.
+  https://github.com/owen-lacey/cpsat-js
+- @bufbuild/protobuf 2.12.0 (Apache-2.0)
+  https://github.com/bufbuild/protobuf-es
+
+The local bundle uses the portable single-threaded runtime. WASM is embedded to support file:// and static hosting. The glue uses the page URL as its base in the classic-script bundle.

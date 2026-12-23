@@ -156,7 +156,7 @@
       return {audit,error:'火山方舟返回的分析格式无效，请重试。'};
     } catch(error) {
       return {audit,error:error.name==='TimeoutError'?'火山方舟分析超时，请重试。':
-        error instanceof SyntaxError?'火山方舟返回的分析格式无效，请重试。':'无法连接火山方舟，请检查网络后重试。'};
+        error instanceof SyntaxError?'火山方舟返回的分析格式无效，请重试。':'浏览器无法读取火山方舟的响应。请检查网络、方舟 API Key 和模型调用权限后重试。'};
     }
   }
 
