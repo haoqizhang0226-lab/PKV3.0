@@ -82,7 +82,6 @@
     return `<span class="order-package-label"><span class="order-package-icon" aria-hidden="true"></span><span>${value(name)}</span></span>`;
   }
   const isCompletedChange=order=>['已完成','已完结'].includes(order.status);
-  const scheduleHandlers=orders=>[...new Set(orders.map(order=>order.handler).filter(name=>name&&name!=='--'))].join('、');
   const isSalesClassChange=order=>/^(1v1|自组班)排课单$/i.test(order.type||'')&&
     ((order.attribute||order.property)==='变更排课单'||(Array.isArray(order.change?.original)&&
       (!order.source||['advisor','homeroom-change'].includes(order.source))));
@@ -326,7 +325,7 @@
     const discussed=change.discussed??order.submission?.courses?.[0]?.teacherDiscussed;
     const status=[
       [combined?'组合排课单状态':'排课单状态',order.status],[combined?'组合排课单属性':'排课单属性',order.attribute||order.property],['发起人',order.applicant],
-      ['处理人',scheduleHandlers(combined?children:[order])],
+      ['处理人',(combined?children[0]?.handler:order.handler)],
       ...(grouped?[['老师时间是否已沟通',typeof discussed==='boolean'?(discussed?'是':'否'):discussed]]:[]),
       ...(order.status==='已驳回'?[['驳回原因',order.rejectReason]]:[])
     ];
@@ -394,7 +393,7 @@
   function renderScheduleStatus(order, orders) {
     const prefix=order.childOrders?.length||orders.length>1?'组合':'';
     return [
-      [prefix+'排课单状态',order.status],[prefix+'排课单属性',order.attribute||order.property],['发起人',order.applicant],['处理人',scheduleHandlers(orders)],
+      [prefix+'排课单状态',order.status],[prefix+'排课单属性',order.attribute||order.property],['发起人',order.applicant],['处理人',orders[0]?.handler||order.handler],
       ...(order.status==='已驳回'?[['驳回原因',order.rejectReason]]:[])
     ].map(([label,text])=>`<div><dt>${label}</dt><dd>${value(text)}</dd></div>`).join('');
   }

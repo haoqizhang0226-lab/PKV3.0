@@ -123,8 +123,22 @@
     });
   }
 
+  const firstHandler = value => String(value??'').split(/[、，,；;]+/u)
+    .map(name=>name.trim()).find(name=>name&&!['--','—'].includes(name));
+  function inheritCombinedHandler(order, childOrders, assignments) {
+    const saved=assignments[String(order.id)]?.handler;
+    const active=childOrders.filter(child=>child.status==='处理中');
+    const handler=saved!=null ? firstHandler(saved) :
+      active.map(child=>firstHandler(child.handler)).find(Boolean) ||
+      (!childOrders.some(child=>child.status==='待分配')
+        ? firstHandler(order.handler)||childOrders.map(child=>firstHandler(child.handler)).find(Boolean)
+        : undefined);
+    return childOrders.map(child=>({...child,handler:handler||'--'}));
+  }
+
   function children(order, assignments = read()) {
-    return packageOrders(order,assignments).filter(child=>!assignments[child.id]?.detached);
+    const attached=packageOrders(order,assignments).filter(child=>!assignments[child.id]?.detached);
+    return inheritCombinedHandler(order,attached,assignments);
   }
 
   function detachedOrders(order, assignments = read()) {
@@ -144,7 +158,6 @@
   function summarize(order) {
     const assignments = read();
     const childOrders = children(order,assignments);
-    const handlers = [...new Set(childOrders.map(child => child.handler).filter(name => name && name !== '--'))];
     const status = childOrders.some(child=>child.status==='待分配')?'待分配':
       childOrders.length&&childOrders.every(child=>terminal.has(child.status))?(childOrders.every(child=>child.status==='已驳回')?'已驳回':'已完成'):'处理中';
     const finished=terminal.has(status)
@@ -152,7 +165,7 @@
       :order.finished;
     const methods=[...new Set(childOrders.map(child=>child.method).filter(method=>method&&method!=='--'))];
     return {...order,course:combinedOrderName(order),childOrders,status,finished,method:methods.length===1?methods[0]:order.method,
-      handler:handlers.join('、')||'--'};
+      handler:childOrders[0]?.handler||'--'};
   }
 
   function pending(order, assignments = read()) {
@@ -170,10 +183,10 @@
   function assign(orders, packageIndex = null, handler='李春玲') {
     const assignments = read();
     const name=handler.trim();
-    if(!name)return 0;
+    if(!name||firstHandler(name)!==name)return 0;
     let count=0;
     for(const order of orders){
-      if(packageIndex!=null&&!canDetach(order,packageIndex,assignments))continue;
+      if(order.packageIndex!=null||packageIndex!=null&&!canDetach(order,packageIndex,assignments))continue;
       const targets=packageIndex!=null?children(order,assignments).filter(child=>child.packageIndex===packageIndex)
         :combined(order)&&pending(order,assignments).length?children(order,assignments).filter(child=>!terminal.has(child.status))
         :pending(order,assignments);
@@ -216,6 +229,7 @@
       assignments[child.id]={...assignments[child.id],status:'待分配',handler:'--',
         transferredToEducator:true,transferredAt,transferReasons:reasons,transferRemark:remark};
     }
+    if(combined(order))assignments[String(order.id)]={...assignments[String(order.id)],handler:'--'};
     try{localStorage.setItem(storageKey,JSON.stringify(assignments));return true;}
     catch{return false;}
   }
