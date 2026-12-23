@@ -1,33 +1,53 @@
 (() => {
   function schedulingAnalysisInput(submission, {requirement, supplements = [], scene = 'initial',
       change = submission.salesClassChange, preciseTime = submission.preciseTime} = {}) {
-      const nameOf = course => {
-        if(course.courses_name)return course.courses_name;
-        const full=course.courseName||[course.item,course.subject||course.name,course.board,course.mode]
-          .filter(value=>value&&value!=='--'&&value!=='/').join('-');
-        return course.mode!=='线上'&&course.campus&&!['/','--','不限'].includes(course.campus)&&!full.endsWith('-'+course.campus)
-          ?full+'-'+course.campus:full;
+    const date = value => String(value || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || '';
+    const time = value => {
+      const parts = String(value || '').match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
+      return parts ? parts[1].padStart(2, '0') + ':' + parts[2] : '';
+    };
+    const nameOf = course => {
+      if (course.courses_name) return course.courses_name;
+      const site = course.campus;
+      const full = course.courseName || [course.item, course.subject || course.name, course.board, course.mode]
+        .filter(value => value && !['--','/','不限'].includes(value)).join('-');
+      if (course.mode === '线上' || full.split('-').includes('线上')) {
+        return site && full.endsWith('-' + site) ? full.slice(0, -site.length - 1) : full;
+      }
+      return site && !['/','--','不限'].includes(site) && !full.endsWith('-' + site) ? full + '-' + site : full;
+    };
+    const orderText = requirement ?? submission.originalTimeRequirement ?? submission.requirement ?? change?.requirement ?? '';
+    const checking = scene === 'conditionCheck';
+    const business = checking ? {
+      change_type: [...new Set((change?.types?.length ? change.types : [change?.type === 'teacher' ? '换老师' : change?.type]).filter(Boolean))].join('/'),
+      change_text: orderText
+    } : {
+      courses: (submission.courses || []).map(course => ({
+        courses_name: nameOf(course), courses_hours: Number(course.courses_hours ?? course.hours)
+      })),
+      order_text: [orderText, preciseTime ? preciseDescription(preciseTime) : ''].filter(Boolean).join('\n'),
+      start: date(submission.start),
+      end: submission.endMode === 'SPECIFIED_DATE' ? date(submission.end) : 'UNTIL_COMPLETE'
+    };
+    if (scene === 'change') business.original_lessons = (change?.original || []).map(lesson => {
+      const [from,to] = String(lesson.time || lesson.slot || '').split(/\s*[-‐‑‒–—−~～至]\s*/u);
+      return {
+        courses_name: nameOf({...lesson, courseName:lesson.courseName || lesson.course}),
+        lesson_date: date(lesson.lesson_date || lesson.date),
+        start_time: time(lesson.start_time || lesson.startTime || lesson.start) || time(from),
+        end_time: time(lesson.end_time || lesson.endTime || lesson.end) || time(to)
       };
-      const orderText = requirement ?? submission.originalTimeRequirement ?? submission.requirement ?? '';
-      const business = scene === 'conditionCheck' ? {
-        change_type: [change?.type === 'teacher' ? '换老师' : '', ...(change?.types || [])].filter(Boolean).filter((type,index,all)=>all.indexOf(type)===index).join('/'),
-        change_text: orderText
-      } : {
-        courses: (submission.courses || []).map(course => ({courses_name: nameOf(course), courses_hours: Number(course.hours)})),
-        order_text: [orderText, preciseTime ? preciseDescription(preciseTime) : ''].filter(Boolean).join('\n'),
-        start: submission.start || '', end: submission.endMode === 'SPECIFIED_DATE' ? submission.end : 'UNTIL_COMPLETE'
-      };
-      if (scene === 'change') business.original_lessons = (change?.original || []).map(lesson => {
-        const [from,to]=(lesson.time || lesson.slot || '').split(/\s*[-~～—]\s*/);
-        return {courses_name: nameOf({...lesson,courseName:lesson.courseName||lesson.course}),
-          lesson_date: lesson.lesson_date || lesson.date,
-          start_time: String(lesson.start_time || lesson.start || from || '').slice(0,5),
-          end_time: String(lesson.end_time || lesson.end || to || '').slice(0,5)};
-      });
-      return {scene,business,supplements:supplements.filter(entry=>typeof entry==='string'?entry.trim():entry?.text?.trim()).map((entry,index)=>({
-        supplement_order:index+1,supplement_text:typeof entry==='string'?entry:entry.text,
-        previous_confirmation_message:typeof entry==='object'?entry.analysis||undefined:undefined
-      }))};
+    });
+    const attachments = submission.requirementAttachments ?? (checking ? change?.attachments : submission.selfClass?.uploaded) ?? [];
+    const followups = supplements.map(entry => typeof entry === 'string' ? {text:entry} : entry)
+      .filter(entry => entry?.text?.trim() || entry?.attachments?.length)
+      .map((entry,index) => ({
+        supplement_order:index+1,
+        confirmation_message:typeof (entry.confirmation_message ?? entry.analysis) === 'string' ? (entry.confirmation_message ?? entry.analysis) : '',
+        supplement_text:entry.text || '',
+        attachments:entry.attachments || []
+      }));
+    return {scene,business,attachments,supplements:followups};
   }
   window.startDemoSchedulingAnalysis=(submission,options)=>{
     const input=schedulingAnalysisInput(submission,options);
@@ -36,9 +56,6 @@
   async function requestSchedulingAnalysis(submission, options = {}) {
       const input=schedulingAnalysisInput(submission,options);
       const {scene}=input;
-      if(submission.requirementAttachments?.some(file=>file?.imageId)||options.supplements?.some(entry=>entry?.attachments?.some(file=>file?.imageId))){
-        throw new Error('当前真实分析支持文字要求。请将图片中的排课限制写入排课要求后提交。');
-      }
       let prompt;
       try {
         const saved=JSON.parse(localStorage.getItem('teacher-scheduling-v32-ai-rule-settings')||'{}')?.prompts;
@@ -49,7 +66,7 @@
         const {audit,...result}=await window.arkDirect.request(input,prompt);
         if (result.error) {
           record?.('ERROR',audit?.output||result,audit?.input);
-          throw new Error(result.error || '火山方舟分析暂不可用，请重试。');
+          throw new Error(result.error);
         }
         record?.(result.questions.length?'NOT_PASS':'PASS',audit?.output||result,audit?.input);
         return result;

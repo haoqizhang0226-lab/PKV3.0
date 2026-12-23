@@ -820,7 +820,7 @@
     const finishAnalysis=async ()=>{
       if (runConsultAnalysis.token!==token || byId('consultDrawer').hidden) return;
       let issue;
-      if(window.requestSchedulingAnalysis&&consultIssue(draft,reply)){
+      if(window.requestSchedulingAnalysis){
         try{
           const result=await window.requestSchedulingAnalysis(consultPickerPayload(draft).submission,{supplements:draft.supplements||[]});
           if(runConsultAnalysis.token!==token||drawer.hidden)return;

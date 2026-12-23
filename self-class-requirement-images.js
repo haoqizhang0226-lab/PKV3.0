@@ -136,5 +136,5 @@
     preview(button.dataset.requirementImage,button.textContent.trim());
   });
 
-  window.selfClassRequirementImages={save,capture,render};
+  window.selfClassRequirementImages={save,capture,render,readImage};
 })();
