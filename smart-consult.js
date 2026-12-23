@@ -709,6 +709,7 @@
   function consultIssueMarkup(draft,issue,reply,status='待补充') {
     const saved = current()?.pendingAnalysis?.newItem || consultAnalysisSourceMode !== 'create' ? current() : null;
     const preview = {...saved,...draft,created:saved?.created || currentTimestamp()};
+    const requestFailed=status==='调用失败';
     const followup=Boolean(issue)||status==='待补充';
     const salesAnalysis=isSalesConsult(preview);
     const supplementLabel='补充排课要求';
@@ -725,7 +726,7 @@
       '<section class="smart-consult-edit"><h3>排课要求</h3>' + consultReadonlyRequirementsMarkup(preview) + '</section>' +
       '</section><section class="smart-consult-detail smart-consult-issue-result" aria-labelledby="consultIssueHeading" tabindex="0"><div class="smart-consult-issue-heading"><h3 id="consultIssueHeading">智能分析结果</h3>'+window.orderAnalysisSummary.analysisStatusMarkup(status) +
       '</div><section class="analysis-followup">' +
-      (followup?window.orderAnalysisSummary.followupGuidanceMarkup([issue],{includeDates:!salesAnalysis}):'') +
+      (followup?window.orderAnalysisSummary.followupGuidanceMarkup([issue],{includeDates:!requestFailed&&!salesAnalysis}):'') +
       '<h3 class="student-timetable-preview-heading">'+supplementLabel+window.studentTimetablePreview.buttonMarkup+'</h3><div class="analysis-followup-reply">' +
       '<textarea id="consultIssueReply" maxlength="1000" aria-label="'+supplementLabel+'" placeholder="'+(followup?'针对上述问题'+supplementLabel:'请输入需要补充的排课要求')+'">' + safe(reply) + '</textarea>' +
       (followup?'<span class="analysis-followup-count" id="consultIssueReplyCount">'+reply.length+'/1000</span>':'') +
@@ -755,14 +756,15 @@
       ...(wecomMode?{source:'企微侧边栏',wecomContact:pageParams.get('contact')||''}:{})};
   }
 
-  function showConsultIssue(issue,reply=''){
+  function showConsultIssue(issue,reply='',requestFailed=false){
     byId('consultDrawer').classList.remove('teacher-mode','preplan-mode','orders-mode','detail-mode');
     byId('consultDrawer').classList.add('create-mode','issue-mode');
     byId('consultViewTransfer').hidden=true;
     drawerMode='issue';
     const salesAnalysis=isSalesConsult(consultAnalysisDraft);
     byId('consultDrawerTitle').textContent='售前咨单智能分析';
-    byId('consultDrawerBody').innerHTML=consultIssueMarkup(consultAnalysisDraft,issue,reply);
+    byId('consultDrawer').toggleAttribute('data-request-error',requestFailed);
+    byId('consultDrawerBody').innerHTML=consultIssueMarkup(consultAnalysisDraft,issue,reply,requestFailed?'调用失败':'待补充');
     byId('consultIssueReply').oninput=event=>{byId('consultIssueReplyCount').textContent=event.target.value.length+'/1000';};
     if(!salesAnalysis){
       byId('consultIssueStart').oninput=event=>{byId('consultIssueEnd').min=event.target.value;};
@@ -771,7 +773,7 @@
     const canEscalate=salesConsultView&&(current()?.pendingAnalysis?.failedAttempts||0)>=3&&canTransferConsult(current());
     byId('consultDrawerFoot').innerHTML=(canEscalate?'<button type="button" data-consult-footer="transfer-after-analysis">转教务处理</button>':'')+
       (educatorMode?'<button type="button" data-consult-footer="manual-scheduling">人工排课</button>':'')+
-      '<button type="button" class="primary" data-consult-footer="submit-reply">'+(salesAnalysis?'重新分析':'重新提交智能匹配')+'</button>';
+      '<button type="button" class="primary" data-consult-footer="submit-reply">'+(requestFailed?'重试智能分析':salesAnalysis?'重新分析':'重新提交智能匹配')+'</button>';
     setConsultDrawerVisibility(true);
     window.analysisMotion.reveal(byId('consultDrawerBody'),'.smart-consult-edit, .smart-consult-detail');
     byId('consultIssueReply').focus({preventScroll:true});
@@ -831,7 +833,7 @@
           if(isSupplement)draft.supplements.pop();
           consultIssueAttachments=pendingAttachments;
           window.analysisMotion.stop(drawer);
-          showConsultIssue(error.message,reply);
+          showConsultIssue(error.message,reply,error.code==='ARK_REQUEST_FAILED');
           return;
         }
       }else{
@@ -2156,6 +2158,10 @@
     else if (button.dataset.consultFooter === 'match'&&educatorMode&&item?.status==='教务处理中') openDrawer(currentId,'match');
     else if (button.dataset.consultFooter === 'submit-reply') {
       const reply=byId('consultIssueReply')?.value.trim()||'';
+      if(byId('consultDrawer').hasAttribute('data-request-error')){
+        runConsultAnalysis(reply,{openTeachers:isSalesConsult(consultAnalysisDraft)});
+        return;
+      }
       if(isSalesConsult(consultAnalysisDraft)){
         if(!reply&&!consultIssueAttachments.length){toast('请补充排课要求');byId('consultIssueReply')?.focus();return;}
         runConsultAnalysis(reply,{openTeachers:true});

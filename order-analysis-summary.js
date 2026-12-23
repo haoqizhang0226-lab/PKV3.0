@@ -66,7 +66,7 @@
         const {audit,...result}=await window.arkDirect.request(input,prompt);
         if (result.error) {
           record?.('ERROR',audit?.output||result,audit?.input);
-          throw new Error(result.error);
+          throw Object.assign(new Error(result.error),{code:'ARK_REQUEST_FAILED'});
         }
         record?.(result.questions.length?'NOT_PASS':'PASS',audit?.output||result,audit?.input);
         return result;

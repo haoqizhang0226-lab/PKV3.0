@@ -1392,7 +1392,10 @@
       }
       if(event.data?.kind==='homeroom-change-analysis'){
         Object.assign(record,{supplements:event.data.supplements,strategyAnalysis:event.data.strategyAnalysis});
-        if(event.data.dateRange)Object.assign(record.submission,event.data.dateRange);
+        if(event.data.dateRange){
+          Object.assign(record.submission,event.data.dateRange);
+          record.start=event.data.dateRange.start;
+        }
         if(keepDraft)window.classChangeOrders.save(record);
         return;
       }
