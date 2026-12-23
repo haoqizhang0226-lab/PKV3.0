@@ -678,7 +678,7 @@
   }
   function consultIssue(data,reply='') {
     const analysis=window.orderAnalysisSummary;
-    const input=reply.trim()||data.requirement;
+    const input=reply.trim()||analysis.latestAnalysisRequirement(data.requirement,consultRequirementParts(data).supplements);
     return analysis.demoAnalysisMatch('schedule',input)?'':analysis.demoAnalysisFailure;
   }
   function consultReadonlyRequirementsMarkup(item) {
@@ -822,7 +822,8 @@
     const finishAnalysis=async ()=>{
       if (runConsultAnalysis.token!==token || byId('consultDrawer').hidden) return;
       let issue;
-      if(window.requestSchedulingAnalysis){
+      const demoIssue=consultIssue(draft,reply);
+      if(window.requestSchedulingAnalysis&&demoIssue){
         try{
           const result=await window.requestSchedulingAnalysis(consultPickerPayload(draft).submission,{supplements:draft.supplements||[]});
           if(runConsultAnalysis.token!==token||drawer.hidden)return;
@@ -837,7 +838,7 @@
           return;
         }
       }else{
-        issue=consultIssue(draft,reply);
+        issue=demoIssue;
         window.startDemoSchedulingAnalysis(consultPickerPayload(draft).submission,{supplements:draft.supplements||[]})(
           issue?'NOT_PASS':'PASS',{analysis_status:issue?'NOT_PASS':'PASS',confirmation_message:issue||''});
       }

@@ -393,6 +393,10 @@
   };
   const demoAnalysisFailure='AI分析未通过，请输入下方的演示示例后重新提交。';
   const demoAnalysisMatch=(kind,value)=>String(value??'').trim().replace(/[。.]$/u,'')===demoAnalysisExamples[kind].replace(/。$/u,'');
+  function latestAnalysisRequirement(original,supplements=[]){
+    const latest=supplements.findLast(entry=>typeof entry==='string' ? entry.trim() : entry?.text?.trim()||entry?.attachments?.length);
+    return typeof latest==='string' ? latest : latest ? latest.text||'' : original;
+  }
   const demoAnalysisHint=(kind='schedule')=>`<p class="demo-analysis-hint">演示示例：<strong>${esc(demoAnalysisExamples[kind]??demoAnalysisExamples.schedule)}</strong><button type="button" data-copy-analysis-example>复制</button> 使用示例可直接通过分析。${window.requestSchedulingAnalysis?'其他内容提交后由 AI 分析。':''}<span class="demo-analysis-copy-status" role="status"></span></p>`;
   document.addEventListener('click',async event=>{
     const button=event.target.closest('[data-copy-analysis-example]');
@@ -422,5 +426,5 @@
   document.addEventListener('DOMContentLoaded',()=>{
     document.querySelectorAll('[data-demo-analysis-hint]').forEach(host=>{host.innerHTML=demoAnalysisHint(host.dataset.demoAnalysisHint);});
   },{once:true});
-  window.orderAnalysisSummary={demoAnalysisExamples,demoAnalysisFailure,demoAnalysisMatch,demoAnalysisHint,render,renderStudentInformation,analysisStatusMarkup,fieldGroups,selfClassDetailGroups,historyMarkup,changeRequirementText,changeRequirementMarkup,otherRequirements,preciseDescription,inheritedSupplementsMarkup,readInheritedSupplements,isDateGuidanceIssue,isPlaceholderChangeRequirement,followupGuidanceMarkup,completeOrderRequirements,consultTypeLabel,consultCustomerNumber,consultCourseGroupSummary};
+  window.orderAnalysisSummary={demoAnalysisExamples,demoAnalysisFailure,demoAnalysisMatch,latestAnalysisRequirement,demoAnalysisHint,render,renderStudentInformation,analysisStatusMarkup,fieldGroups,selfClassDetailGroups,historyMarkup,changeRequirementText,changeRequirementMarkup,otherRequirements,preciseDescription,inheritedSupplementsMarkup,readInheritedSupplements,isDateGuidanceIssue,isPlaceholderChangeRequirement,followupGuidanceMarkup,completeOrderRequirements,consultTypeLabel,consultCustomerNumber,consultCourseGroupSummary};
 })();
