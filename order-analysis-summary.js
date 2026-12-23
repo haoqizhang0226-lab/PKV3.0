@@ -33,10 +33,7 @@
     const input=schedulingAnalysisInput(submission,options);
     return window.schedulingAiCallLog?.start({scene:input.scene,source:'demo',input})||(()=>{});
   };
-  const currentArkConnection=()=>window.liveSchedulingAnalysisEnabled?{endpoint:'/api/scheduling-analysis'}:window.schedulingArkConnection?.();
   async function requestSchedulingAnalysis(submission, options = {}) {
-      const arkConnection=currentArkConnection();
-      if(!arkConnection)throw new Error('方舟连接已断开，请在方舟配置中重新连接。');
       const input=schedulingAnalysisInput(submission,options);
       const {scene}=input;
       if(submission.requirementAttachments?.some(file=>file?.imageId)||options.supplements?.some(entry=>entry?.attachments?.some(file=>file?.imageId))){
@@ -46,17 +43,11 @@
       try {
         const saved=JSON.parse(localStorage.getItem('teacher-scheduling-v32-ai-rule-settings')||'{}')?.prompts;
         prompt=window.schedulingAiRules?.promptFor(scene)??saved?.[scene]??(scene==='conditionCheck'?saved?.homeroomChange:undefined);
-      } catch { /* 新会话使用服务端提供的已确认原文。 */ }
+      } catch { /* 使用已确认的默认提示词。 */ }
       const record=window.schedulingAiCallLog?.start({scene,source:'ark',input:{...input,prompt}});
       try {
-        const response = await fetch(arkConnection.endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json',...(arkConnection.token?{Authorization:`Bearer ${arkConnection.token}`}:{}) },
-          redirect: 'error',
-          body: JSON.stringify({...input,prompt})
-        });
-        const {audit,...result} = await response.json();
-        if (!response.ok) {
+        const {audit,...result}=await window.arkDirect.request(input,prompt);
+        if (result.error) {
           record?.('ERROR',audit?.output||result,audit?.input);
           throw new Error(result.error || '火山方舟分析暂不可用，请重试。');
         }
@@ -68,7 +59,7 @@
       }
   }
   Object.defineProperty(window,'requestSchedulingAnalysis',{configurable:true,get(){
-    return currentArkConnection()?requestSchedulingAnalysis:undefined;
+    return window.arkDirect?.isConfigured()?requestSchedulingAnalysis:undefined;
   }});
   const esc = value => String(value ?? '').replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[character]));
   const fileNames = files => [...new Set((files||[]).map(file=>typeof file==='string'?file:file?.name).filter(Boolean))].join('、');

@@ -14,17 +14,15 @@
     .panel{padding:24px;margin-top:16px;border:1px solid #dbe4ee;border-radius:8px;background:#fff}
     form{display:grid;gap:18px}
     form label{display:grid;gap:6px}
-    form input[type="url"],form input[type="password"]{width:100%;min-height:38px;padding:6px 10px;border:1px solid #bdcbe0;border-radius:4px;background:#fff;color:inherit;font:inherit}
-    form .remember{display:flex;align-items:center;gap:8px}
-    input[type="checkbox"]{accent-color:#176ac8}
+    form input{width:100%;min-height:38px;padding:6px 10px;border:1px solid #bdcbe0;border-radius:4px;background:#fff;color:inherit;font:inherit}
     small{color:#526884}
     .actions{display:flex;flex-wrap:wrap;gap:10px}
     button{min-height:36px;padding:6px 14px;border:1px solid #bdcbe0;border-radius:4px;background:#fff;color:#176ac8;font:inherit;cursor:pointer}
     button[type="submit"]{background:#176ac8;color:#fff}
     button:disabled{opacity:.65;cursor:wait}
-    #arkConnectionStatus{min-height:1.5em;margin:14px 0 0;color:#365478}
+    #arkDirectStatus{min-height:1.5em;margin:14px 0 0;color:#365478}
   </style>
-  <script defer src="ai-call-records.js?rev=9602dd680466"></script>
+  <script defer src="ark-direct.js?rev=80ea8cd78d41"></script>
 </head>
 <body>
   <header><nav class="workspace-tabs" aria-label="工作台切换">
@@ -38,18 +36,17 @@
   </nav></header>
   <main>
     <h1>方舟配置</h1>
-    <section class="panel" aria-label="方舟连接">
-      <form id="arkConnectionForm">
-        <label>分析接口地址<input name="endpoint" type="url" placeholder="https://服务域名/api/scheduling-analysis" required></label>
-        <label>后端连接口令<input name="token" type="password" autocomplete="off" aria-describedby="arkTokenHint">
-          <small id="arkTokenHint">使用后端配置的连接口令。方舟 API Key 在后端设置。</small></label>
-        <label class="remember"><input name="remember" type="checkbox"> 在本浏览器记住连接</label>
+    <section class="panel" aria-label="方舟设置">
+      <form id="arkDirectForm">
+        <label>方舟 API Key<input name="apiKey" type="password" autocomplete="off" aria-describedby="arkKeyHint">
+          <small id="arkKeyHint">仅保存在当前浏览器。可以在此替换或清除。</small></label>
+        <label>模型 ID<input name="model" type="text" required></label>
         <div class="actions">
-          <button type="submit">测试并连接</button>
-          <button type="button" data-ark-disconnect>断开</button>
+          <button type="submit">保存</button>
+          <button type="button" data-ark-clear>清除设置</button>
         </div>
       </form>
-      <p id="arkConnectionStatus" role="status"></p>
+      <p id="arkDirectStatus" role="status"></p>
     </section>
   </main>
 </body>
