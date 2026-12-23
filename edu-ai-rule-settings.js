@@ -145,7 +145,7 @@
       <header><h3><span class="ai-rule-mark"></span>${escape(title)}</h3>
         <button type="button" class="ai-prompt-edit">编辑</button></header>
       <p class="ai-prompt-scope">(${escape(scopeText)})</p>
-      <p class="ai-prompt-text">${escape(saved ?? defaultText)}</p>
+      <p class="ai-prompt-text">${escape(saved ?? window.schedulingAiPromptDefaults?.[key] ?? defaultText)}</p>
     </article>`;
   }
 
@@ -158,7 +158,7 @@
     courseDialog('formal','courseItems') + typeDialog('formal','classTypes') + courseDialog('plans','courseItems') + typeDialog('plans','classTypes') +
     `<dialog class="ai-rule-dialog ai-prompt-dialog" id="aiRulePromptDialog">
       <form><header><h2 id="aiRulePromptDialogTitle">编辑提示词</h2><button type="button" class="ai-rule-dialog-close" data-close-dialog aria-label="关闭">×</button></header>
-        <div class="ai-prompt-editor"><textarea name="prompt" rows="10" maxlength="12000" required></textarea></div>
+        <div class="ai-prompt-editor"><textarea name="prompt" rows="10" maxlength="24000" required></textarea></div>
         <footer><span role="status"></span><button type="button" data-close-dialog>取消</button><button type="submit" class="smart-config-primary">保存提示词</button></footer>
       </form></dialog>`;
 
@@ -289,7 +289,7 @@
       return !excluded.courseItems.includes(normalized) && !excluded.classTypes.includes(type);
     },
     promptFor(key) {
-      return savedPrompt(key) ?? prompts.find(([item]) => item === key)?.[3];
+      return savedPrompt(key) ?? window.schedulingAiPromptDefaults?.[key] ?? prompts.find(([item]) => item === key)?.[3];
     }
   };
 })();

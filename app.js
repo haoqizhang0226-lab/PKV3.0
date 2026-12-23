@@ -696,7 +696,7 @@ function finishPrecheckSubmission(draft,order){
   }
   updateAiPrecheckFab();
 }
-function submitOrderForPrecheck(submitted){
+async function submitOrderForPrecheck(submitted){
   const draft={id:-Date.now(),course:courseNameForSubmission(submitted),created:currentTimestamp(),status:'待提交',submission:submitted,originalSubmission:JSON.parse(JSON.stringify(submitted)),supplements:submitted.consultTimeSupplements||[]};
   if(submitted.salesClassChange){
     draft.changeOrderId=createDemoOrder(submitted,draft.supplements,[],draft.originalSubmission,null,{analysisStatus:'PENDING'}).id;
@@ -704,6 +704,34 @@ function submitOrderForPrecheck(submitted){
   pendingSubmissions.push(draft);
   if(draft.changeOrderId)savePendingSubmissions();
   activeFormDraftId=submitted.salesClassChange?null:draft.id;
+  const example=window.orderAnalysisSummary.demoAnalysisMatch(submitted.salesClassChange?'change':'schedule',submitted.requirement);
+  if(window.requestSchedulingAnalysis&&!example){
+    openAiPrecheckLoading(draft);
+    let result;
+    try{
+      result=await requestOrderAnalysis(submitted,draft.supplements);
+    }catch(error){
+      draft.precheckIssues=[{category:'time',text:error.message}];
+    }
+    if(!pendingSubmissions.includes(draft))return;
+    if(result&&!result.issues.length){
+      const order=createDemoOrder(submitted,draft.supplements,[],null,result.strategy,{changeOrderId:draft.changeOrderId});
+      if(order)finishPrecheckSubmission(draft,order);
+      else closeAiPrecheck();
+      return;
+    }
+    if(result){
+      draft.precheckIssues=result.issues;
+      if(draft.changeOrderId)window.classChangeOrders.update(draft.changeOrderId,{strategyAnalysis:{status:'BUSINESS_FAILED',questions:result.issues}});
+    }
+    savePendingSubmissions();
+    if(activeAnalysisOrderId===draft.id&&!$('aiPrecheckDrawer').hidden){
+      activeAnalysisOrderId=null;
+      setAiPrecheckMode('issues');
+      refreshAiPrecheckList(draft.id);
+    }else updateAiPrecheckFab();
+    return;
+  }
   if(submitted.salesClassChange||isSalesNewOneToOne(submitted)&&!/超时|延迟返回/.test(submitted.requirement)){
     const {issues,strategy}=analyzeDemoOrderStrategy(submitted);
     if(!issues.length){
@@ -988,7 +1016,24 @@ function readCreateOrder(){
   };
 }
 // 原型在同一次提交分析中完成检查和策略输出，正式环境由 AI 服务返回策略。
-function analyzeDemoOrderStrategy(submission,supplement=''){
+async function requestOrderAnalysis(submission,supplements){
+  const {questions,strategy}=await window.requestSchedulingAnalysis(submission,{
+    scene:submission.salesClassChange?'conditionCheck':'initial',supplements
+  });
+  return {
+    issues:questions.map(text=>({category:'time',text})),
+    strategy:strategy&&{...strategy,start:submission.start,end:submission.endMode==='SPECIFIED_DATE'?submission.end:''}
+  };
+}
+function analyzeDemoOrderStrategy(submission,supplement='',supplements=[...(submission.consultTimeSupplements||[]),...(supplement?[supplement]:[])]){
+  const finish=window.startDemoSchedulingAnalysis(submission,{
+    scene:submission.salesClassChange?'conditionCheck':'initial',supplements
+  });
+  const result=demoOrderStrategy(submission,supplement);
+  finish(result.issues.length?'NOT_PASS':'PASS',result);
+  return result;
+}
+function demoOrderStrategy(submission,supplement=''){
   const analysis=window.orderAnalysisSummary;
   const kind=submission.salesClassChange?'change':'schedule';
   const input=supplement.trim()||submission.requirement;
@@ -1105,8 +1150,9 @@ function renderAiPrecheck(order,issues,{includeDates=true}={}){
   const submission=order.submission||{};
   const change=Boolean(submission.salesClassChange);
   const analysis=window.orderAnalysisSummary;
-  const pending=grouped.some(issue=>issue.text===analysis.demoAnalysisFailure);
-  $('aiPrecheckQuestions').innerHTML=(pending?'':analysis.followupGuidanceMarkup(grouped,{includeDates:includeDates&&!change}))+analysis.demoAnalysisHint(change?'change':'schedule');
+  $('aiPrecheckQuestions').innerHTML=analysis.followupGuidanceMarkup(grouped.map(issue=>issue.text===analysis.demoAnalysisFailure
+    ?{...issue,text:change?'请补充具体的变更目标和可接受的安排。':'请补充上课频次或可排时段。'}:issue),{includeDates:includeDates&&!change});
+  $('aiPrecheckExample').innerHTML=analysis.demoAnalysisHint(change?'change':'schedule');
   $('aiPrecheckDates').hidden=change;
   $('aiPrecheckReplyHeading').textContent=change?'补充变更要求':'补充排课要求';
   $('aiPrecheckReply').setAttribute('aria-label',change?'补充变更要求':'补充排课时间要求');
@@ -1353,13 +1399,25 @@ $('submitAiPrecheckReply').onclick=()=>{
   }
   const text=$('aiPrecheckReply').value.trim();
   const attachments=[...(draft.replyAttachments||[])];
-  const analyzeReply=()=>{
+  const analyzeReply=async ()=>{
     if(!pendingSubmissions.includes(draft))return;
-    const {issues,strategy}=analyzeDemoOrderStrategy(draft.submission,text);
     const supplements=[...(draft.supplements||[])];
     if(text||attachments.length)supplements.push({
       time:currentTimestamp(),analysis:normalizeAiPrecheckIssues(draft.precheckIssues).map(issue=>issue.text).join('\n'),text,attachments
     });
+    let result;
+    try{
+      const example=window.orderAnalysisSummary.demoAnalysisMatch(draft.submission.salesClassChange?'change':'schedule',text||draft.submission.requirement);
+      result=window.requestSchedulingAnalysis&&!example?await requestOrderAnalysis(draft.submission,supplements):analyzeDemoOrderStrategy(draft.submission,text,supplements);
+    }catch(error){
+      activeAnalysisOrderId=null;
+      setAiPrecheckMode('issues');
+      refreshAiPrecheckList(draft.id);
+      toast(error.message);
+      return;
+    }
+    if(!pendingSubmissions.includes(draft))return;
+    const {issues,strategy}=result;
     if(issues.length){
       draft.precheckIssues=issues;
       draft.supplements=supplements;
@@ -1385,7 +1443,10 @@ $('submitAiPrecheckReply').onclick=()=>{
     }
     finishPrecheckSubmission(draft,order);
   };
-  if(draft.submission.salesClassChange)analyzeReply();
+  if(window.requestSchedulingAnalysis){
+    openAiPrecheckLoading(draft);
+    analyzeReply();
+  }else if(draft.submission.salesClassChange)analyzeReply();
   else {
     openAiPrecheckLoading(draft);
     setTimeout(analyzeReply,1600);
