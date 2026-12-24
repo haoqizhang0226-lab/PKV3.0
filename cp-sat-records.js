@@ -104,7 +104,7 @@
       const cell=table.insertRow().insertCell();
       cell.colSpan=6;
       cell.className='record-empty';
-      cell.textContent=query?'没有找到匹配的排课单':'暂无 CP-SAT 求解记录';
+      cell.textContent=query?'没有找到匹配的排课单':'暂无联合求解记录';
       return;
     }
     for(const record of records){
