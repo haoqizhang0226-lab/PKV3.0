@@ -115,7 +115,8 @@
     const content = [template.replaceAll('{{analysis_date}}',date),contract];
     if (rule && !template.includes(rule)) content.push(rule);
     if (window.schedulingAiSupplementPriority) content.push(window.schedulingAiSupplementPriority);
-    return {role:'system',content:content.join('\n\n')};
+    const prompt=content.join('\n\n');
+    return {role:'system',content:window.enforceSchedulingLessonHours?.(scene,prompt)??prompt};
   }
 
   async function request(input,prompt) {

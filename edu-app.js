@@ -4199,17 +4199,58 @@
         return slots.map(slot=>({...slot,course,period,requirement,teacher:plainName(teacher)}));
       });
     });
-    const solveByCpSat=window.schedulingCpSat?.solve;
+    const targetMinutes=new Map(courses.map(course=>[course.id,Math.round(courseTargetHours(course)*60)]));
+    const log=window.schedulingCpSatLog;
+    const trace=log?{rounds:[]}:undefined;
+    const saveRun=(slots,usedFallback,error)=>{
+      if(!log)return;
+      const courseNames=new Map(courses.map(course=>[course.id,course.courseName||course.name]));
+      const describe=slot=>({courseId:slot.course.id,date:slot.day,time:slotText(slot.from,slot.to),teacher:slot.teacher||null,priority:slot.priority});
+      const scheduledMinutes=new Map();
+      for(const slot of slots){
+        const id=slot.course.id;
+        scheduledMinutes.set(id,(scheduledMinutes.get(id)||0)+slot.to-slot.from);
+      }
+      log.write({
+        time:new Date().toISOString(),
+        order:{id:flowOrder.orderNumber||flowOrder.orderNo||flowOrder.id,name:flowOrderTitle,
+          type:isChangeFormalOrder?'变更排课':consultPreview?'售前咨单':renewalPreview?'续排':'新增排课'},
+        scene:studentOnly?'学生可排检测':trial?'教师组合试排':'排课方案生成',
+        input:{
+          dateRange:{...orderDates,endMode:activeOrderEnd()?'SPECIFIED_DATE':'FINISH_ALL'},
+          courses:courses.map(course=>({id:course.id,name:courseNames.get(course.id),
+            targetMinutes:targetMinutes.get(course.id),lessonMinutes:Math.round(courseLessonHours(course)*60),
+            teacher:studentOnly?null:teacherAssignments?.[course.id]||selectedTeacher(course)})),
+          globalStrategy:state.draft?.global,courseStrategies:state.draft?.courses,
+          model:trace.model??{candidateCount:candidates.length,candidates:candidates.map(describe)}
+        },
+        output:{
+          status:error?'ERROR':trace.status||'UNAVAILABLE',usedFallback,rounds:trace.rounds,
+          ...(error?{message:error.message}:{}),
+          lessons:slots.map(describe),
+          coverage:[...targetMinutes].map(([id,target])=>{
+            const scheduled=scheduledMinutes.get(id)||0;
+            return {courseId:id,scheduledMinutes:scheduled,targetMinutes:target,missingMinutes:Math.max(0,target-scheduled),
+              coverage:target?scheduled/target:null};
+          })
+        }
+      });
+    };
     let solved;
-    if(solveByCpSat){
-      const targetMinutes=new Map(courses.map(course=>[course.id,Math.round(courseTargetHours(course)*60)]));
-      solved=solveByCpSat(candidates,schedulingLimits,course=>targetMinutes.get(course),{
-        trial,
+    try{
+      solved=window.schedulingCpSat?.solve(candidates,schedulingLimits,course=>targetMinutes.get(course),{
+        trial,trace,
         allowRemainder:consultPreview,
         crossOn:day=>globalPolicyFor(day)?.method==='交叉排课'
       });
+    }catch(error){
+      saveRun([],false,error);
+      throw error;
     }
-    if(solved)return solved.map(slot=>[slot.day,slotText(slot.from,slot.to),slot.course.id]);
+    if(solved){
+      saveRun(solved,false);
+      return solved.map(slot=>[slot.day,slotText(slot.from,slot.to),slot.course.id]);
+    }
     const remainingChoices=new Map();
     for(const slot of candidates)remainingChoices.set(slot.period,(remainingChoices.get(slot.period)||0)+1);
     const chronological=(a,b)=>a.day.localeCompare(b.day)||a.from-b.from;
@@ -4228,7 +4269,9 @@
       const different=result.score.findIndex((value,index)=>value!==best.score[index]);
       if(different!==-1&&result.score[different]>best.score[different])best=result;
     }
-    return best.lessons.sort(chronological).map(slot=>[slot.day,slotText(slot.from,slot.to),slot.course.id]);
+    const fallback=best.lessons.sort(chronological);
+    saveRun(fallback,true);
+    return fallback.map(slot=>[slot.day,slotText(slot.from,slot.to),slot.course.id]);
   }
 
   function schedulingLimits({day,course,period,requirement}) {

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CP-SAT求解记录</title>
+  <link rel="stylesheet" href="workspace-tabs.css?rev=d2a78036e386">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f3f5f8;color:#223653;font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif}
+    header{display:flex;min-height:44px;overflow:auto;padding-inline:20px;background:#fff;border-bottom:1px solid #dbe4ee}
+    main{margin:24px auto;padding:0 20px;max-width:1550px}
+    h1{margin:0 0 6px;font-size:20px}
+    .record-note{margin:0 0 16px;color:#526884}
+    .record-grid{overflow:auto;border:1px solid #dbe4ee;border-radius:6px;background:#fff}
+    table{border-collapse:collapse;width:100%;min-width:680px;table-layout:fixed}
+    th,td{text-align:left;padding:12px 14px;border-bottom:1px solid #e9eef4;vertical-align:top}
+    th{background:#f0f5fc;color:#324d6d}
+    th:nth-child(1){width:170px}
+    th:nth-child(2){width:140px}
+    th:nth-child(3),th:nth-child(4){width:98px}
+    tr:last-child td{border-bottom:0}
+    summary{color:#176ac8;cursor:pointer}
+    pre{margin:8px 0 0;max-height:350px;overflow:auto;padding:10px;border-radius:4px;background:#f6f8fc;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 Consolas,"Microsoft YaHei",monospace}
+    [data-status="PASS"]{color:#187848}
+    [data-status="NOT_PASS"]{color:#925600}
+    [data-status="ERROR"]{color:#b52b32}
+    .record-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px;color:#526884}
+    .record-controls input{font:inherit;min-width:260px;padding:6px 9px;border:1px solid #dbe4ee;border-radius:4px}
+    .record-order-number{display:block;color:#526884;margin-top:4px}
+    th:nth-child(2){width:210px}
+    th:nth-child(3),th:nth-child(4){width:125px}
+    .record-empty{text-align:center;color:#526884;padding:32px 12px}
+  </style>
+  <script defer src="cp-sat-records.js?v=solver-records-1"></script>
+</head>
+<body>
+  <header><nav class="workspace-tabs" aria-label="工作台切换">
+    <a class="workspace-tab" href="index.html">销售工作台</a>
+    <a class="workspace-tab" href="educator.html">教务工作台</a>
+    <a class="workspace-tab" href="homeroom-workspace.html">班主任工作台</a>
+    <a class="workspace-tab" href="teaching-workspace.html">教学工作台</a>
+    <a class="workspace-tab" href="dingtalk-workspace.html">钉钉工作台</a>
+    <a class="workspace-tab" href="ai-call-records.html">AI调用记录</a>
+    <a class="workspace-tab active" href="cp-sat-records.html" aria-current="page">CP-SAT求解记录</a>
+  </nav></header>
+  <main>
+    <h1>CP-SAT求解记录</h1>
+    <p class="record-note" id="cpSatRecordNote">查看当前浏览器最近 100 次求解，按排课单查询候选时段、约束和实际排课结果。</p>
+    <div class="record-controls"><label for="cpSatOrderSearch">查找排课单</label><input id="cpSatOrderSearch" type="search" placeholder="输入排课单编号或名称"><span id="cpSatFilterCount" role="status"></span></div>
+    <div class="record-grid" role="region" tabindex="0" aria-label="CP-SAT求解记录列表">
+      <table aria-describedby="cpSatRecordNote">
+        <thead><tr><th scope="col">时间</th><th scope="col">排课单</th><th scope="col">求解场景</th><th scope="col">结果</th><th scope="col">输入</th><th scope="col">输出</th></tr></thead>
+        <tbody id="cpSatRecordRows"></tbody>
+      </table>
+    </div>
+  </main>
+</body>
+</html>

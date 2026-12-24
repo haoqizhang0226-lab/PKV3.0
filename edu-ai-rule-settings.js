@@ -136,7 +136,8 @@
 
   function savedPrompt(key) {
     const prompts = read().prompts;
-    return prompts?.[key] ?? (key === 'conditionCheck' ? prompts?.homeroomChange : undefined);
+    const value=prompts?.[key] ?? (key === 'conditionCheck' ? prompts?.homeroomChange : undefined);
+    return typeof value==='string' ? window.enforceSchedulingLessonHours?.(key,value)??value : value;
   }
 
   function promptCard([key, title, scopeText, defaultText]) {
@@ -274,7 +275,8 @@
   promptInput.addEventListener('input', () => { promptStatus.textContent = ''; });
   promptForm.addEventListener('submit', event => {
     event.preventDefault();
-    const value = promptInput.value.trim();
+    const raw = promptInput.value.trim();
+    const value = raw && (window.enforceSchedulingLessonHours?.(activePrompt.dataset.analysisPrompt,raw)??raw);
     if (!value) { promptStatus.textContent = '请填写提示词。'; promptInput.focus(); return; }
     if (!save('prompts', activePrompt.dataset.analysisPrompt, value, promptStatus)) return;
     activePrompt.querySelector('.ai-prompt-text').textContent = value;
