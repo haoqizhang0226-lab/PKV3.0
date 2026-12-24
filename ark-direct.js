@@ -48,7 +48,7 @@
         course?.courses_name === courses[index].courses_name && typeof course.summary === 'string' &&
         Number.isFinite(course.courses_hours) && course.courses_hours > 0 &&
         course.courses_hours <= courses[index].courses_hours &&
-        Number.isFinite(course.lesson_hours) && course.lesson_hours > 0 &&
+        Array.isArray(course.lesson_hours) && course.lesson_hours.length === 1 && Number.isFinite(course.lesson_hours[0]) && course.lesson_hours[0] > 0 &&
         listOf(course.stages,validCourseStage) && course.stages.length > 0);
   }
 
@@ -108,15 +108,11 @@
     const date = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
     const format = checking
       ? 'PASS 仅包含 analysis_status 和空字符串 confirmation_message。'
-      : 'PASS 仅包含 analysis_status、global 和 courses。每门课的 lesson_hours 为单个数值，例如 2。';
+      : 'PASS 仅包含 analysis_status、global 和 courses。每门课的 lesson_hours 为只包含一个正数的数组，例如 [2]。';
     const contract = '最终 PRD 接口约定：每轮补充使用 supplement_order、confirmation_message、supplement_text，confirmation_message 是上一轮待确认项。' +
       format + ' NOT_PASS 仅包含 analysis_status 和非空 confirmation_message。不输出 check_type。此约定优先于旧提示词中的字段或示例。';
-    const rule = window.schedulingAiRequiredRules?.[scene];
-    const content = [template.replaceAll('{{analysis_date}}',date),contract];
-    if (rule && !template.includes(rule)) content.push(rule);
-    if (window.schedulingAiSupplementPriority) content.push(window.schedulingAiSupplementPriority);
-    const prompt=content.join('\n\n');
-    return {role:'system',content:window.enforceSchedulingLessonHours?.(scene,prompt)??prompt};
+    const prompt = window.prepareSchedulingPrompt?.(scene,template) ?? template;
+    return {role:'system',content:[prompt.replaceAll('{{analysis_date}}',date),contract].join('\n\n')};
   }
 
   async function request(input,prompt) {
