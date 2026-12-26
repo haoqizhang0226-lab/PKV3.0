@@ -282,6 +282,23 @@
   color: #fff;
 }
 :not(.combined-consult-review)>.flow-requirements-dialog:has(.teacher-requirements-review) { width: min(960px, 100%); }
+.teacher-requirement-course-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.teacher-requirement-designation {
+  color: #365678;
+  font-size: 12px;
+  font-weight: 500;
+}
+.teacher-requirement-course-heading [data-remove-teacher-designation] {
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  background: #fff;
+}
 .teacher-requirements-review .teacher-requirement-editor {
   padding: 14px 19px 28px;
   border: 0;
@@ -293,6 +310,10 @@
   grid-template-columns: repeat(3,minmax(0,1fr));
   column-gap: 26px;
   row-gap: 17px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .teacher-requirements-review .teacher-requirement-field {
   display: grid;
@@ -317,6 +338,12 @@
   font-weight: 400;
 }
 .teacher-requirements-review .teacher-style-trigger { overflow: hidden; }
+.teacher-requirements-review .teacher-requirement-fields:disabled select,
+.teacher-requirements-review .teacher-requirement-fields:disabled .teacher-style-trigger {
+  background: #f0f2f5;
+  color: #626c78;
+  cursor: not-allowed;
+}
 @media (max-width: 760px) {
   .wizard[data-step="3"] .candidate-grid { grid-template-columns: 1fr; }
   .teacher-requirements-review .teacher-requirement-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }

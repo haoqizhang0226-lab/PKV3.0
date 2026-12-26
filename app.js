@@ -512,7 +512,7 @@ $('orderConsultModalFooter').addEventListener('click',event=>{
 });
 window.addEventListener('sales-consult-ready',()=>{const order=allOrders.find(item=>item.id===state.currentOrderId);if(order)renderOrderConsultCard(order)});
 function educatorWorkspaceHref(order){
-  return order?.submission?`教务端/index.html?v=20261110g#flow-order=${encodeURIComponent(JSON.stringify(order))}`:'教务端/index.html?v=20261110g';
+  return order?.submission?`educator.html?v=20261110g#flow-order=${encodeURIComponent(JSON.stringify(order))}`:'educator.html?v=20261110g';
 }
 $('educatorWorkspaceTab').onclick=event=>{
   const order=allOrders.find(item=>item.id===state.currentOrderId&&item.submission);
@@ -860,7 +860,7 @@ function openPrecheckStrategyReview(order){
   dialog.setAttribute('aria-label','查看排课要求');
   const frame=document.createElement('iframe');
   frame.title='查看排课要求';
-  frame.src=`教务端/index.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+  frame.src=`educator.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   dialog.append(frame);
   document.body.append(dialog);
   const close=event=>{
@@ -1042,7 +1042,7 @@ function checkStudentSchedule(submission,strategy,orderId,consultPreview=false){
     const timer=setTimeout(()=>finish('学生排课检测超时，请重试。'),30000);
     frame.onerror=()=>finish('学生排课检测加载失败，请重试。');
     window.addEventListener('message',receive);
-    frame.src='教务端/index.html?student-precheck=1#flow-order='+encodeURIComponent(JSON.stringify(payload));
+    frame.src='educator.html?student-precheck=1#flow-order='+encodeURIComponent(JSON.stringify(payload));
     document.body.append(frame);
   });
 }
