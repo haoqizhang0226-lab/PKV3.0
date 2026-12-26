@@ -255,3 +255,8 @@
 .global-policy-card .global-policy-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .global-policy-card .date-range-field { grid-column: 1 / -1; }
 .global-policy-card .date-range-inputs { max-width: 510px; }
+.flow-review-change > section > h3 { margin: 0 0 8px; color: #526071; font-size: 13px; font-weight: 500; }
+.flow-review-change .sales-order-change-table + .sales-order-change-table { margin-top: 12px; }
+.flow-review-change-reasons { display: grid; gap: 14px; }
+.flow-review-change-reasons small { display: block; margin-bottom: 5px; color: #687481; }
+.flow-review-change-reasons strong { font-weight: 400; }
