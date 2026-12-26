@@ -88,7 +88,10 @@
   function packageOrders(order, assignments) {
     const coursePackages = packages(order);
     if (order.packageIndex != null || coursePackages.length < 2) return [];
+    const sourceCount=coursePackages.reduce((sum,pack)=>sum+pack.courses.length,0);
+    let courseOffset=0;
     return coursePackages.map((pack, index) => {
+      const indexes=pack.courses.map(()=>courseOffset++);
       const positional = order.suborders?.[index];
       const details = order.suborders?.find(item => item?.packageIndex === index)
         ?? (positional?.packageIndex == null ? positional : undefined);
@@ -107,7 +110,7 @@
         classTeacher:details?.classTeacher||details?.homeroomTeacher||pack.classTeacher||pack.homeroomTeacher||order.classTeacher,
         course:details?.course || details?.name || (isNew(order) ? packageName(order.submission,pack) : className(order.submission,pack)),
         orderNumber:details?.orderNumber || (order.orderNumber || order.orderNo ? (order.orderNumber || order.orderNo) + '-' + (index + 1) : undefined),
-        strategyAnalysis:details?.strategyAnalysis ?? order.strategyAnalysis,
+        strategyAnalysis:details?.strategyAnalysis ?? (window.orderAnalysisSummary?.projectStrategyAnalysis(order.strategyAnalysis,indexes,sourceCount) ?? order.strategyAnalysis),
         method:details?.method ?? order.method,
         status:details?.status ?? pack.status ?? order.status,
         handler:details?.handler ?? pack.handler ?? (ownsStatus ? '--' : order.handler),

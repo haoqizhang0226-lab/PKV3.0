@@ -14,7 +14,7 @@
   const prompts = [
     ['initial','新增排课提示词','适用于新增排课、续排方案和售前咨单AI分析','分析售前咨单、续排方案和新增排课单的排课要求。结合课程、开结课日期、原始文字与图片，以及按提交顺序排列的补充要求进行分析。要求明确时按已定义的字段输出排课策略；需要确认时分别说明开结课日期和排课时间要求中的待确认问题。'],
     ['change','变更排课提示词','适用于学管、教务的指定类型的变更排课AI分析','依据原课节和本次变更要求，仅分析本次变更涉及的课程和日期范围。结合变更类型、开结课日期和历次补充要求生成同一结构的排课策略；存在无法确定的条件时，用自然语言分别返回开结课日期或排课时间要求中的待确认问题。'],
-    ['conditionCheck','变更要求检测提示词','适用于顾问变更排课与学管换老师AI检测','依据学管变更单的原课节、变更类型和排课时间要求，仅分析所选课节和目标课程。生成结构化排课策略。要求不明确时，列出待确认的课程和具体问题。']
+    ['conditionCheck','变更要求检测提示词','适用于顾问变更排课与学管换老师AI检测','仅检测变更类型与变更要求，返回 analysis_status 和 confirmation_message。通过时消息为空字符串。']
   ];
   const listTitles = {
     formal: { courseItems:'课程项名单', classTypes:'班型名单' },
@@ -136,7 +136,8 @@
 
   function savedPrompt(key) {
     const prompts = read().prompts;
-    return prompts?.[key] ?? (key === 'conditionCheck' ? prompts?.homeroomChange : undefined);
+    const value=prompts?.[key] ?? (key === 'conditionCheck' ? prompts?.homeroomChange : undefined);
+    return typeof value==='string' ? window.prepareSchedulingPrompt?.(key,value)??value : value;
   }
 
   function promptCard([key, title, scopeText, defaultText]) {
@@ -145,7 +146,7 @@
       <header><h3><span class="ai-rule-mark"></span>${escape(title)}</h3>
         <button type="button" class="ai-prompt-edit">编辑</button></header>
       <p class="ai-prompt-scope">(${escape(scopeText)})</p>
-      <p class="ai-prompt-text">${escape(saved ?? defaultText)}</p>
+      <p class="ai-prompt-text">${escape(saved ?? window.schedulingAiPromptDefaults?.[key] ?? defaultText)}</p>
     </article>`;
   }
 
@@ -158,7 +159,7 @@
     courseDialog('formal','courseItems') + typeDialog('formal','classTypes') + courseDialog('plans','courseItems') + typeDialog('plans','classTypes') +
     `<dialog class="ai-rule-dialog ai-prompt-dialog" id="aiRulePromptDialog">
       <form><header><h2 id="aiRulePromptDialogTitle">编辑提示词</h2><button type="button" class="ai-rule-dialog-close" data-close-dialog aria-label="关闭">×</button></header>
-        <div class="ai-prompt-editor"><textarea name="prompt" rows="10" maxlength="12000" required></textarea></div>
+        <div class="ai-prompt-editor"><textarea name="prompt" rows="10" maxlength="24000" required></textarea></div>
         <footer><span role="status"></span><button type="button" data-close-dialog>取消</button><button type="submit" class="smart-config-primary">保存提示词</button></footer>
       </form></dialog>`;
 
@@ -274,7 +275,8 @@
   promptInput.addEventListener('input', () => { promptStatus.textContent = ''; });
   promptForm.addEventListener('submit', event => {
     event.preventDefault();
-    const value = promptInput.value.trim();
+    const raw = promptInput.value.trim();
+    const value = raw && (window.prepareSchedulingPrompt?.(activePrompt.dataset.analysisPrompt,raw)??raw);
     if (!value) { promptStatus.textContent = '请填写提示词。'; promptInput.focus(); return; }
     if (!save('prompts', activePrompt.dataset.analysisPrompt, value, promptStatus)) return;
     activePrompt.querySelector('.ai-prompt-text').textContent = value;
@@ -289,7 +291,7 @@
       return !excluded.courseItems.includes(normalized) && !excluded.classTypes.includes(type);
     },
     promptFor(key) {
-      return savedPrompt(key) ?? prompts.find(([item]) => item === key)?.[3];
+      return savedPrompt(key) ?? window.schedulingAiPromptDefaults?.[key] ?? prompts.find(([item]) => item === key)?.[3];
     }
   };
 })();

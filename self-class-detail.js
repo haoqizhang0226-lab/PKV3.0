@@ -351,7 +351,7 @@
           orderType:row.type==='自组班'?'自组班排课单':'1V1排课单'}
       };
       change.close();
-      if(event.submitter?.value==='smart'){
+      if(type!=='取消课节'){
         drawer.close();
         submitOrderForPrecheck(submitted);
       }else if(createDemoOrder(submitted))toast(type==='取消课节'?'取消课节申请已提交':'排课变更申请已提交');
