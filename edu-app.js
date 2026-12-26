@@ -1097,7 +1097,7 @@
   const hasPreviousAnalysis=()=>educatorReanalysis&&Boolean(state.draft);
   const inAnalysisReview=()=>analysisReviewPreview||
     state.step===1&&(educatorAnalysisPassed||hasPreviousAnalysis())&&!$('#modalBackdrop').hidden;
-  function setRequirementReviewSection(section,title,{hideTabs=false}={}) {
+  function setRequirementReviewSection(section,title) {
     const overlay=$('#flowRequirementsOverlay');
     const combined=inTeacherSelection()||inAnalysisReview()||overlay.classList.contains('combined-consult-review');
     const editingTeachers=section==='teachers'&&Boolean(state.teacherRequirementDrafts);
@@ -1107,9 +1107,13 @@
     overlay.classList.toggle('is-editing-teacher-requirements',editingTeachers);
     overlay.classList.toggle('is-editing-schedule-strategy',editingStrategy);
     $('#flowRequirementsTitle').textContent=combined&&!editingTeachers&&!editingStrategy?'查看排课要求':title;
-    consultReviewTabs.hidden=hideTabs||!combined||editingTeachers||editingStrategy;
-    for(const button of consultReviewTabs.querySelectorAll('[data-consult-review-section]'))
-      button.setAttribute('aria-pressed',String(button.dataset.consultReviewSection===section));
+    consultReviewTabs.hidden=!combined||editingTeachers||editingStrategy;
+    const readOnly=overlay.classList.contains('readonly-requirement-review');
+    for(const button of consultReviewTabs.querySelectorAll('[data-consult-review-section]')){
+      const tab=button.dataset.consultReviewSection;
+      button.hidden=readOnly&&(tab==='teachers'||tab==='strategy');
+      button.setAttribute('aria-pressed',String(tab===section));
+    }
   }
   function openCombinedRequirementReview({readOnly=false}={}){
     const overlay=$('#flowRequirementsOverlay');
@@ -1118,17 +1122,20 @@
       overlay.classList.add('standalone-requirement-review');
     }
     overlay.classList.add('combined-consult-review');
-    openRequirementReview({readOnly});
+    overlay.classList.toggle('readonly-requirement-review',readOnly);
+    openRequirementReview();
   }
-  function openRequirementReview({readOnly=false,section='requirements'}={}) {
+  function openRequirementReview({section='requirements'}={}) {
     resetStrategyReviewFooter();
     const analysis=section==='analysis';
-    setRequirementReviewSection(section,analysis?'智能分析记录':'查看'+requirementsLabel,{hideTabs:readOnly});
+    const overlay=$('#flowRequirementsOverlay');
+    const readOnly=overlay.classList.contains('readonly-requirement-review');
+    setRequirementReviewSection(section,analysis?'智能分析记录':'查看'+requirementsLabel);
     $('#flowRequirementsContent').innerHTML=analysis
       ? `<div class="flow-review-time">${requirementReviewDates()}<section class="flow-review-timeline">${demoAnalysis.historyMarkup('',{
         supplements:reviewSupplements(),includeOriginal:false,showImages:true
       })}</section></div>`
-      : requirementReviewMarkup({includeHistory:readOnly||consultReviewTabs.hidden});
+      : requirementReviewMarkup({includeHistory:consultReviewTabs.hidden});
     window.selfClassRequirementImages.render($('#flowRequirementsContent'));
     $('#flowRequirementsContent').scrollTop=0;
     if(analysis&&!readOnly&&$('#flowRequirementsOverlay').classList.contains('combined-consult-review')&&
@@ -1154,7 +1161,7 @@
     educatorSupplementFiles=[];
     discardRequirementReviewEdits();
     resetStrategyReviewFooter();
-    overlay.classList.remove('combined-consult-review');
+    overlay.classList.remove('combined-consult-review','readonly-requirement-review');
     overlay.classList.remove('is-editing-teacher-requirements','is-editing-schedule-strategy');
     consultReviewTabs.hidden=true;
     overlay.hidden=true;
@@ -6370,7 +6377,7 @@
     if(button.dataset.pickerAction){handlePickerAction(button);return;}
     if(button.id==='viewFlowRequirements') {openCombinedRequirementReview();return;}
     if(button.dataset.consultReviewSection){
-      if(button.getAttribute('aria-pressed')==='true')return;
+      if(button.hidden||button.getAttribute('aria-pressed')==='true')return;
       discardRequirementReviewEdits();
       const section=button.dataset.consultReviewSection;
       if(section==='requirements'||section==='analysis')openRequirementReview({section});
