@@ -27,6 +27,8 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .teacher-picker .chevron{display:inline-block;margin-left:6px;font-size:16px}
 .teacher-picker .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:8px}
 .teacher-picker .grid[hidden]{display:none}
+.teacher-picker .picker-more-actions{display:flex;justify-content:center;margin-top:14px}
+.teacher-picker .picker-more-actions .link{padding:6px 12px}
 .teacher-picker .card{position:relative;min-width:0;min-height:180px;display:flex;flex-direction:column;background:white;border-radius:11px;box-shadow:0 1px 16px #263d6710}
 .teacher-picker .card:is([data-teacher-card],.empty){height:186px;min-height:186px}
 .teacher-picker-flight{--blue:#3285ed;--green:#339600;position:fixed;z-index:2;pointer-events:none;transform-origin:top left;color:#333;font-size:14px}
@@ -112,6 +114,13 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 .picker-dialog-body { padding:16px 18px; line-height:1.65; }
 .picker-dialog-body label { display:grid; gap:6px; }
 .picker-dialog-body textarea { padding:8px; border:1px solid #cbd9eb; border-radius:4px; font:inherit; }
+.picker-dialog.teacher-coverage-dialog { width:min(620px,calc(100vw - 24px)); }
+.teacher-coverage-dialog .picker-dialog-body p { margin:0 0 12px; }
+.teacher-coverage-dialog .picker-dialog-body ul {
+  display:grid; gap:10px; padding:0; margin:0; list-style:none;
+}
+.teacher-coverage-dialog .picker-dialog-body li { overflow-wrap:anywhere; }
+.teacher-coverage-dialog .picker-dialog-body .coverage-warning-confirmation { margin:16px 0 0; color:#b42318; }
 #teacherPickerTip {
   position:fixed; inset:auto; margin:0; width:max-content; max-width:min(360px,calc(100vw - 24px));
   padding:12px 15px; border:0; border-radius:7px; background:#fff; color:#666;

@@ -92,7 +92,14 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-schedule-page .formal-bottom-filters label:nth-child(1) input { width: 225px; }
 .formal-schedule-page .formal-bottom-filters label:nth-child(2) input { width: 395px; }
 .formal-schedule-page .formal-bottom-filters label:nth-child(3) select { width: 130px; }
-.formal-schedule-page .formal-bottom-filters #formalTeacherFilter { width: min(220px, 65vw); }
+.formal-teacher-filter-field { display:flex; align-items:center; gap:11px; color:#455e7a; font-size:11px; }
+.formal-schedule-page .formal-bottom-filters #formalTeacherFilter { width:min(220px, 65vw); height:29px; justify-content:space-between; }
+#formalTeacherFilterSummary { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#formalTeacherFilterMenu { left:0; right:auto; width:max-content; min-width:100%; max-width:min(360px, 70vw); max-height:240px; overflow:auto; }
+#formalTeacherFilterMenu [aria-pressed="true"] { color:#2476d9; background:#eaf3ff; }
+.formal-schedule-page #formalTeacherFilterMenu label { padding:5px 8px; cursor:pointer; white-space:normal; overflow-wrap:anywhere; }
+.formal-schedule-page #formalTeacherFilterMenu label:hover { background:#edf5ff; }
+.formal-schedule-page #formalTeacherFilterMenu input { flex:none; width:14px; height:14px; margin:0; padding:0; accent-color:#337ff2; }
 .formal-teacher-table tbody[data-teacher-schedule-group][hidden] { display: none; }
 .formal-filter-actions { display: flex; gap: 9px; margin-left: auto; }
 .formal-filter-actions button { height: 29px; padding: 0 12px; border: 1px solid #d3dce9; border-radius: 3px; background: #fff; color: #526780; }
@@ -163,6 +170,12 @@ body.formal-page-active .legacy-topbar h1 { font-size: 16px; }
 .formal-teacher-slot.is-shared { background: var(--teacher-schedule-shared); color: #16345f; }
 .formal-teacher-slot.is-rest { background: var(--teacher-schedule-rest); color: #434b64; }
 .formal-teacher-slot.is-unavailable { background: var(--teacher-schedule-unavailable); color: #687481; }
+.formal-teacher-slot.is-unavailable:has(.formal-slot-occupied) { position: relative; }
+.formal-slot-occupied {
+  position: absolute; top: 2px; left: 2px; padding: 0 4px;
+  border: 1px dashed #bdc2c9; border-radius: 2px; background: #e7e8ea; color: #555b62;
+  font-size: 11px; line-height: 16px;
+}
 .formal-teacher-slot.is-available { background: var(--teacher-schedule-free); color: #4b6380; cursor: pointer; }
 .formal-teacher-slot.is-available:hover { background: #f3f9ef; box-shadow: inset 0 0 0 2px #8fd97f; }
 .formal-link-button { padding: 0; border: 0; color: #2a7ce7; background: transparent; }

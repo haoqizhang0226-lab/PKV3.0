@@ -1,0 +1,5 @@
+智能排课 V3.2 GitHub Pages 部署包
+
+解压后，将压缩包内的全部文件和文件夹上传到 GitHub Pages 发布目录，保留教务端、vendor 及数据子目录结构。发布目录顶层应有 index.html 和 .nojekyll。
+销售工作台从 index.html 打开。旧链接 educator.html 会保留查询参数并跳转到教务工作台。
+教师日程和推荐使用包内的脱敏数据。原始 JSON 文件和方舟 API Key 不在包内。

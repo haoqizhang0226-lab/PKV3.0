@@ -1105,7 +1105,7 @@
       package:lesson.package,className:lesson.className,classNumber:lesson.classNo,orderNumber:lesson.orderNo,
       classTeacher:lesson.classTeacher||student.teacher,
       teacherLevel:lesson.medal?'明星':'',mode:lesson.course.split('-').at(-1),
-      campus:lesson.campus||lesson.roomCampus,location:lesson.room,hours:durationOf(...lesson.time.split('-'))/60};
+      campus:lesson.campus||lesson.roomCampus,campusCode:lesson.campusCode??lesson.campus_code,location:lesson.room,hours:durationOf(...lesson.time.split('-'))/60};
   }
 
   function homeroomChangeOrder(type,original,revised,reasons,requirement='',courses){
@@ -1119,7 +1119,7 @@
     const groups=Map.groupBy(original,lesson=>lesson.package||'');
     const subjects=courses||[...groups].flatMap(([packageName,items])=>[...Map.groupBy(items,lesson=>lesson.course)].map(([name,entries])=>{
       const [item,subject,...rest]=name.split('-');
-      return {item,name:subject,courseName:name,package:packageName,board:rest.length>1?rest[0]:'--',mode:rest.at(-1),
+      return {coursesUid:entries[0]?.coursesUid,item,name:subject,courseName:name,package:packageName,board:rest.length>1?rest[0]:'--',mode:rest.at(-1),
         hours:totalLessonMinutes(entries)/60};
     }));
     const submission={student:student.student,studentInfo:{name:student.student,number:student.customerNo,grade:student.grade,level:student.tag},
@@ -1267,7 +1267,7 @@
       if(strategyAnalysis?.status==='BUSINESS_FAILED'){
         setStatus('');
         if(!aiChangeDialog.open)aiChangeDialog.showModal();
-      }else if(strategyAnalysis?.status==='SUCCESS'){
+      }else if(['SUCCESS','TRANSFER'].includes(strategyAnalysis?.status)){
         try{
           window.classChangeOrders.save({...order,...window.packageOrderAssignment.initialRouting(order),supplements,strategyAnalysis:{status:'NOT_STARTED'}});
           finish('已提交换老师变更单，等待教务分配。');
@@ -1282,7 +1282,7 @@
     aiChangeDialog.addEventListener('close',cleanup,{once:true});
     for(const dialog of [lessonDialog,batchOperationDialog,batchDialog])if(dialog.open)dialog.close();
     setStatus('AI正在分析排课要求　排课要求正在进行智能检测');
-    frame.src='educator.html?embed-homeroom-supplement=1&submit-teacher-change=1#flow-order='+encodeURIComponent(JSON.stringify(order));
+    frame.src='教务端/index.html?embed-homeroom-supplement=1&submit-teacher-change=1#flow-order='+encodeURIComponent(JSON.stringify(order));
   }
 
   function openChangeAnalysis(type, original, revised, reasons, {requirement = '', description = '', intake = null, manual = false, openOperation = false, courseInfo} = {}) {
@@ -1298,9 +1298,9 @@
     const changeGroups = [...groups.values()];
     const courses = changeGroups.map(({base,slots},index) => {
       const [item,subject,...rest] = base.course.split('-');
-      return { item,name:subject,courseName:base.course,schedulingCourseId:`course-${index+1}`,board:rest.length>1?rest[0]:'--',mode:rest.at(-1),
+      return { coursesUid:base.coursesUid,item,name:subject,courseName:base.course,schedulingCourseId:`course-${index+1}`,board:rest.length>1?rest[0]:'--',mode:rest.at(-1),
         grade:rest.length>2?rest.slice(1,-1).join('-'):'--',
-        campus:base.campus||base.roomCampus||'',package:base.package,module:base.module,studentLevel:base.studentLevel,
+        campus:base.campus||base.roomCampus||'',campusCode:base.campusCode??base.campus_code,package:base.package,module:base.module,studentLevel:base.studentLevel,
         expectedGrade:base.expectedGrade,currentTeacher:base.specifiedTeacher||base.currentTeacher,historicalTeacher:base.historicalTeacher||(intake?.batchTime?base.teacher:undefined),teacherDiscussed:base.teacherDiscussed,
         ...(base.isHistoricalCourse==null?{}:{isHistoricalCourse:base.isHistoricalCourse}),
         ...(type==='teacher'?courseInfo?.get(originalCourseKey(base)):null),
@@ -1319,6 +1319,7 @@
     }
     const cancelReplan=record.change.types.includes('取消重排');
     const smartTimeChange=type==='duration-replan'&&!cancelReplan;
+    const singleTimeChange=!batchDialog.open&&original.length===1&&(type==='time'||smartTimeChange);
     const range=intake?{start:intake.start,end:intake.end,endMode:intake.endMode}:{start:dates[0],end:dates.at(-1)};
     Object.assign(record.submission,range);
     if(cancelReplan&&intake){
@@ -1332,7 +1333,7 @@
     }
     const order = {
       ...record,submission:{...record.submission,courses},
-      supplements:requirement&&!cancelReplan&&!smartTimeChange?[{text:requirement}]:[],
+      supplements:requirement&&type!=='teacher'&&!cancelReplan&&!smartTimeChange?[{text:requirement}]:[],
       change:{
         ...record.change,description,batch:batchDialog.open,manualSchedule:manual,
         ...(intake?{dateRange:range}:{}),
@@ -1361,7 +1362,7 @@
     if(keepDraft)window.classChangeOrders.save({...record,strategyAnalysis:{status:'PENDING'}});
     const frame = document.createElement('iframe');
     frame.title = '变更排课';
-    const openFrame=()=>{frame.src='educator.html?embed-homeroom-supplement=1#flow-order='+encodeURIComponent(JSON.stringify(order));};
+    const openFrame=()=>{frame.src='教务端/index.html?embed-homeroom-supplement=1#flow-order='+encodeURIComponent(JSON.stringify(order));};
     const fullAnalysis=!manual&&!openOperation&&!intake?.openOperation&&(cancelReplan||smartTimeChange);
     aiChangeDialog.classList.toggle('hr-batch-change-frame',batchDialog.open&&!fullAnalysis);
     aiChangeDialog.classList.toggle('hr-batch-analysis-frame',fullAnalysis);
@@ -1400,15 +1401,21 @@
         return;
       }
       if(event.data?.kind!=='homeroom-change-submit'||completed)return;
-      const outcome=validateAndApplyChange(event.data);
-      if(outcome.error){reply({kind:'homeroom-change-rejected',message:outcome.error});return;}
+      const {lessons,teachers,automatic,conflictsConfirmed}=event.data;
+      const submission={lessons,teachers,automatic};
+      const outcome=validateAndApplyChange({...submission,conflictsConfirmed});
+      if(outcome.error){
+        reply({kind:'homeroom-change-rejected',message:outcome.error,
+          ...(singleTimeChange?{submission,canConfirm:outcome.canConfirm===true}:{})});
+        return;
+      }
+      reply({kind:'homeroom-replan-completed',lessons:outcome.lessons});
       if(cancelReplan||smartTimeChange||manual){
-        reply({kind:'homeroom-replan-completed'});
         showCompletion=()=>showChangeCompletion(outcome.hasOnline,()=>aiChangeDialog.showModal(),cleanup);
       }
       aiChangeDialog.close();
     }
-    function validateAndApplyChange({lessons:proposed,teachers,automatic}){
+    function validateAndApplyChange({lessons:proposed,teachers,automatic,conflictsConfirmed}){
       const replacements=proposed.map(([date,time,courseId,,teacher])=>{
         const {base} = changeGroups[Number(courseId.slice(7))-1];
         return {...base,date,time,teacher:teacher||teachers[courseId],changeReasons:reasons,changeDescription:description};
@@ -1419,18 +1426,30 @@
         const actual=totalLessonMinutes(replacements.filter((_,row)=>Number(proposed[row][2].slice(7))-1===index));
         return smartTimeChange&&!automatic?actual<=0||actual>expected:actual!==expected;
       }) : totalLessonMinutes(replacements)>originalMinutes;
-      const conflicting = replacements.some((lesson,index) => {
-        const [startTime,endTime] = lesson.time.split('-');
-        const target = {date:lesson.date,startTime,endTime};
-        if (durationOf(startTime,endTime)<=0||!lesson.teacher||
-          (typeof lesson.specifiedTeacher==='string'&&lesson.specifiedTeacher&&!window.studentSlotLocks.sameTeacher(lesson.teacher,lesson.specifiedTeacher))) return true;
-        return overlappingBookings(target,[...untouched().filter(item => !item.cancelled),...replacements.slice(0,index)])
-          .some(item => !item.cancelled) || overlappingBookings(target,[...otherBookings,...window.studentSlotLocks.active()]).some(item=>window.studentSlotLocks.sameTeacher(item.teacher,lesson.teacher));
+      const invalidLesson=replacements.some(lesson=>{
+        const [startTime,endTime]=lesson.time.split('-');
+        return !(durationOf(startTime,endTime)>0)||!lesson.teacher||lesson.teacher==='未选择'||
+          (typeof lesson.specifiedTeacher==='string'&&lesson.specifiedTeacher&&!window.studentSlotLocks.sameTeacher(lesson.teacher,lesson.specifiedTeacher));
       });
+      const activeLocks=window.studentSlotLocks.active();
+      const conflictReasons=new Set();
+      for(const [index,lesson] of replacements.entries()){
+        const [startTime,endTime]=lesson.time.split('-');
+        const target={date:lesson.date,startTime,endTime};
+        const sameTeacher=item=>window.studentSlotLocks.sameTeacher(item.teacher,lesson.teacher);
+        if(overlappingBookings(target,activeLocks,null).some(sameTeacher))
+          return {error:'授课老师的该时段已保留，请返回修改排课时间。'};
+        if(overlappingBookings(target,[...untouched(),...replacements.slice(0,index)],null).length)
+          conflictReasons.add('学生已有课节与变更时段重叠');
+        if(overlappingBookings(target,otherBookings,null).some(sameTeacher))
+          conflictReasons.add('授课老师在变更时段已有安排');
+      }
       if(!replacements.length||incorrectDuration){
         return {error:cancelReplan?'重排总时长须与本次要求的课时一致。':'变更后的课时须大于 0，且不能超过原课时。'};
       }
-      if(conflicting)return {error:'请检查待提交课节和师生日程冲突。'};
+      if(invalidLesson)return {error:'请核对课节时间及授课老师，再重新提交。'};
+      if(conflictReasons.size&&!(singleTimeChange&&conflictsConfirmed===true))
+        return {error:[...conflictReasons].join('；')+'。',canConfirm:singleTimeChange};
       const bookings=[...untouched(),...otherBookings];
       for(let index=0;index<replacements.length;index++){
         const lesson=replacements[index];
@@ -1449,9 +1468,14 @@
       completed=true;
       if(cancelReplan)saveCompletedReplan(record,replacements,original);
       else window.classChangeOrders.save({...record,status:'已完成',finished:window.classChangeOrders.timestamp(),
-        scheduleCompletion:{lessons:replacements.map(changeLessonSnapshot)}});
+        scheduleCompletion:{lessons:replacements.map(changeLessonSnapshot),
+          ...(singleTimeChange&&conflictsConfirmed===true?{scheduleConflictConfirmed:true}:{})}});
       for (const dialog of [lessonDialog,batchOperationDialog,batchLocationDialog,batchReplanDialog,batchDialog]) if (dialog.open) dialog.close();
-      return {hasOnline:replacements.some(lesson=>lesson.course.endsWith('-线上'))};
+      const confirmedLessons=replacements.map((lesson,index)=>[
+        lesson.date,lesson.time,proposed[index][2],proposed[index][3],lesson.teacher,
+        {mode:lesson.mode||lesson.course.split('-').at(-1),room:lesson.room||''}
+      ]);
+      return {hasOnline:replacements.some(lesson=>lesson.course.endsWith('-线上')),lessons:confirmedLessons};
     }
     function cleanup(){
       window.removeEventListener('message',receive);
@@ -1474,6 +1498,7 @@
       order.change.manualOutcome=outcome.error?'conflict':'published';
       if(outcome.error)order.change.manualConflict=outcome.error;
       else{
+        order.change.confirmedLessons=outcome.lessons;
         showChangeCompletion(outcome.hasOnline,()=>{openFrame();aiChangeDialog.showModal();},cleanup);
         return;
       }

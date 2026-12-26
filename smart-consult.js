@@ -807,7 +807,7 @@
     const pendingAttachments=[...consultIssueAttachments];
     const isSupplement=Boolean(reply.trim()||pendingAttachments.length);
     if(isSupplement){
-      const analysis=draft.consultAnalysisResult||current()?.pendingAnalysis?.issue||'';
+      const analysis=current()?.pendingAnalysis?.issue||(draft.consultAnalysisResult==='智能分析已通过'?'':draft.consultAnalysisResult)||'';
       (draft.supplements||=[]).push({time:currentTimestamp(),analysis,text:reply.trim(),attachments:[...consultIssueAttachments]});
     }
     consultIssueAttachments=[];
@@ -825,10 +825,17 @@
       const demoIssue=consultIssue(draft,reply);
       if(window.requestSchedulingAnalysis&&demoIssue){
         try{
-          const result=await window.requestSchedulingAnalysis(consultPickerPayload(draft).submission,{supplements:draft.supplements||[]});
+          const payload=consultPickerPayload(draft);
+          const result=await window.requestSchedulingAnalysis(payload.submission,{scene:'initial',supplements:payload.supplements});
           if(runConsultAnalysis.token!==token||drawer.hidden)return;
           issue=result.questions.join('\n');
-          draft.liveStrategy=result.strategy;
+          if(result.strategy&&isSalesConsult(draft)){
+            window.analysisMotion.showDetection(drawer);
+            issue=await checkStudentSchedule(payload.submission,result.strategy,current()?.id,true);
+            if(runConsultAnalysis.token!==token||drawer.hidden)return;
+          }
+          draft.liveStrategy=issue?undefined:result.strategy;
+          if(result.strategy)Object.assign(draft,window.orderAnalysisSummary.strategyDateRange(result.strategy));
         }catch(error){
           if(runConsultAnalysis.token!==token||drawer.hidden)return;
           if(isSupplement)draft.supplements.pop();
@@ -848,8 +855,14 @@
         const item=current();
         if(item){
           const pending=item.pendingAnalysis||{newItem:false,sourceMode:consultAnalysisSourceMode};
-          item.pendingAnalysis={...pending,draft,issue,reply:'',attachments:[],failedAttempts:(pending.failedAttempts||0)+(issue===window.orderAnalysisSummary.demoAnalysisFailure?0:1)};
+          item.pendingAnalysis={...pending,draft,issue,reply:'',attachments:[],failedAttempts:(pending.failedAttempts||0)+(issue===window.orderAnalysisSummary.demoAnalysisFailure||!item.pendingAnalysis?.issue?0:1)};
           item.supplements=draft.supplements||[];
+          if(salesConsultView&&item.pendingAnalysis.failedAttempts>=3&&canTransferConsult(item)){
+            Object.assign(item,draft);
+            delete item.matchingReview;
+            transferToEducator(item,['智能分析累计三次未通过'],issue);
+            return;
+          }
           save();
           renderConsults();
         }
@@ -923,12 +936,12 @@
       ...(transferReason?{transferReason}:{}),
       requirement:[history.text,...history.supplements.map(entry=>entry.text),item.otherRequirement,item.transferRequirement].filter(Boolean).join('\n'),
       requirementAttachments:item.attachments||[],preciseTime:item.timeRequirement==='precise'?item.preciseTime:null,
-      teacherStyles:item.teacherStyles||[],teacherGender:item.teacherGender||'',progress:item.progress||'',courses:item.courses.map(course=>({name:course.subject,item:consultCourseItem(course.system,course.item),system:course.system,board:course.board,grade:course.grade,module:course.module,hours:course.hours,mode:course.mode||'线下',campus:course.mode==='线上'?'':(course.campus||'雅仕校区'),studentLevel:course.studentLevel,studentResult:course.studentResult,teacherLevels:levelsByGroup.get(consultCourseGroupKey(course)),teacherDiscussed:course.teacherDiscussed,
+      teacherStyles:item.teacherStyles||[],teacherGender:item.teacherGender||'',progress:item.progress||'',courses:item.courses.map(course=>({coursesUid:course.coursesUid,campusCode:course.campusCode??course.campus_code,name:course.subject,item:consultCourseItem(course.system,course.item),system:course.system,board:course.board,grade:course.grade,module:course.module,hours:course.hours,mode:course.mode||'线下',campus:course.mode==='线上'?'':(course.campus||'雅仕校区'),studentLevel:course.studentLevel,studentResult:course.studentResult,teacherLevels:levelsByGroup.get(consultCourseGroupKey(course)),teacherDiscussed:course.teacherDiscussed,
         package:course.package,currentTeacher:course.currentTeacher||'',historicalTeacher:course.historicalTeacher||''}))}};
   }
 
   function consultPickerUrl(payload) {
-    return 'educator.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
+    return '教务端/index.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
   }
 
   function openConsultTeachers(item,{replaceAdvisorTeachers=false,processAssignedConsult=false,editPlan=false,manualDraft,manualReturn,openAnalysis=false}={}) {
@@ -2635,6 +2648,13 @@
     if(!item)return;
     if(event.data.type==='consult-analysis-attempts'&&salesConsultView){
       item.teacherAnalysisFailures=event.data.count;
+      if(item.teacherAnalysisFailures>=3&&canTransferConsult(item)){
+        if(event.data.supplements)item.supplements=event.data.supplements;
+        delete item.liveStrategy;
+        delete item.matchingReview;
+        transferToEducator(item,['智能分析累计三次未通过'],event.data.issue||'');
+        return;
+      }
       save();
       return;
     }
