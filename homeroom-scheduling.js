@@ -823,7 +823,7 @@
   }
 
   function schedulingFrameUrl(order,params){
-    return `教务端/index.html?${params}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+    return `educator.html?${params}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   }
 
   function openSelfScheduling(row,{resume=false}={}){
