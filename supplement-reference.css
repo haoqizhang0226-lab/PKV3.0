@@ -207,7 +207,7 @@
 }
 
 .renewal-submitted-requirements { margin: 0; padding: 18px; display: grid; gap: 12px; }
-.renewal-submitted-requirements > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 10px; }
+.renewal-submitted-requirements > div { display: grid; grid-template-columns: min(158px,40%) minmax(0,1fr); align-items: start; gap: 12px; }
 .renewal-submitted-requirements dt { color: #536780; }
 .renewal-submitted-requirements dd { min-width: 0; margin: 0; }
 .renewal-submitted-requirements .requirement-history-entries { white-space: pre-wrap; overflow-wrap: anywhere; }

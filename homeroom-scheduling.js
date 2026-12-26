@@ -321,7 +321,7 @@
     return true;
   }
 
-  const canTransferRenewalSnapshot=snapshot=>Boolean(snapshot?.fromTeacherPicker);
+  const canTransferRenewalSnapshot=snapshot=>Boolean(snapshot?.fromTeacherPicker||snapshot?.analysisLimitReached);
   function openRenewalTransfer(row,operation,snapshot){
     if(!canTransferRenewalSnapshot(snapshot)||!canTransferRenewal(renewals.find(item=>item.id===row.id)||row))return;
     openTransferDialog({
@@ -823,7 +823,7 @@
   }
 
   function schedulingFrameUrl(order,params){
-    return `educator.html?${params}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+    return `教务端/index.html?${params}#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   }
 
   function openSelfScheduling(row,{resume=false}={}){

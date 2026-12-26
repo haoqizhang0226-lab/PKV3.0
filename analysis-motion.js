@@ -1,7 +1,17 @@
 (() => {
   const active = new WeakMap();
   const successTimers = new WeakMap();
-  const analysisCopy = Object.freeze({title:'AI正在分析排课要求',description:'排课要求正在进行智能检测'});
+  const analysisCopy = Object.freeze({title:'AI正在分析排课要求',description:'正在解析排课要求'});
+  const detectionCopy = Object.freeze({title:'正在进行智能排课检测',description:'正在核对排课策略与可排时段'});
+
+  function writeStatus(layer,{title,description}) {
+    const status=layer.querySelector('.analysis-motion-status');
+    if(!status||!title)return;
+    status.querySelector('strong').textContent=title;
+    const detail=status.querySelector('p');
+    detail.textContent=description||'';
+    detail.hidden=!description;
+  }
 
   function cancelSuccessClose(host) {
     clearTimeout(successTimers.get(host));
@@ -50,12 +60,7 @@
       layer.innerHTML = '<div class="analysis-motion-wave" aria-hidden="true"></div><div class="analysis-motion-status" role="status" aria-live="polite"><span class="analysis-motion-spinner" aria-hidden="true"></span><strong></strong><p></p></div>';
       host.append(layer);
     }
-    if (title) {
-      layer.querySelector('strong').textContent = title;
-      const detail = layer.querySelector('p');
-      detail.textContent = description || '';
-      detail.hidden = !description;
-    }
+    if(title)writeStatus(layer,{title,description});
     let headerObserver;
     if (header) {
       const positionBelowHeader = () => {
@@ -94,5 +99,10 @@
   }
 
   const startAnalysis = (host, options) => start(host, {...options,...analysisCopy});
-  window.analysisMotion = {start, startAnalysis, analysisCopy, stop, reveal, closeAfterSuccess, cancelSuccessClose};
+  const startDetection = (host, options) => start(host, {...detectionCopy,...options});
+  function showDetection(host){
+    const layer=active.get(host)?.layer;
+    if(layer)writeStatus(layer,detectionCopy);
+  }
+  window.analysisMotion = {start, startAnalysis, startDetection, showDetection, analysisCopy, stop, reveal, closeAfterSuccess, cancelSuccessClose};
 })();

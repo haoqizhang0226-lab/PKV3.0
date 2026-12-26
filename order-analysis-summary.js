@@ -1,4 +1,17 @@
 (() => {
+  function strategyDateRange(strategy){
+    const stages=strategy?.global?.stages;
+    if(!stages?.length)return null;
+    const end=stages.at(-1).end;
+    return {start:stages[0].start,end:end??'',endMode:end==null?'FINISH_ALL':'SPECIFIED_DATE'};
+  }
+
+  function projectStrategyAnalysis(analysis,indexes,sourceCount){
+    const strategy=analysis?.strategy;
+    if(!Array.isArray(strategy?.courses)||strategy.courses.length!==sourceCount||!strategy.courses[0]?.stages)return analysis;
+    return {...analysis,strategy:{...strategy,courses:indexes.map(index=>strategy.courses[index])}};
+  }
+
   function schedulingAnalysisInput(submission, {requirement, supplements = [], scene = 'initial',
       change = submission.salesClassChange, preciseTime = submission.preciseTime} = {}) {
     const date = value => String(value || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || '';
@@ -6,45 +19,67 @@
       const parts = String(value || '').match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
       return parts ? parts[1].padStart(2, '0') + ':' + parts[2] : '';
     };
-    const nameOf = course => {
-      if (course.courses_name) return course.courses_name;
-      const site = course.campus;
-      const full = course.courseName || [course.item, course.subject || course.name, course.board, course.mode]
-        .filter(value => value && !['--','/','不限'].includes(value)).join('-');
-      if (course.mode === '线上' || full.split('-').includes('线上')) {
-        return site && full.endsWith('-' + site) ? full.slice(0, -site.length - 1) : full;
-      }
-      return site && !['/','--','不限'].includes(site) && !full.endsWith('-' + site) ? full + '-' + site : full;
+    const campusCodes={
+      '雅仕校区':'yashi','鸿寿校区':'hongshou','苏州校区':'suzhou','浦东校区':'pudong','舜元中心':'shunyuan',
+      '南山校区':'nanshan','望京校区':'wangjing','海淀校区':'haidian','苏悦校区':'suyue',
+      '时代校区':'shidai','长安国际校区':'changan','福田校区':'futian'
     };
-    const orderText = requirement ?? submission.originalTimeRequirement ?? submission.requirement ?? change?.requirement ?? '';
+    const courseLocation = course => {
+      const subject=course.subject||course.name;
+      const structured=course.item && subject && course.board && course.mode;
+      const full = course.courses_name || (!structured && course.courseName) || [course.item, subject, course.board, course.mode]
+        .filter(value => value && !['--','/','不限'].includes(value)).join('-');
+      const parts=String(full).match(/^(.*?)-(线上\/线下|线上|线下|OMO)(?:-(.+))?$/u);
+      const mode=course.mode==='线上'||parts?.[2]==='线上'?'线上':parts?.[2];
+      const site=[course.campus,course.roomCampus,parts?.[3]].find(value=>
+        typeof value==='string'&&value.trim()&&!['--','/','不限'].includes(value.trim()))?.trim()||'';
+      const explicitCode=course.campusCode??course.campus_code??course.campus?.code;
+      const code=explicitCode??(Object.hasOwn(campusCodes,site)?campusCodes[site]:/^[a-z0-9_]+(?:-[a-z0-9_]+)*$/i.test(site)?site:'DEMO_CAMPUS');
+      return {courses_name:parts?parts[1]+'-'+mode:String(full),campus:mode==='线上'?'':String(code).trim()||'DEMO_CAMPUS'};
+    };
+    const originalText = submission.originalTimeRequirement ?? submission.requirement ?? submission.selfClass?.description ?? '';
+    const replan = change?.types?.includes('取消重排');
+    const orderText = requirement ?? (scene==='initial'||replan ? originalText : change?.requirement ?? originalText);
+    const types = change?.types?.length ? change.types : [change?.type];
+    const subtypes = types.filter(type=>type && type!=='非换老师');
     const checking = scene === 'conditionCheck';
+    const targetCourses = submission.courses || [];
+    const usedUids = new Set(targetCourses.map(course => course.coursesUid));
+    function courseUid(course, index) {
+      if (course.coursesUid != null && course.coursesUid !== '') return course.coursesUid;
+      let value = 'course-' + (index + 1);
+      while (usedUids.has(value)) value += '-demo';
+      usedUids.add(value);
+      return value;
+    }
     const business = checking ? {
-      change_type: [...new Set((change?.types?.length ? change.types : [change?.type === 'teacher' ? '换老师' : change?.type]).filter(Boolean))].join('/'),
-      change_text: orderText
+      change_type: [...new Set((subtypes.length?subtypes:types).map(type=>['teacher','更换老师','变更老师'].includes(type)?'换老师':type))].join('/'),
+      change_text: String(orderText)
     } : {
-      courses: (submission.courses || []).map(course => ({
-        courses_name: nameOf(course), courses_hours: Number(course.courses_hours ?? course.hours)
+      courses: targetCourses.map((course,index) => ({
+        coursesUid: courseUid(course,index),
+        ...courseLocation(course), courses_hours: Number(course.courses_hours ?? course.course_hours ?? course.hours)
       })),
-      order_text: [orderText, preciseTime ? preciseDescription(preciseTime) : ''].filter(Boolean).join('\n'),
+      order_text: [...new Set([orderText, preciseTime && (scene==='initial'||replan) ? preciseDescription(preciseTime) : ''].filter(Boolean))].join('\n'),
       start: date(submission.start),
       end: submission.endMode === 'SPECIFIED_DATE' ? date(submission.end) : 'UNTIL_COMPLETE'
     };
-    if (scene === 'change') business.original_lessons = (change?.original || []).map(lesson => {
+    if (scene === 'change') business.original_lessons = (change?.original || submission.original_lessons || []).map(lesson => {
       const [from,to] = String(lesson.time || lesson.slot || '').split(/\s*[-‐‑‒–—−~～至]\s*/u);
       return {
-        courses_name: nameOf({...lesson, courseName:lesson.courseName || lesson.course}),
+        ...courseLocation({...lesson, courseName:lesson.courseName || lesson.course?.name || lesson.course}),
         lesson_date: date(lesson.lesson_date || lesson.date),
         start_time: time(lesson.start_time || lesson.startTime || lesson.start) || time(from),
         end_time: time(lesson.end_time || lesson.endTime || lesson.end) || time(to)
       };
     });
-    const attachments = submission.requirementAttachments ?? (checking ? change?.attachments : submission.selfClass?.uploaded) ?? [];
+    const attachments = (scene==='initial'?null:change?.attachments) ?? submission.requirementAttachments ?? (scene==='initial'?submission.selfClass?.uploaded:null) ?? [];
     const followups = supplements.map(entry => typeof entry === 'string' ? {text:entry} : entry)
-      .filter(entry => entry?.text?.trim() || entry?.attachments?.length)
+      .filter(entry => (entry?.supplement_text??entry?.text)?.trim() || entry?.attachments?.length)
       .map((entry,index) => ({
         supplement_order:index+1,
         confirmation_message:typeof (entry.confirmation_message ?? entry.analysis) === 'string' ? (entry.confirmation_message ?? entry.analysis) : '',
-        supplement_text:entry.text || '',
+        supplement_text:entry.supplement_text ?? entry.text ?? '',
         attachments:entry.attachments || []
       }));
     return {scene,business,attachments,supplements:followups};
@@ -62,18 +97,19 @@
         prompt=window.schedulingAiRules?.promptFor(scene)??saved?.[scene]??(scene==='conditionCheck'?saved?.homeroomChange:undefined);
       } catch { /* 使用已确认的默认提示词。 */ }
       const record=window.schedulingAiCallLog?.start({scene,source:'ark',input:{...input,prompt}});
-      try {
-        const {audit,...result}=await window.arkDirect.request(input,prompt);
-        if (result.error) {
-          record?.('ERROR',audit?.output||result,audit?.input);
-          throw Object.assign(new Error(result.error),{code:'ARK_REQUEST_FAILED'});
-        }
-        record?.(result.questions.length?'NOT_PASS':'PASS',audit?.output||result,audit?.input);
-        return result;
-      } catch(error){
-        record?.('ERROR',{error:error.message});
-        throw error;
-      }
+    const response=await window.arkDirect.request(input,prompt).catch(error=>{
+      record?.('ERROR',{error:error.message});
+      throw error;
+    });
+    const {audit,...result}=response;
+    const output=audit?.normalized||audit?.validation?{
+      '方舟原始输出':audit.output,
+      ...(audit.normalized?{'转换后的排课策略':audit.normalized}:{}),
+      ...(audit.validation?{'本地排课校验':audit.validation}:{})
+    }:audit?.output??result;
+    record?.(result.error?'ERROR':result.questions.length?'NOT_PASS':'PASS',output,audit?.input);
+    if(result.error)throw Object.assign(new Error(result.error),{code:'ARK_REQUEST_FAILED'});
+    return result;
   }
   Object.defineProperty(window,'requestSchedulingAnalysis',{configurable:true,get(){
     return window.arkDirect?.isConfigured()?requestSchedulingAnalysis:undefined;
@@ -199,13 +235,15 @@
       (images?'<div class="self-class-requirement-images">'+images+'</div>':'');
     return '<div class="requirement-history-entry is-original">'+(content||!media?'<p>'+esc(content||'--')+'</p>':'')+media+'</div>';
   }
-  function historyMarkup(label,{text='',attachments=[],supplements=[],descriptionList=false,previewStudentSchedule=false,showImages=false}={}){
+  function historyMarkup(label,{text='',attachments=[],supplements=[],descriptionList=false,previewStudentSchedule=false,showImages=false,includeOriginal=true}={}){
     const heading=descriptionList?'dt':'strong';
     const body=descriptionList?'dd':'div';
     const preview=previewStudentSchedule?window.studentTimetablePreview?.buttonMarkup||'':'';
     const history=supplements.filter(hasContent).map((entry,index)=>
       renderHistoryEntry(entry,{round:entry?.round??index+1,showImages})).join('');
-    return `<div class="requirement-history"><${heading} class="requirement-history-title">${esc(label)}${preview}</${heading}><${body} class="requirement-history-entries">${renderHistoryEntry({text,attachments},{showImages})}${history}</${body}></div>`;
+    const entries=includeOriginal?renderHistoryEntry({text,attachments},{showImages})+history:
+      history||'<p class="requirement-history-entry">暂无智能分析记录</p>';
+    return `<div class="requirement-history">${label||preview?`<${heading} class="requirement-history-title">${esc(label)}${preview}</${heading}>`:''}<${body} class="requirement-history-entries">${entries}</${body}></div>`;
   }
   function schedulingRequirementMarkup(label,submission,supplements,{previewStudentSchedule,descriptionList,showImages,fallbackText='',fallbackAttachments=[]}={}){
     return historyMarkup(label,{
@@ -426,5 +464,5 @@
   document.addEventListener('DOMContentLoaded',()=>{
     document.querySelectorAll('[data-demo-analysis-hint]').forEach(host=>{host.innerHTML=demoAnalysisHint(host.dataset.demoAnalysisHint);});
   },{once:true});
-  window.orderAnalysisSummary={demoAnalysisExamples,demoAnalysisFailure,demoAnalysisMatch,latestAnalysisRequirement,demoAnalysisHint,render,renderStudentInformation,analysisStatusMarkup,fieldGroups,selfClassDetailGroups,historyMarkup,changeRequirementText,changeRequirementMarkup,otherRequirements,preciseDescription,inheritedSupplementsMarkup,readInheritedSupplements,isDateGuidanceIssue,isPlaceholderChangeRequirement,followupGuidanceMarkup,completeOrderRequirements,consultTypeLabel,consultCustomerNumber,consultCourseGroupSummary};
+  window.orderAnalysisSummary={schedulingAnalysisInput,strategyDateRange,projectStrategyAnalysis,demoAnalysisExamples,demoAnalysisFailure,demoAnalysisMatch,latestAnalysisRequirement,demoAnalysisHint,render,renderStudentInformation,analysisStatusMarkup,fieldGroups,selfClassDetailGroups,historyMarkup,changeRequirementText,changeRequirementMarkup,otherRequirements,preciseDescription,inheritedSupplementsMarkup,readInheritedSupplements,isDateGuidanceIssue,isPlaceholderChangeRequirement,followupGuidanceMarkup,completeOrderRequirements,consultTypeLabel,consultCustomerNumber,consultCourseGroupSummary};
 })();
