@@ -22,139 +22,139 @@
   const dated = (stage, allowOpenEnd = true) => stage && validDate(stage.start) &&
     (allowOpenEnd && stage.end === null || validDate(stage.end) && stage.end >= stage.start);
   const timed = rule => rule && Array.isArray(rule.days) && rule.days.length > 0 &&
-    (!rule.days.includes('DAILY')||rule.days.length===1) && rule.days.every(day => days.has(day)) && timePattern.test(rule.start_time) &&
-    timePattern.test(rule.end_time) && rule.start_time < rule.end_time;
+    (!rule.days.includes('DAILY')||rule.days.length===1) && rule.days.every(day => days.has(day)) && timePattern.test(rule.startTime) &&
+    timePattern.test(rule.endTime) && rule.startTime < rule.endTime;
   const listOf = (list, predicate) => Array.isArray(list) && list.every(predicate);
   const keysAre = (object, ...fields) => object && Object.keys(object).length === fields.length &&
     fields.every(field => Object.hasOwn(object, field));
-  const validCampus = ({courses_name,campus}) => typeof campus==='string' &&
-    (courses_name.endsWith('-线上')?campus==='':campus.trim().length>0);
+  const validCampus = ({courseName,campus}) => typeof campus==='string' &&
+    (courseName.endsWith('-线上')?campus==='':campus.trim().length>0);
 
   function validCourseStage(stage) {
-    if (!dated(stage) || !optionalCap(stage.week_max) || !nonNegativeInt(stage.day_max) ||
-        !listOf(stage.availability_range?.windows, timed) ||
-        !listOf(stage.slot_requirements, item => timed(item) && ['FIXED','PREFERRED'].includes(item.type)) ||
+    if (!dated(stage) || !optionalCap(stage.weekMax) || !nonNegativeInt(stage.dayMax) ||
+        !listOf(stage.availabilityRange?.windows, timed) ||
+        !listOf(stage.slotRequirements, item => timed(item) && ['FIXED','PREFERRED'].includes(item.type)) ||
         !listOf(stage.blocked, item => dated(item) && timed(item))) return false;
     switch (stage.mode) {
       case 'FREQUENCY': return ['WEEK','BIWEEK'].includes(stage.cycle) &&
-        nonNegativeInt(stage.freq_min) && nonNegativeInt(stage.freq_max) && stage.freq_min <= stage.freq_max &&
-        (stage.cycle !== 'WEEK' || stage.week_max === stage.freq_max);
-      case 'LESSON_COUNT': return Number.isInteger(stage.lesson_count) && stage.lesson_count > 0;
+        nonNegativeInt(stage.freqMin) && nonNegativeInt(stage.freqMax) && stage.freqMin <= stage.freqMax &&
+        (stage.cycle !== 'WEEK' || stage.weekMax === stage.freqMax);
+      case 'LESSON_COUNT': return Number.isInteger(stage.lessonCount) && stage.lessonCount > 0;
       case 'UNTIL_REMAINING': return true;
       default: return false;
     }
   }
 
   function validStrategy(result,courses) {
-    return keysAre(result,'analysis_status','global','courses') && typeof result.global?.summary === 'string' &&
-      listOf(result.global.stages, stage => dated(stage) && optionalCap(stage.week_max) &&
-        optionalCap(stage.day_max) && ['CROSS','RANDOM'].includes(stage.multi_mode)) &&
+    return keysAre(result,'analysisStatus','global','courses') && typeof result.global?.summary === 'string' &&
+      listOf(result.global.stages, stage => dated(stage) && optionalCap(stage.weekMax) &&
+        optionalCap(stage.dayMax) && ['CROSS','RANDOM'].includes(stage.multiMode)) &&
       result.global.stages.length > 0 && Array.isArray(result.courses) && result.courses.length === courses.length &&
       result.courses.every((course,index) =>
-        course?.coursesUid === courses[index].coursesUid &&
+        course?.courseUid === courses[index].courseUid &&
         course?.campus === courses[index].campus &&
-        course?.courses_name === courses[index].courses_name && typeof course.summary === 'string' &&
-        Number.isFinite(course.courses_hours) && course.courses_hours > 0 &&
-        course.courses_hours <= courses[index].courses_hours &&
-        validLessonHours(course.lesson_hours) &&
+        course?.courseName === courses[index].courseName && typeof course.summary === 'string' &&
+        Number.isFinite(course.courseHours) && course.courseHours > 0 &&
+        course.courseHours <= courses[index].courseHours &&
+        validLessonHours(course.lessonHours) &&
         listOf(course.stages,validCourseStage) && course.stages.length > 0);
   }
 
   // Only convert the known single-stage wire format. Never discard unknown constraints.
   function expandFlatStrategy(raw,input){
     const g=raw.global;
-    if(!g || !Object.hasOwn(g,'start_date') || g.stages)return null;
+    if(!g || !Object.hasOwn(g,'startDate') || g.stages)return null;
     const fail=reason=>{throw new Error('方舟返回的排课策略无法安全转换，'+reason+'。请重新分析。');};
     const only=(obj,fields)=>obj&&Object.keys(obj).every(key=>fields.includes(key));
     const targets=input.business.courses;
     const supplements=input.supplements||[];
-    const texts=[input.business.order_text,...supplements.map(item=>item.supplement_text)];
+    const texts=[input.business.orderText,...supplements.map(item=>item.supplementText)];
     // Flat output has no way to represent dated exceptions, stage changes, or fixed slots.
     if(input.attachments?.length||supplements.some(item=>item.attachments?.length)||
        texts.some(text=>/禁排|不可排|不能上课|不上课|停排|不安排|排除|除外|固定|分阶段|从.+起改/u.test(text))){
       fail('当前要求含附件、固定时段或可能涉及阶段和例外，请返回完整分阶段策略');
     }
-    if(!keysAre(raw,'analysis_status','global','courses')||
-       !only(g,['start_date','end_date','summary','day_max','week_max','multi_mode'])||
+    if(!keysAre(raw,'analysisStatus','global','courses')||
+       !only(g,['startDate','endDate','summary','dayMax','weekMax','multiMode'])||
        !Array.isArray(raw.courses)||raw.courses.length!==targets.length)fail('全局字段或课程数量不匹配');
-    const dates={start:g.start_date,end:g.end_date==='UNTIL_COMPLETE'?null:g.end_date};
+    const dates={start:g.startDate,end:g.endDate==='UNTIL_COMPLETE'?null:g.endDate};
     if(!dated(dates))fail('全局起止日期无效');
-    const globalStage={...dates,week_max:g.week_max??null,day_max:g.day_max??null,multi_mode:g.multi_mode??'RANDOM'};
+    const globalStage={...dates,weekMax:g.weekMax??null,dayMax:g.dayMax??null,multiMode:g.multiMode??'RANDOM'};
     const dayMap={WEEKDAY:['MON','TUE','WED','THU','FRI'],WEEKEND:['SAT','SUN'],DAILY:['DAILY']};
     const used=new Set();
     const courses=targets.map(target=>{
-      const name=target.courses_name;
+      const name=target.courseName;
       const matches=raw.courses.filter(c=>{
-        if (!c || (Object.hasOwn(c,'coursesUid') && c.coursesUid!==target.coursesUid)) return false;
+        if (!c || (Object.hasOwn(c,'courseUid') && c.courseUid!==target.courseUid)) return false;
         if (Object.hasOwn(c,'campus') && c.campus!==target.campus) return false;
-        return c.courses_name===name || (
-          c.campus===target.campus && typeof c.courses_name==='string' &&
-          c.courses_name.replace(/(-(线上|线下|OMO))-.+$/u,'$1')===name
+        return c.courseName===name || (
+          c.campus===target.campus && typeof c.courseName==='string' &&
+          c.courseName.replace(/(-(线上|线下|OMO))-.+$/u,'$1')===name
         );
       });
       if(matches.length!==1||used.has(matches[0]))fail(name+' 无法唯一匹配课程和校区');
       const c=matches[0];
       used.add(c);
-      if(!only(c,['coursesUid','courses_name','campus','summary','courses_hours','lesson_hours','frequency_type','cycle','freq_min','freq_max','week_max','day_max','time_windows'])||
-         c.frequency_type!=='FREQUENCY'||!Array.isArray(c.time_windows)||!c.time_windows.length)fail(name+' 缺少频次时段或含未识别的限制');
+      if(!only(c,['courseUid','courseName','campus','summary','courseHours','lessonHours','frequencyType','cycle','freqMin','freqMax','weekMax','dayMax','timeWindows'])||
+         c.frequencyType!=='FREQUENCY'||!Array.isArray(c.timeWindows)||!c.timeWindows.length)fail(name+' 缺少频次时段或含未识别的限制');
       const windows=[],slots=[];
-      for(const w of c.time_windows){
-        if(!only(w,['day_type','start','end','preferred'])||!Object.hasOwn(dayMap,w.day_type)||
-           (w.preferred!==undefined&&typeof w.preferred!=='boolean'))fail(name+' 的 time_windows 不完整');
-        const window={days:dayMap[w.day_type],start_time:w.start,end_time:w.end};
+      for(const w of c.timeWindows){
+        if(!only(w,['dayType','start','end','preferred'])||!Object.hasOwn(dayMap,w.dayType)||
+           (w.preferred!==undefined&&typeof w.preferred!=='boolean'))fail(name+' 的 timeWindows 不完整');
+        const window={days:dayMap[w.dayType],startTime:w.start,endTime:w.end};
         if(!timed(window))fail(name+' 的时段无效');
         windows.push(window);
         if(w.preferred)slots.push({type:'PREFERRED',...window});
       }
-      const lessonHours = Array.isArray(c.lesson_hours) ? c.lesson_hours : [c.lesson_hours];
-      if(!validLessonHours(lessonHours))fail(name+' 的 lesson_hours 应只包含一个正数，例如 [2]');
+      const lessonHours = Array.isArray(c.lessonHours) ? c.lessonHours : [c.lessonHours];
+      if(!validLessonHours(lessonHours))fail(name+' 的 lessonHours 应只包含一个正数，例如 [2]');
       const [duration] = lessonHours;
-      let hours=c.courses_hours;
+      let hours=c.courseHours;
       if(hours===undefined){
         if(input.scene!=='initial'||dates.end!==null||input.business.end!=='UNTIL_COMPLETE'||
            texts.some(t=>/只排|仅排|总共|合计|共排|(?:先|本次|这次|一共)\s*(?:安排|排|上)?\s*[\d一二三四五六七八九十两]+\s*(?:节|课时)/u.test(t)))
-          fail(name+' 缺少本次目标课时 courses_hours');
-        hours=Number((Math.floor(target.courses_hours/duration+1e-9)*duration).toFixed(8));
+          fail(name+' 缺少本次目标课时 courseHours');
+        hours=Number((Math.floor(target.courseHours/duration+1e-9)*duration).toFixed(8));
       }
-      const stage={...dates,mode:'FREQUENCY',cycle:c.cycle,freq_min:c.freq_min,freq_max:c.freq_max,
-        week_max:c.week_max??(c.cycle==='WEEK'?c.freq_max:null),day_max:c.day_max??1,
-        availability_range:{windows},slot_requirements:slots,blocked:[]};
-      if(!validCourseStage(stage)||!Number.isFinite(hours)||hours<=0||hours>target.courses_hours)fail(name+' 的课时或频次无效');
-      const times=c.time_windows.map(w=>({WEEKDAY:'工作日',WEEKEND:'周末',DAILY:'每天'})[w.day_type]+(w.preferred?'优先':'')+w.start+'–'+w.end);
-      return {coursesUid:target.coursesUid,courses_name:name,campus:target.campus,courses_hours:hours,lesson_hours:lessonHours,stages:[stage],
-        summary:c.summary||[name,hours+'课时','每节'+duration+'课时',(c.cycle==='WEEK'?'每周':'每两周')+c.freq_min+'–'+c.freq_max+'节',...times].join('，')};
+      const stage={...dates,mode:'FREQUENCY',cycle:c.cycle,freqMin:c.freqMin,freqMax:c.freqMax,
+        weekMax:c.weekMax??(c.cycle==='WEEK'?c.freqMax:null),dayMax:c.dayMax??1,
+        availabilityRange:{windows},slotRequirements:slots,blocked:[]};
+      if(!validCourseStage(stage)||!Number.isFinite(hours)||hours<=0||hours>target.courseHours)fail(name+' 的课时或频次无效');
+      const times=c.timeWindows.map(w=>({WEEKDAY:'工作日',WEEKEND:'周末',DAILY:'每天'})[w.dayType]+(w.preferred?'优先':'')+w.start+'–'+w.end);
+      return {courseUid:target.courseUid,courseName:name,campus:target.campus,courseHours:hours,lessonHours:lessonHours,stages:[stage],
+        summary:c.summary||[name,hours+'课时','每节'+duration+'课时',(c.cycle==='WEEK'?'每周':'每两周')+c.freqMin+'–'+c.freqMax+'节',...times].join('，')};
     });
-    const summary=g.summary||[dates.start+'起',dates.end?'至'+dates.end:'排完全部课程',g.day_max!=null?'每天最多'+g.day_max+'节':'',
-      g.week_max!=null?'每周最多'+g.week_max+'节':'',globalStage.multi_mode==='CROSS'?'交叉排课':'随机排课'].filter(Boolean).join('，');
-    return {analysis_status:'PASS',global:{summary,stages:[globalStage]},courses};
+    const summary=g.summary||[dates.start+'起',dates.end?'至'+dates.end:'排完全部课程',g.dayMax!=null?'每天最多'+g.dayMax+'节':'',
+      g.weekMax!=null?'每周最多'+g.weekMax+'节':'',globalStage.multiMode==='CROSS'?'交叉排课':'随机排课'].filter(Boolean).join('，');
+    return {analysisStatus:'PASS',global:{summary,stages:[globalStage]},courses};
   }
 
   function validateInput({scene,business}) {
     if (scene === 'conditionCheck') {
-      if(!keysAre(business,'change_type','change_text')||typeof business.change_text!=='string')throw new Error('变更检测入参不完整。');
-      if (!business.change_type?.trim()) throw new Error('请先选择变更类型。');
+      if(!keysAre(business,'changeType','changeText')||typeof business.changeText!=='string')throw new Error('变更检测入参不完整。');
+      if (!business.changeType?.trim()) throw new Error('请先选择变更类型。');
       return;
     }
-    if(!keysAre(business,'courses','order_text','start','end',...(scene==='change'?['original_lessons']:[])) || typeof business.order_text!=='string')throw new Error('排课分析入参不完整。');
+    if(!keysAre(business,'courses','orderText','start','end',...(scene==='change'?['originalLessons']:[])) || typeof business.orderText!=='string')throw new Error('排课分析入参不完整。');
     if (!Array.isArray(business.courses)||!business.courses.length || business.courses.some(course =>
-      !keysAre(course,'coursesUid','courses_name','campus','courses_hours') ||
-      !(typeof course.coursesUid==='string' && course.coursesUid.trim() || Number.isSafeInteger(course.coursesUid)) ||
-      typeof course.courses_name!=='string'|| !course.courses_name.trim() || !validCampus(course) ||
-      !Number.isFinite(course.courses_hours) || course.courses_hours <= 0)) {
+      !keysAre(course,'courseUid','courseName','campus','courseHours') ||
+      !(typeof course.courseUid==='string' && course.courseUid.trim() || Number.isSafeInteger(course.courseUid)) ||
+      typeof course.courseName!=='string'|| !course.courseName.trim() || !validCampus(course) ||
+      !Number.isFinite(course.courseHours) || course.courseHours <= 0)) {
       throw new Error('请确认目标课程及课时后重试。');
     }
-    if(new Set(business.courses.map(course=>course.coursesUid)).size!==business.courses.length){
-      throw new Error('本次目标课程的 coursesUid 重复，请核对课程标识。');
+    if(new Set(business.courses.map(course=>course.courseUid)).size!==business.courses.length){
+      throw new Error('本次目标课程的 courseUid 重复，请核对课程标识。');
     }
     if (!validDate(business.start) ||
       business.end !== 'UNTIL_COMPLETE' && (!validDate(business.end) || business.end < business.start)) {
       throw new Error('请确认开结课日期后重试。');
     }
-    if (scene==='change' && !business.original_lessons?.length) throw new Error('请确认本次变更涉及的原课节。');
-    if (business.original_lessons?.some(lesson => !keysAre(lesson,'courses_name','campus','lesson_date','start_time','end_time') ||
-        typeof lesson.courses_name!=='string'||!lesson.courses_name.trim()||!validCampus(lesson)||
-        !validDate(lesson.lesson_date) || !timePattern.test(lesson.start_time) ||
-        !timePattern.test(lesson.end_time) || lesson.start_time >= lesson.end_time)) {
+    if (scene==='change' && !business.originalLessons?.length) throw new Error('请确认本次变更涉及的原课节。');
+    if (business.originalLessons?.some(lesson => !keysAre(lesson,'courseName','campus','lessonDate','startTime','endTime') ||
+        typeof lesson.courseName!=='string'||!lesson.courseName.trim()||!validCampus(lesson)||
+        !validDate(lesson.lessonDate) || !timePattern.test(lesson.startTime) ||
+        !timePattern.test(lesson.endTime) || lesson.startTime >= lesson.endTime)) {
       throw new Error('原课节的日期或上下课时间不完整，请确认后重试。');
     }
   }
@@ -170,9 +170,9 @@
       const [stage]=course.stages;
       if(course.stages.length!==1||stage.start!==global.start||stage.end!==null||
          stage.mode!=='FREQUENCY'||stage.cycle!=='WEEK')continue;
-      minimum+=Math.min(stage.freq_min,Math.floor(course.courses_hours/course.lesson_hours[0]+1e-9));
+      minimum+=Math.min(stage.freqMin,Math.floor(course.courseHours/course.lessonHours[0]+1e-9));
     }
-    const maximum=Math.min(global.week_max??Infinity,(global.day_max??Infinity)*7);
+    const maximum=Math.min(global.weekMax??Infinity,(global.dayMax??Infinity)*7);
     if(minimum<=maximum)return '';
     return '各科每周最低合计需要 '+minimum+' 节，但全局限制每周最多 '+maximum+
       ' 节。请降低部分科目的每周最低频次，或提高全局日／周上限。';
@@ -209,16 +209,28 @@
       ? {...part,image_url:{url:'[本地图片，已发送]'}} : part)};
   }
 
+
+  // The workbench and persisted solver drafts use the original field names.
+  let internalFields;
+  function renameFields(value, names) {
+    if (Array.isArray(value)) return value.map(item=>renameFields(item,names));
+    if (!value || typeof value !== 'object' || value instanceof Blob) return value;
+    return Object.fromEntries(Object.entries(value).map(([key,item])=>[
+      Object.hasOwn(names,key) ? names[key] : key, renameFields(item,names)
+    ]));
+  }
+  const toWire = value=>renameFields(value,globalThis.legacyPromptFields);
+  function toWorkbench(value) {
+    internalFields ??= Object.fromEntries(
+      Object.entries(globalThis.legacyPromptFields).map(([oldKey,key])=>[key,oldKey])
+    );
+    return renameFields(value,internalFields);
+  }
+
   function systemMessage(template,scene) {
-    const checking = scene === 'conditionCheck';
     const date = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
-    const format = checking
-      ? 'PASS 仅包含 analysis_status 和空字符串 confirmation_message。'
-      : 'PASS 仅包含 analysis_status、global 和 courses。输出 courses[].coursesUid、courses_name、campus 必须与同一目标课程入参一致。campus 是独立的校区代码字段，线上保留空字符串。courses_name 不拼接校区。每门课 lesson_hours 输出只含一个正数的 JSON 数组，例如 [2]。有多个有效时长时只保留最长值。FREQUENCY 且 cycle=WEEK 时，科目 week_max 必须等于 freq_max。科目 day_max 未指定填 1。';
-    const contract = '最终 PRD 接口约定：每轮补充使用 supplement_order、confirmation_message、supplement_text，confirmation_message 是上一轮待确认项。' +
-      format + ' NOT_PASS 仅包含 analysis_status 和非空 confirmation_message。不输出 check_type。此约定优先于旧提示词中的字段或示例。';
     const prompt = globalThis.prepareSchedulingPrompt?.(scene,template) ?? template;
-    return {role:'system',content:[prompt.replaceAll('{{analysis_date}}',date),contract].join('\n\n')};
+    return {role:'system',content:prompt.replaceAll('{{analysisDate}}',date)};
   }
 
   async function buildMessages(input,template) {
@@ -229,8 +241,8 @@
       systemMessage(template,input.scene),
       ...await Promise.all([
         userMessage(checking ? input.business : [input.business],input.attachments),
-        ...(input.supplements||[]).map(({attachments,confirmation_message='',supplement_text},index) =>
-          userMessage([{supplement_order:index+1,confirmation_message,supplement_text}],attachments))
+        ...(input.supplements||[]).map(({attachments,confirmationMessage='',supplementText},index) =>
+          userMessage([{supplementOrder:index+1,confirmationMessage,supplementText}],attachments))
       ])
     ];
   }
@@ -251,12 +263,13 @@
       if (completion?.finish_reason !== 'stop') return {audit,error:'火山方舟未返回完整分析结果，请重试。'};
       let result = JSON.parse(completion.message.content);
       audit.output = result;
-      if (result?.analysis_status === 'NOT_PASS' && keysAre(result,'analysis_status','confirmation_message') &&
-        typeof result.confirmation_message === 'string' && result.confirmation_message.trim()) {
-        return {audit,questions:[result.confirmation_message]};
+      result = toWire(result);
+      if (result?.analysisStatus === 'NOT_PASS' && keysAre(result,'analysisStatus','confirmationMessage') &&
+        typeof result.confirmationMessage === 'string' && result.confirmationMessage.trim()) {
+        return {audit,questions:[result.confirmationMessage]};
       }
-      if (result?.analysis_status === 'PASS') {
-        if (checking && keysAre(result,'analysis_status','confirmation_message') && result.confirmation_message === '') return {audit,questions:[]};
+      if (result?.analysisStatus === 'PASS') {
+        if (checking && keysAre(result,'analysisStatus','confirmationMessage') && result.confirmationMessage === '') return {audit,questions:[]};
         if(!checking){
           try{
             const expanded=expandFlatStrategy(result,input);
@@ -266,16 +279,16 @@
         if (!checking && validStrategy(result,input.business.courses)){
           const question=weeklyCapacityQuestion(result);
           if(question){
-            audit.validation={analysis_status:'NOT_PASS',confirmation_message:question};
+            audit.validation={analysisStatus:'NOT_PASS',confirmationMessage:question};
             return {audit,questions:[question]};
           }
           return {audit,questions:[],strategy:{global:result.global,courses:result.courses}};
         }
       }
-      const issue=!checking&&Array.isArray(result?.courses)&&result.courses.some((c,index)=>c?.coursesUid!==input.business.courses[index]?.coursesUid)?'输出的 coursesUid 与入参不一致':
+      const issue=!checking&&Array.isArray(result?.courses)&&result.courses.some((c,index)=>c?.courseUid!==input.business.courses[index]?.courseUid)?'输出的 courseUid 与入参不一致':
         !checking&&Array.isArray(result?.courses)&&result.courses.some((c,index)=>c?.campus!==input.business.courses[index]?.campus)?'输出的 campus 与入参不一致':
-        !checking&&Array.isArray(result?.courses)&&result.courses.some(c=>!validLessonHours(c?.lesson_hours))?'lesson_hours 应为只含一个正数的数组，例如 [2]':
-        !checking&&Array.isArray(result?.courses)&&result.courses.some(c=>Array.isArray(c?.stages)&&c.stages.some(s=>s?.mode==='FREQUENCY'&&s.cycle==='WEEK'&&s.week_max!==s.freq_max))?'每周频次上限与科目周上限不一致':'请查看 AI 调用记录';
+        !checking&&Array.isArray(result?.courses)&&result.courses.some(c=>!validLessonHours(c?.lessonHours))?'lessonHours 应为只含一个正数的数组，例如 [2]':
+        !checking&&Array.isArray(result?.courses)&&result.courses.some(c=>Array.isArray(c?.stages)&&c.stages.some(s=>s?.mode==='FREQUENCY'&&s.cycle==='WEEK'&&s.weekMax!==s.freqMax))?'每周频次上限与科目周上限不一致':'请查看 AI 调用记录';
       return {audit,error:'火山方舟返回的分析格式无效，'+issue+'。请重新分析。'};
     } catch(error) {
       return {audit,error:error.name==='TimeoutError'?'火山方舟分析超时，请重试。':
@@ -291,7 +304,7 @@
     return sendAnalysis(input,await buildMessages(input,template),configuration);
   }
 
-  globalThis.arkSchedulingTransport=Object.freeze({defaultModel,buildMessages,sendAnalysis});
+  globalThis.arkSchedulingTransport=Object.freeze({defaultModel,buildMessages,sendAnalysis,toWire,toWorkbench});
   if(typeof window==='undefined')return;
   window.arkDirect={isConfigured:()=>Boolean(settings()),request};
 

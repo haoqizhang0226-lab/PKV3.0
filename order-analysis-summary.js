@@ -43,7 +43,7 @@
     const types = change?.types?.length ? change.types : [change?.type];
     const subtypes = types.filter(type=>type && type!=='非换老师');
     const checking = scene === 'conditionCheck';
-    const targetCourses = submission.courses || [];
+    const targetCourses = (submission.courses || []).map(course=>({...course,coursesUid:course.courseUid??course.coursesUid,courses_hours:course.courseHours??course.courses_hours}));
     const usedUids = new Set(targetCourses.map(course => course.coursesUid));
     function courseUid(course, index) {
       if (course.coursesUid != null && course.coursesUid !== '') return course.coursesUid;
@@ -64,29 +64,30 @@
       start: date(submission.start),
       end: submission.endMode === 'SPECIFIED_DATE' ? date(submission.end) : 'UNTIL_COMPLETE'
     };
-    if (scene === 'change') business.original_lessons = (change?.original || submission.original_lessons || []).map(lesson => {
+    if (scene === 'change') business.original_lessons = (change?.original || submission.originalLessons || submission.original_lessons || []).map(lesson => {
       const [from,to] = String(lesson.time || lesson.slot || '').split(/\s*[-‐‑‒–—−~～至]\s*/u);
       return {
         ...courseLocation({...lesson, courseName:lesson.courseName || lesson.course?.name || lesson.course}),
-        lesson_date: date(lesson.lesson_date || lesson.date),
+        lesson_date: date(lesson.lessonDate || lesson.lesson_date || lesson.date),
         start_time: time(lesson.start_time || lesson.startTime || lesson.start) || time(from),
         end_time: time(lesson.end_time || lesson.endTime || lesson.end) || time(to)
       };
     });
     const attachments = (scene==='initial'?null:change?.attachments) ?? submission.requirementAttachments ?? (scene==='initial'?submission.selfClass?.uploaded:null) ?? [];
     const followups = supplements.map(entry => typeof entry === 'string' ? {text:entry} : entry)
-      .filter(entry => (entry?.supplement_text??entry?.text)?.trim() || entry?.attachments?.length)
+      .filter(entry => (entry?.supplementText??entry?.supplement_text??entry?.text)?.trim() || entry?.attachments?.length)
       .map((entry,index) => ({
-        supplement_order:index+1,
-        confirmation_message:typeof (entry.confirmation_message ?? entry.analysis) === 'string' ? (entry.confirmation_message ?? entry.analysis) : '',
-        supplement_text:entry.supplement_text ?? entry.text ?? '',
+        supplementOrder:index+1,
+        confirmationMessage:typeof (entry.confirmationMessage ?? entry.confirmation_message ?? entry.analysis) === 'string' ? (entry.confirmationMessage ?? entry.confirmation_message ?? entry.analysis) : '',
+        supplementText:entry.supplementText ?? entry.supplement_text ?? entry.text ?? '',
         attachments:entry.attachments || []
       }));
-    return {scene,business,attachments,supplements:followups};
+    return {scene,business:window.arkSchedulingTransport.toWire(business),attachments,supplements:followups};
   }
   window.startDemoSchedulingAnalysis=(submission,options)=>{
     const input=schedulingAnalysisInput(submission,options);
-    return window.schedulingAiCallLog?.start({scene:input.scene,source:'demo',input})||(()=>{});
+    const finish=window.schedulingAiCallLog?.start({scene:input.scene,source:'demo',input});
+    return (status,output)=>finish?.(status,window.arkSchedulingTransport.toWire(output));
   };
   async function requestSchedulingAnalysis(submission, options = {}) {
       const input=schedulingAnalysisInput(submission,options);
@@ -109,6 +110,7 @@
     }:audit?.output??result;
     record?.(result.error?'ERROR':result.questions.length?'NOT_PASS':'PASS',output,audit?.input);
     if(result.error)throw Object.assign(new Error(result.error),{code:'ARK_REQUEST_FAILED'});
+    if(result.strategy)result.strategy=window.arkSchedulingTransport.toWorkbench(result.strategy);
     return result;
   }
   Object.defineProperty(window,'requestSchedulingAnalysis',{configurable:true,get(){

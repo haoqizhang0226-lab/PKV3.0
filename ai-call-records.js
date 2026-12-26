@@ -40,8 +40,7 @@
     node.textContent=text;
     return node;
   };
-  function payloadCell(row,record,label){
-    const node=cell(row,'');
+  function appendPayload(node,record,label){
     const details=document.createElement('details');
     const summary=document.createElement('summary');
     summary.textContent=label;
@@ -49,6 +48,24 @@
     payload.textContent=JSON.stringify(record??null,null,2);
     details.append(summary,payload);
     node.append(details);
+  }
+  function appendOutput(node,record){
+    const {source,output}=record;
+    if(source==='demo'){
+      appendPayload(node,output,'查看本地演示结果');
+      return;
+    }
+    if(output&&Object.hasOwn(output,'方舟原始输出')){
+      appendPayload(node,output['方舟原始输出'],'查看方舟原始输出');
+      if(Object.hasOwn(output,'转换后的排课策略')){
+        appendPayload(node,output['转换后的排课策略'],'查看转换后的排课策略');
+      }
+      if(Object.hasOwn(output,'本地排课校验')){
+        appendPayload(node,output['本地排课校验'],'查看本地排课校验');
+      }
+      return;
+    }
+    appendPayload(node,output,output?.error?'查看调用错误':'查看方舟原始输出');
   }
   function render(){
     table.replaceChildren();
@@ -63,11 +80,11 @@
       const row=table.insertRow();
       cell(row,dateFormat.format(new Date(record.time)));
       cell(row,scenes[record.scene]||'排课分析');
-      cell(row,record.source==='ark'?'火山方舟':'演示分析');
+      cell(row,record.source==='ark'?'火山方舟':'本地演示（未调用方舟）');
       const status=cell(row,statuses[record.status]||record.status);
       status.dataset.status=record.status;
-      payloadCell(row,record.input,'查看输入');
-      payloadCell(row,record.output,'查看输出');
+      appendPayload(cell(row,''),record.input,'查看输入');
+      appendOutput(cell(row,''),record);
     }
   }
   render();
