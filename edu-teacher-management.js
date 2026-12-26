@@ -18,6 +18,9 @@
   const teacherScheduleMenu = document.getElementById('teacherScheduleMenu');
   const teacherWhitelistMenu = document.getElementById('teacherWhitelistMenu');
   const aiRulesMenu = document.getElementById('aiRulesMenu');
+  document.getElementById('importedTeacherScheduleMenu')?.addEventListener('click',()=>{
+    location.href='edu-imported-teacher-schedule.html';
+  });
   let previousPage = location.hash.startsWith('#flow-order=') ? 'order' : 'list';
   let configuration = null;
   let consultCatalog = [];

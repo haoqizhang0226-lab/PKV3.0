@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>教师日程数据</title>
+  <style>
+    body{margin:0;background:#f3f6fa;color:#142b4a;font:14px/1.5 system-ui,sans-serif}
+    main{max-width:1120px;margin:auto;padding:24px}
+    h1{font-size:24px;margin:14px 0 6px}
+    a{color:#175dba}
+    form,section{background:white;border:1px solid #dbe5f1;border-radius:8px;padding:16px;margin-top:16px}
+    form,footer{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+    label{display:grid;gap:4px}
+    input,select,button{font:inherit;padding:6px 9px;border:1px solid #9db0c8;border-radius:4px;background:white;color:inherit}
+    button[type=submit]{background:#176cd3;color:white;border-color:#176cd3}
+    button:disabled{opacity:.45}
+    .table{overflow:auto}
+    table{border-collapse:collapse;width:100%;min-width:650px;text-align:left}
+    th,td{border-bottom:1px solid #e6edf5;padding:8px;vertical-align:top}
+    th{background:#f2f6fb}
+    footer{justify-content:flex-end;margin-top:12px}
+    h2{font-size:17px;margin:0 0 10px}
+    #teacherProfile dl{display:flex;gap:10px 24px;flex-wrap:wrap;margin:0 0 14px}
+    #teacherProfile dl div{display:flex;gap:8px}
+    #teacherProfile dd{margin:0;font-weight:600}
+    #teacherProfile .table{max-height:300px}
+  </style>
+  <script src="teachers-data-index.js" defer></script>
+  <script src="teachers-data-recommendation-data.js" defer></script>
+  <script src="edu-imported-teacher-schedule.js?v=teacher-profile" defer></script>
+</head>
+<body>
+<main>
+  <a href="educator.html">‹ 返回教务工作台</a>
+  <h1>教师日程数据</h1>
+  <p id="datasetSummary">正在读取脱敏教师数据…</p>
+  <form id="scheduleForm">
+    <label>搜索教师<input id="teacherSearch" type="search" placeholder="脱敏姓名或导入编号"></label>
+    <label>教师<select id="importedTeacher" required></select></label>
+    <label>开始日期<input id="importedStart" type="date" required></label>
+    <label>结束日期<input id="importedEnd" type="date" required></label>
+    <button type="submit">查询</button>
+  </form>
+  <section id="teacherProfile" aria-labelledby="teacherProfileTitle" hidden>
+    <h2 id="teacherProfileTitle">教师信息</h2>
+    <dl id="teacherProfileFacts"></dl>
+    <p>可匹配课程按导入的历史授课记录整理。</p>
+    <div class="table"><table><thead><tr><th>课程</th><th>授课模式</th><th>授课校区</th><th>历史课节</th></tr></thead><tbody id="teacherCourseRows"></tbody></table></div>
+  </section>
+  <section aria-label="日程明细">
+    <p id="scheduleStatus" role="status"></p>
+    <div class="table"><table><thead><tr><th>日期</th><th>开始时间</th><th>结束时间</th><th>类型</th><th>课程</th><th>授课地点</th></tr></thead><tbody id="scheduleRows"></tbody></table></div>
+    <footer><button type="button" id="previousPage" disabled>上一页</button><button type="button" id="nextPage" disabled>下一页</button></footer>
+  </section>
+</main>
+</body>
+</html>

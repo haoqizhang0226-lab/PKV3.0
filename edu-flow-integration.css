@@ -26,6 +26,7 @@
 .consult-review-tabs button:hover{background:#eef6ff}
 .consult-review-tabs button[aria-pressed="true"]{background:#3483ed;color:#fff;font-weight:600}
 .combined-consult-review .teacher-direct-strategy-footer{display:flex}
+.flow-requirements-overlay.is-viewing-order-requirements .teacher-direct-strategy-footer{display:none}
 .flow-requirements-dialog #closeFlowRequirementsFooter{display:none}
 .combined-consult-review:not(.is-editing-teacher-requirements) #closeFlowRequirementsFooter{display:inline-flex;min-width:80px;justify-content:center;align-items:center}
 #flowRequirementsActions:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:8px}
@@ -58,6 +59,7 @@
 .combined-consult-review.is-editing-teacher-requirements .teacher-requirements-review>.flow-requirements-section:last-child{border-bottom:0}
 .combined-consult-review.is-editing-teacher-requirements .teacher-requirements-review .teacher-requirement-editor{padding:5px 0 0}
 @media(max-width:600px){.flow-review-time .flow-requirements-facts{grid-template-columns:1fr;padding:14px}.consult-review-tabs button{padding-inline:9px}}
+@media(max-width:420px){.consult-review-tabs button{padding-inline:5px;white-space:normal;overflow-wrap:anywhere}}
 .flow-requirements-section{padding:17px 0;border-bottom:1px solid #e8eef6}
 .flow-requirements-section:last-child{border-bottom:0}
 .flow-requirements-section h3{margin:0 0 11px;font-size:13px;color:#254b79}
