@@ -404,3 +404,4 @@
 .formal-writeback-tabs button[aria-selected="true"] { border-bottom-color: #317ce6; color: #317ce6; }
 .formal-schedule-page .formal-manual-class-picker .formal-side-class-head { margin: 0; }
 .formal-schedule-page .formal-manual-class-picker button[aria-checked="true"] { background: #f0ebff; }
+.toast.is-error{background:#b42329;color:#fff;transition-property:opacity,transform}
