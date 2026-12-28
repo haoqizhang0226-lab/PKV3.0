@@ -26,7 +26,7 @@ main{max-width:1300px;margin:auto;padding:24px 20px 95px}.header{display:flex;ju
 const DAY=86400000;
 const days=['周一','周二','周三','周四','周五','周六','周日'];
 const standard=['08:20-10:20','10:30-12:30','13:30-15:30','16:00-18:00','18:30-20:30'];
-const defaults={start:'2026-09-01',end:'2026-09-30',period:'week',min:2,max:3,dayCap:1,weekCap:3,globalDayLeft:2,globalWeekLeft:5,total:12,rangeMode:'all',range:[],fixed:[],preferred:[],blocked:[]};
+const defaults={start:'2026-09-01',end:'2026-09-30',period:'week',min:2,max:3,dayCap:1,weekCap:3,globalDayLeft:2,total:12,rangeMode:'all',range:[],fixed:[],preferred:[],blocked:[]};
 const timeRule=(days=[0],start='08:20',end='10:20',allDay=false)=>({days,start,end,allDay});
 let saved={
   math:{...structuredClone(defaults),name:'ALEVEL-数学-CAIE-线上',preferred:[timeRule([0,1,2,3,4])],blocked:[
@@ -140,7 +140,7 @@ function previewRows(s){
       const week=monday(date);
       weeks.set(week,(weeks.get(week)||0)+slots(date,blocks));
     }
-    const quota=Math.min(s.weekCap,s.globalWeekLeft);
+    const quota=s.weekCap;
     const capacity=[...weeks.values()].reduce((sum,count)=>sum+Math.min(count,quota),0);
     const hasQuota=quota>0&&s.dayCap>0&&s.globalDayLeft>0;
     const lower=hasQuota?Math.round(s.min*effective/length):0;

@@ -47,7 +47,7 @@
 
   function validStrategy(result,courses) {
     return keysAre(result,'analysisStatus','global','courses') && typeof result.global?.summary === 'string' &&
-      listOf(result.global.stages, stage => dated(stage) && optionalCap(stage.weekMax) &&
+      listOf(result.global.stages, stage => dated(stage) &&
         optionalCap(stage.dayMax) && ['CROSS','RANDOM'].includes(stage.multiMode)) &&
       result.global.stages.length > 0 && Array.isArray(result.courses) && result.courses.length === courses.length &&
       result.courses.every((course,index) =>
@@ -79,7 +79,7 @@
        !Array.isArray(raw.courses)||raw.courses.length!==targets.length)fail('全局字段或课程数量不匹配');
     const dates={start:g.startDate,end:g.endDate==='UNTIL_COMPLETE'?null:g.endDate};
     if(!dated(dates))fail('全局起止日期无效');
-    const globalStage={...dates,weekMax:g.weekMax??null,dayMax:g.dayMax??null,multiMode:g.multiMode??'RANDOM'};
+    const globalStage={...dates,dayMax:g.dayMax??null,multiMode:g.multiMode??'RANDOM'};
     const dayMap={WEEKDAY:['MON','TUE','WED','THU','FRI'],WEEKEND:['SAT','SUN'],DAILY:['DAILY']};
     const used=new Set();
     const courses=targets.map(target=>{
@@ -125,7 +125,7 @@
         summary:c.summary||[name,hours+'课时','每节'+duration+'课时',(c.cycle==='WEEK'?'每周':'每两周')+c.freqMin+'–'+c.freqMax+'节',...times].join('，')};
     });
     const summary=g.summary||[dates.start+'起',dates.end?'至'+dates.end:'排完全部课程',g.dayMax!=null?'每天最多'+g.dayMax+'节':'',
-      g.weekMax!=null?'每周最多'+g.weekMax+'节':'',globalStage.multiMode==='CROSS'?'交叉排课':'随机排课'].filter(Boolean).join('，');
+      globalStage.multiMode==='CROSS'?'交叉排课':'随机排课'].filter(Boolean).join('，');
     return {analysisStatus:'PASS',global:{summary,stages:[globalStage]},courses};
   }
 
@@ -172,10 +172,10 @@
          stage.mode!=='FREQUENCY'||stage.cycle!=='WEEK')continue;
       minimum+=Math.min(stage.freqMin,Math.floor(course.courseHours/course.lessonHours[0]+1e-9));
     }
-    const maximum=Math.min(global.weekMax??Infinity,(global.dayMax??Infinity)*7);
+    const maximum=(global.dayMax??Infinity)*7;
     if(minimum<=maximum)return '';
-    return '各科每周最低合计需要 '+minimum+' 节，但全局限制每周最多 '+maximum+
-      ' 节。请降低部分科目的每周最低频次，或提高全局日／周上限。';
+    return '各科每周最低合计需要 '+minimum+' 节，但按全局日上限推算每周最多 '+maximum+
+      ' 节。请降低部分科目的每周最低频次，或提高全局日上限。';
   }
 
   async function readAttachment(attachment) {
@@ -230,15 +230,32 @@
   function systemMessage(template,scene) {
     const date = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
     const prompt = globalThis.prepareSchedulingPrompt?.(scene,template) ?? template;
-    return {role:'system',content:prompt.replaceAll('{{analysisDate}}',date)};
+    return {role:'system',content:prompt.replaceAll('{{analysisDate}}',date)+(scene==='conditionCheck'?'':'\n\n全局阶段仅输出 start、end、dayMax、multiMode。weekMax 仅用于科目阶段。')};
   }
 
   async function buildMessages(input,template) {
     if(!Object.hasOwn(globalThis.schedulingAiPromptDefaults,input.scene)) throw new Error('分析场景无效。');
     validateInput(input);
     const checking = input.scene === 'conditionCheck';
+    const system = systemMessage(template,input.scene);
+    if (!checking) {
+      const {start,end}=input.business;
+      const facts=[];
+      if (start) facts.push('表单开课日为'+start);
+      if (end) facts.push(end==='UNTIL_COMPLETE'?'表单已选排完全部课程结束，无须确认截止日或是否排完':'表单结课日为'+end);
+      if (facts.length) system.content+='\n\n'+facts.join('，')+'。区分整单边界与阶段边界，已填写的值无需再次确认。';
+      if (input.supplements?.length) system.content+='\n按轮次更新学生要求，仅校验更新后各阶段自身有效的规则。新阶段全天可排不继承前段专属禁排。全天与仍有效的局部禁排可直接做差，不构成冲突。不要把历史提问当作待答清单。';
+    }
+    if(input.confirmedDates?.start||input.confirmedDates?.end){
+      const {start,end}=input.business;
+      const dates=[
+        input.confirmedDates.start&&'开课日期 '+start,
+        input.confirmedDates.end&&(end==='UNTIL_COMPLETE'?'结课方式为排完全部课程，最后一个全局阶段的 end 为 null':'结课日期 '+end)
+      ].filter(Boolean);
+      system.content+='\n\n本轮用户已在日期表单确认 '+dates.join('，')+'。这些值优先于历史原文和旧补充中的同一字段。全局阶段须覆盖确认的边界，并按最新范围重新生成科目阶段和课时。';
+    }
     return [
-      systemMessage(template,input.scene),
+      system,
       ...await Promise.all([
         userMessage(checking ? input.business : [input.business],input.attachments),
         ...(input.supplements||[]).map(({attachments,confirmationMessage='',supplementText},index) =>
@@ -253,10 +270,11 @@
     try {
       const response = await fetch(endpoint,{
         method:'POST',headers:{Authorization:`Bearer ${configuration.key}`,'Content-Type':'application/json'},
-        redirect:'error',signal:AbortSignal.timeout(45_000),
+        redirect:'error',signal:AbortSignal.timeout(300_000),
         body:JSON.stringify({model:configuration.model,stream:false,thinking:{type:'disabled'},
           response_format:{type:'json_object'},messages})
       });
+      if ([408,504].includes(response.status)) return {audit,error:`火山方舟服务端或网关超时（HTTP ${response.status}），请稍后重试。`};
       if (!response.ok) return {audit,error:response.status===401 || response.status===403
         ? '方舟 API Key 无效或没有调用权限。' : `火山方舟调用失败（HTTP ${response.status}）。`};
       const completion = (await response.json()).choices?.[0];
@@ -277,6 +295,24 @@
           }catch(error){return {audit,error:error.message};}
         }
         if (!checking && validStrategy(result,input.business.courses)){
+          if(result.global.stages.some(stage=>Object.hasOwn(stage,'weekMax'))){
+            const stages=result.global.stages.map(({start,end,dayMax,multiMode})=>({start,end,dayMax,multiMode}));
+            result={...result,global:{...result.global,stages}};
+            audit.normalized=result;
+          }
+          const {start,end}=input.business;
+          const globalStages=result.global.stages;
+          const expectedEnd=end==='UNTIL_COMPLETE'?null:end;
+          const endChanged=input.confirmedDates?.end;
+          const wrongStart=input.confirmedDates?.start&&(globalStages[0].start!==start||
+            result.courses.some(course=>course.stages.some(stage=>stage.start<start)));
+          const wrongEnd=endChanged&&(globalStages.at(-1).end!==expectedEnd||
+            expectedEnd&&result.courses.some(course=>course.stages.some(stage=>stage.start>expectedEnd||stage.end>expectedEnd)));
+          if(wrongStart||wrongEnd){
+            const dateError='AI 未按本轮确认的开结课日期生成策略，请重新分析。';
+            audit.validation={analysisStatus:'NOT_PASS',confirmationMessage:dateError};
+            return {audit,error:dateError,dateMismatch:true};
+          }
           const question=weeklyCapacityQuestion(result);
           if(question){
             audit.validation={analysisStatus:'NOT_PASS',confirmationMessage:question};
@@ -291,8 +327,9 @@
         !checking&&Array.isArray(result?.courses)&&result.courses.some(c=>Array.isArray(c?.stages)&&c.stages.some(s=>s?.mode==='FREQUENCY'&&s.cycle==='WEEK'&&s.weekMax!==s.freqMax))?'每周频次上限与科目周上限不一致':'请查看 AI 调用记录';
       return {audit,error:'火山方舟返回的分析格式无效，'+issue+'。请重新分析。'};
     } catch(error) {
-      return {audit,error:error.name==='TimeoutError'?'火山方舟分析超时，请重试。':
+      return {audit,error:error.name==='TimeoutError'?'等待火山方舟完整响应超过 5 分钟，请重试。':
         error instanceof SyntaxError?'火山方舟返回的分析格式无效，请重试。':'浏览器无法读取火山方舟的响应。请检查网络、方舟 API Key 和模型调用权限后重试。'};
+
     }
   }
 
@@ -301,7 +338,11 @@
     if (!configuration) throw new Error('请先在方舟配置保存 API Key 和模型。');
     const template = prompt || window.schedulingAiPromptDefaults?.[input.scene];
     if (!template) throw new Error('该场景缺少分析提示词。');
-    return sendAnalysis(input,await buildMessages(input,template),configuration);
+    const messages=await buildMessages(input,template);
+    const result=await sendAnalysis(input,messages,configuration);
+    if(!result.dateMismatch)return result;
+    messages[0].content+='\n\n请重新计算并核对全局阶段的首尾日期和各科目阶段的日期，以本轮确认值为准。';
+    return sendAnalysis(input,messages,configuration);
   }
 
   globalThis.arkSchedulingTransport=Object.freeze({defaultModel,buildMessages,sendAnalysis,toWire,toWorkbench});

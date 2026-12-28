@@ -512,7 +512,7 @@ $('orderConsultModalFooter').addEventListener('click',event=>{
 });
 window.addEventListener('sales-consult-ready',()=>{const order=allOrders.find(item=>item.id===state.currentOrderId);if(order)renderOrderConsultCard(order)});
 function educatorWorkspaceHref(order){
-  return order?.submission?`educator.html?v=20261110g#flow-order=${encodeURIComponent(JSON.stringify(order))}`:'educator.html?v=20261110g';
+  return order?.submission?`教务端/index.html?v=20261110g#flow-order=${encodeURIComponent(JSON.stringify(order))}`:'教务端/index.html?v=20261110g';
 }
 $('educatorWorkspaceTab').onclick=event=>{
   const order=allOrders.find(item=>item.id===state.currentOrderId&&item.submission);
@@ -839,7 +839,7 @@ function setAiPrecheckMode(mode,order){
   heading.innerHTML=`<h2>智能分析结果</h2>${window.orderAnalysisSummary.analysisStatusMarkup(status)}`;
   if(mode==='success'&&order){
     renderAiPrecheckReadOnly(order);
-    renderAiPrecheck(order,[],{includeDates:false});
+    renderAiPrecheck(order,[]);
     $('aiPrecheckReply').value='';
     $('aiPrecheckReplyCount').textContent='0/1000';
   }
@@ -860,7 +860,7 @@ function openPrecheckStrategyReview(order){
   dialog.setAttribute('aria-label','查看排课要求');
   const frame=document.createElement('iframe');
   frame.title='查看排课要求';
-  frame.src=`educator.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
+  frame.src=`教务端/index.html?analysis-review=1#flow-order=${encodeURIComponent(JSON.stringify(order))}`;
   dialog.append(frame);
   document.body.append(dialog);
   const close=event=>{
@@ -989,7 +989,9 @@ function readCreateOrder(){
       };
     });
     const score=group.querySelector('.create-package-score')?.firstChild?.textContent.replace(/^目前\(期望\)成绩：/,'').trim()||'';
-    return {name,system:meta.system||courses[0]?.system||'',item:meta.item||courses[0]?.item||'',packageLevel:group.dataset.packageLevel||'普通',score,courses};
+    return {name,system:meta.system||courses[0]?.system||'',item:meta.item||courses[0]?.item||'',
+      ...(meta.coursePriceUid?{division:meta.division,classType:meta.classType,coursePriceUid:meta.coursePriceUid}:{}),
+      packageLevel:group.dataset.packageLevel||'普通',score,courses};
   });
   return {
     student:form.querySelector('.student-name-input').value.trim(),
@@ -1042,13 +1044,13 @@ function checkStudentSchedule(submission,strategy,orderId,consultPreview=false){
     const timer=setTimeout(()=>finish('学生排课检测超时，请重试。'),30000);
     frame.onerror=()=>finish('学生排课检测加载失败，请重试。');
     window.addEventListener('message',receive);
-    frame.src='educator.html?student-precheck=1#flow-order='+encodeURIComponent(JSON.stringify(payload));
+    frame.src='教务端/index.html?student-precheck=1#flow-order='+encodeURIComponent(JSON.stringify(payload));
     document.body.append(frame);
   });
 }
-async function requestOrderAnalysis(submission,supplements,orderId){
+async function requestOrderAnalysis(submission,supplements,orderId,confirmedDates){
   const {questions,strategy}=await window.requestSchedulingAnalysis(submission,{
-    scene:submission.salesClassChange?'conditionCheck':'initial',supplements
+    scene:submission.salesClassChange?'conditionCheck':'initial',supplements,confirmedDates
   });
   const dateRange=window.orderAnalysisSummary.strategyDateRange(strategy);
   if(strategy){
@@ -1171,7 +1173,7 @@ function demoSupplementIssues(text){
     return '1、补充说明仍存在待确认内容。请明确可执行的排课日期、上课频次或时段，再提交排课。';
   }
   if(answer.length<8||!/(按|每周|每月|日期|时间|老师|教师|固定|仅限|不可排|上课|排课|课时|课节|周[一二三四五六日天])/.test(answer)){
-    return '1、补充说明尚不足以确定排课安排。请明确是否按开结课日期排课，以及可用的上课频次或时段。';
+    return '1、补充说明尚不足以确定排课安排。请补充可用的上课频次或时段。';
   }
   return '';
 }
@@ -1179,14 +1181,14 @@ function normalizeAiPrecheckIssues(issues){
   const source=Array.isArray(issues)?issues:String(issues||'').split(/\n+/).filter(Boolean);
   return source.map(issue=>typeof issue==='string'?{category:'time',text:issue.replace(/^\s*\d+[、.．]\s*/,'')}:{category:['end','style','gender','time'].includes(issue?.category)?issue.category:'time',text:String(issue?.text||'')}).filter(issue=>issue.text.trim());
 }
-function renderAiPrecheck(order,issues,{includeDates=true}={}){
+function renderAiPrecheck(order,issues){
   const grouped=normalizeAiPrecheckIssues(issues);
   const submission=order.submission||{};
   const change=Boolean(submission.salesClassChange);
   const analysis=window.orderAnalysisSummary;
   const requestFailed=Boolean(order.requestError);
   $('aiPrecheckQuestions').innerHTML=requestFailed?analysis.followupGuidanceMarkup([order.requestError]):analysis.followupGuidanceMarkup(grouped.map(issue=>issue.text===analysis.demoAnalysisFailure
-    ?{...issue,text:change?'请补充具体的变更目标和可接受的安排。':'请补充上课频次或可排时段。'}:issue),{includeDates:includeDates&&!change});
+    ?{...issue,text:change?'请补充具体的变更目标和可接受的安排。':'请补充上课频次或可排时段。'}:issue));
   $('aiPrecheckExample').innerHTML=analysis.demoAnalysisHint(change?'change':'schedule');
   $('aiPrecheckDates').hidden=change||requestFailed;
   $('aiPrecheckReplyHeading').parentElement.style.display=requestFailed?'none':'';
@@ -1430,6 +1432,11 @@ $('aiPrecheckReplyFileList').onclick=event=>{
 $('submitAiPrecheckReply').onclick=()=>{
   const draft=pendingSubmissions.find(item=>item.id===activePrecheckOrderId);
   if(!draft)return;
+  if(!draft.submission.salesClassChange){
+    const endMode=$('aiPrecheckEndMode').value;
+    Object.assign(draft.submission,{start:$('aiPrecheckStartDate').value,endMode,
+      end:endMode==='SPECIFIED_DATE'?$('aiPrecheckEndDate').value:''});
+  }
   if(!draft.submission.salesClassChange&&!draft.submission.start){$('aiPrecheckStartDate').focus();toast('请选择开课日期');return;}
   if(!draft.submission.salesClassChange&&draft.submission.endMode==='SPECIFIED_DATE'&&(!draft.submission.end||draft.submission.end<draft.submission.start)){
     $('aiPrecheckEndDate').focus();toast('请选择不早于开课日期的结课日期');return;
@@ -1446,7 +1453,13 @@ $('submitAiPrecheckReply').onclick=()=>{
     try{
       const example=window.orderAnalysisSummary.demoAnalysisMatch(draft.submission.salesClassChange?'change':'schedule',
         window.orderAnalysisSummary.latestAnalysisRequirement(draft.submission.requirement,supplements));
-      result=window.requestSchedulingAnalysis&&!example?await requestOrderAnalysis(draft.submission,supplements,draft.id):analyzeDemoOrderStrategy(draft.submission,text,supplements);
+      const original=draft.originalSubmission;
+      const confirmedDates=original&&{
+        start:draft.submission.start!==original.start,
+        end:draft.submission.endMode!==original.endMode||
+          draft.submission.endMode==='SPECIFIED_DATE'&&draft.submission.end!==original.end
+      };
+      result=window.requestSchedulingAnalysis&&!example?await requestOrderAnalysis(draft.submission,supplements,draft.id,confirmedDates):analyzeDemoOrderStrategy(draft.submission,text,supplements);
     }catch(error){
       if(error.code==='ARK_REQUEST_FAILED'){draft.requestError=error.message;savePendingSubmissions();}
       activeAnalysisOrderId=null;

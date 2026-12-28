@@ -16,14 +16,8 @@
   const initialStartDate = document.getElementById('createStartDate').value;
   const initialEndMode = document.getElementById('createEndMode').value;
   const initialRequirement = document.getElementById('createRequirement').value;
-  const {orderPackages:packages,defaultNewCourseHours} = window.prototypeCourseCatalog;
-  const samplePurchasedPackages = {
-    VA100012345:['英联邦-英联邦学科-雅思-1V1','英联邦-英联邦学科-ALEVEL-1v1'],
-    VA100078710:['英联邦-英联邦学科-ALEVEL-1v1','英联邦-英联邦学科-GCSE-1v1','托福-托福课程-1v1'],
-    VA100086215:['英联邦-英联邦学科-ALEVEL-1v1','英联邦-英联邦学科-GCSE-1v1'],
-    VA100094332:['英联邦-英联邦学科-ALEVEL-1v1','全日制-全日制学科-1v1'],
-    VA100073946:['英联邦-英联邦学科-ALEVEL-1v1']
-  };
+  const {orderPackages:legacyPackages,productionPackages,defaultNewCourseHours} = window.prototypeCourseCatalog;
+  const packages = [...productionPackages,...legacyPackages];
   const campusOptions = ['','舜元中心','雅仕校区','鸿寿校区','浦东校区','苏悦校区','望京校区','海淀校区','南山校区'];
   const levelOptions = ['先修/同步-B及以上','先修/同步-B及以下','备考-B及以上','不限'];
   const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -91,14 +85,12 @@
   }
   function packageNameFor(course) {
     if (course.package) return course.package;
-    return packages.find(entry => entry.system === course.system && entry.item === course.item)?.name ||
+    return packages.find(entry => (!course.division || !entry.division || entry.division === course.division) &&
+      entry.system === course.system && entry.item === course.item)?.name ||
       [course.system || '英联邦',course.item || 'ALEVEL','1v1'].join('-');
   }
   function setPackageOptions(select,chosen) {
-    const fromOrders = allOrders.filter(order => order.submission?.customerNo === selectedStudentNumber)
-      .flatMap(order => (order.submission.packages || []).map(entry => entry.name));
-    const purchased = new Set([...(samplePurchasedPackages[selectedStudentNumber] || []),...fromOrders]);
-    const values = ['',...packages.filter(entry => purchased.has(entry.name)).map(entry => entry.name)];
+    const values = ['',...productionPackages.map(entry => entry.name)];
     if (chosen && !values.includes(chosen)) values.push(chosen);
     select.innerHTML = values.map(value => '<option value="' + escapeHtml(value) + '"' + (value === chosen ? ' selected' : '') + '>' +
       escapeHtml(value || '请选择课时包') + '</option>').join('');
@@ -114,7 +106,7 @@
     const levelTag = group.querySelector('.create-gold-tag');
     levelTag.textContent = level==='明星'?'◆ 明星':level==='金牌'?'★ 金牌':'普通';
     levelTag.hidden = !packageName || !level || level==='普通';
-    const stats = selectedStudentNumber === 'VA100012345' && packageName ? ['100','23.25','25','25'] : packageMeta(packageName).stats;
+    const stats = packageMeta(packageName).stats;
     group.querySelectorAll('.course-hours-summary > div:not(.course-needed-summary) strong').forEach((node,index) => { node.textContent = stats[index] || '0'; });
     group.classList.toggle('package-unselected',!packageName);
     const scoreShown = packageMeta(packageName).item === '雅思';
@@ -179,7 +171,7 @@
     return row;
   }
   function catalogFor(packageName) {
-    return window.prototypeCourseCatalog.orderCatalogFor(packageMeta(packageName).item);
+    return window.prototypeCourseCatalog.orderCatalogFor(packageMeta(packageName).item,packageName);
   }
   function matchedConsultCourse(source,packageName) {
     const meta = packageMeta(packageName);
@@ -326,9 +318,9 @@
   }
   function seedReferenceDemo() {
     groups.replaceChildren();
-    const ieltsPackage='英联邦-英联邦学科-雅思-1V1';
+    const ieltsPackage='英联邦-英联邦语培-雅思-1v1';
     const alevelPackage='英联邦-英联邦学科-ALEVEL-1v1';
-    const alevelCatalog=catalogFor(alevelPackage);
+    const alevelCatalog=window.prototypeCourseCatalog.orderCatalogFor('ALEVEL');
     const referencePackages=[
       [ieltsPackage,[
         {subject:'听力',board:'--',grade:'--',module:'高端测试0012',mode:'线下',historicalTeacher:'李春玲、测试老...'},
@@ -462,7 +454,7 @@
     const packageName = activeGroup.querySelector('.course-package-line select').value;
     const meta = packageMeta(packageName);
     for (const course of selected.values()) activeGroup.querySelector('tbody').append(makeRow({
-      ...course,system:meta.system,item:meta.item,classType:'1v1',package:packageName,
+      ...course,division:meta.division,system:meta.system,item:meta.item,classType:meta.classType||'1v1',package:packageName,
       studentLevel:levelOptions[0],expectedGrade:'',historicalTeacher:'无',
       campus:course.mode === '线上' ? '' : '舜元中心',hours:defaultNewCourseHours,currentTeacher:'无',teacherDiscussed:'是'
     }));

@@ -86,7 +86,6 @@ https://example.com/uploads/requirement-1.png
 | 业务失败原因 | `biz_error` | string/null；业务失败时以自然语言说明冲突来源、课程、日期／时段或缺失信息；成功时为 null，技术失败时不返回该字段。 |
 | 全局排课策略 | `global` | object/null；成功时包含以下全部子字段；业务失败时为 null，技术失败时不返回该字段。 |
 | 全局要求自然语言 | `global.summary` | 供教务核对的全单自然语言理解，不包含模型推理过程。 |
-| 学生每周总课节上限 | `global.week_max` | int/null；所有课程合计的每自然周上限，统计已有课与新增课；未明确时为 null。 |
 | 学生每日总课节上限 | `global.day_max` | int/null；所有课程合计的每日上限，统计已有课与新增课；未明确时为 null。 |
 | 多课程排课方式 | `global.multi_mode` | 必填枚举 `CROSS` 或 `RANDOM`；未明确时为 `RANDOM`，不得突破硬约束。 |
 | 交叉排课 | `CROSS` | `multi_mode` 的枚举值；尽量穿插不同课程。 |
@@ -141,7 +140,6 @@ https://example.com/uploads/requirement-1.png
   "biz_error": null,
   "global": {
     "summary": "未提出多课程交替要求，默认随机排课；未提出学生合计日周上限。",
-    "week_max": null,
     "day_max": null,
     "multi_mode": "RANDOM"
   },
@@ -254,7 +252,7 @@ https://example.com/uploads/requirement-1.png
 
 输入按顺序来自两条 user 消息：第一条的 content 是排课文本要求，文本项中是序列化的业务 JSON，对应 order_text、supplement_text、mode、start、end、timezone、courses；第二条的 content 是排课图片要求，直接由 supplement_images 中的各 URL 构成图片项，不为图片增加编号字段。无图片时省略第二条 user 消息。order_text 为排课单原始要求，必须有文字；supplement_text 是字符串，可以为空；DATE_RANGE 的 end 必填，UNTIL_COMPLETE 的 end 为 null。不要从 URL 字符串猜测图中文字；看不清时说明具体图片和信息。课程名与课程总课时、手选日期／方式／时区为系统确定的权威字段，不得自行修改。输入 courses 中的 courses_name、courses_hours 分别为课程名称、课程总课时；输出 name、hours 必须原样映射；1 课时=1 小时；结构化时长统一用课时数值，不用分钟字段。
 
-一、先按来源及课程拆解要求。补充文字与补充图片同级，且明确修正排课单原文时覆盖原文；它们彼此若对同一事实发生不可兼容的冲突，则 BUSINESS_FAILED，原因说明发生冲突的补充文字和补充图片内容，不能靠图片排列顺序或猜测决断。未提及的原文内容仍有效。识别全局要求与特定科目要求；全局学生总日／周上限只写入 global，单科的上限／频次写入对应课程；全局不可排规则复制到受影响的每科各策略。文字中出现课程简称（如“物理”“物”）时，按关键词与输入 courses 中的完整课程名匹配，只能对应唯一课程；匹配多门或无法确定归属时 BUSINESS_FAILED，不猜测或新增课程。多课程方式只允许 CROSS（交叉排课）或 RANDOM（随机排课），未说明时默认 RANDOM；“交叉”仅是尽量穿插的软目标。老师的全部要求只保留在该科 summary，不创建教师要求结构字段。输入的每个课程 ID 键都要有且仅有一个同名输出键，保持课程 ID 键，输出 name、hours 分别与输入 courses_name、courses_hours 一致；策略放在该键下的 stages 中，不添加独立 id 字段。
+一、先按来源及课程拆解要求。补充文字与补充图片同级，且明确修正排课单原文时覆盖原文；它们彼此若对同一事实发生不可兼容的冲突，则 BUSINESS_FAILED，原因说明发生冲突的补充文字和补充图片内容，不能靠图片排列顺序或猜测决断。未提及的原文内容仍有效。识别全局要求与特定科目要求；全局学生总日上限只写入 global，单科的上限／频次写入对应课程；全局不可排规则复制到受影响的每科各策略。文字中出现课程简称（如“物理”“物”）时，按关键词与输入 courses 中的完整课程名匹配，只能对应唯一课程；匹配多门或无法确定归属时 BUSINESS_FAILED，不猜测或新增课程。多课程方式只允许 CROSS（交叉排课）或 RANDOM（随机排课），未说明时默认 RANDOM；“交叉”仅是尽量穿插的软目标。老师的全部要求只保留在该科 summary，不创建教师要求结构字段。输入的每个课程 ID 键都要有且仅有一个同名输出键，保持课程 ID 键，输出 name、hours 分别与输入 courses_name、courses_hours 一致；策略放在该键下的 stages 中，不添加独立 id 字段。
 
 二、时区。输入的 timezone 是教务手选的唯一上课时区；它只用于校验和解释排课要求，输出 JSON 中不得出现 timezone 字段。日期、星期、时刻、标准时段均按它的当地时间解释，不在分析阶段换算为北京时间。要求文字若另指其他上课时区，或要求同一排课单在不同时间采用两个时区，BUSINESS_FAILED，并明确写“暂不支持多时区自动排课”及涉及来源／时区；不能悄悄采用一个时区。不得把地域时区固定成当前的 UTC 时差，不为夏冬令时拆策略；后续系统直接使用教务手选的输入时区，按每次上课日期执行真实换算。
 

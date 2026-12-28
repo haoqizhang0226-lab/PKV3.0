@@ -18,6 +18,15 @@ window.prototypeCourseCatalog = (() => {
     {name:'托福-托福课程-1v1',system:'托福',item:'托福',stats:['80','12','18','50']},
     {name:'雅思-雅思课程-1v1',system:'雅思',item:'雅思',stats:['80','14','16','50']}
   ].map(pack=>({...pack,packageLevel:'金牌'}));
+  const productionPackages = (window.productionOrderCatalog || []).map(([division,system,item,classType,coursePriceUid,rows]) => {
+    const name = [division,system,item,classType].join('-');
+    const demoPackage = packages.find(pack=>pack.name===name);
+    return {name,division,system,item,classType,coursePriceUid,
+      stats:demoPackage?.stats || ['—','—','—','—'],
+      packageLevel:demoPackage?.packageLevel || '普通',
+      courses:rows.map(([subject,board,grade,mode,courseBaseUid])=>({subject,board,grade,mode,courseBaseUid,module:'/'}))
+    };
+  });
   const baseCatalog = [
     ['商务','OCR','AS','P1','线上'],['会计','EDX','AS','/','线下'],
     ['物理','CAIE','AS','/','线下'],['化学','EDX','AS','/','线上'],
@@ -89,7 +98,9 @@ window.prototypeCourseCatalog = (() => {
     }
     return source.map(([subject,board,grade,mode]) => ({subject,board,grade,mode}));
   }
-  function orderCatalogFor(item) {
+  function orderCatalogFor(item, packageName) {
+    const productionPackage = productionPackages.find(pack=>pack.name===packageName);
+    if (productionPackage) return productionPackage.courses;
     let rows = baseCatalog;
     if (item === '托福' || item === '雅思') rows = ['听力','口语','阅读','写作'].flatMap(subject => [[subject,'--','--','/','线上'],[subject,'--','--','/','线下']]);
     else if (item === 'GCSE' || item === 'IGCSE') rows = baseCatalog.filter(row => ['物理','化学','数学','英语','商务','经济'].includes(row[0])).map(row => [row[0],row[1],item,row[3],row[4]]);
@@ -99,5 +110,5 @@ window.prototypeCourseCatalog = (() => {
       return [[subject,board,grade,module,mode].join('|'),course];
     })).values()];
   }
-  return {defaultNewCourseHours:10,orderPackages:packages,orderCatalogFor,courseSystems, planDivisions, systemsFor, planSystemLabel, divisionForSystem, itemsFor, catalogFor,consultCourseItem,consultProgressField,consultStudentLevels,consultCampuses,planPackageName,planPackageHeading};
+  return {defaultNewCourseHours:10,orderPackages:packages,productionPackages,orderCatalogFor,courseSystems, planDivisions, systemsFor, planSystemLabel, divisionForSystem, itemsFor, catalogFor,consultCourseItem,consultProgressField,consultStudentLevels,consultCampuses,planPackageName,planPackageHeading};
 })();

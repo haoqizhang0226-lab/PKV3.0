@@ -41,7 +41,7 @@ const scopeNames={all:'全部空闲时段可排',specified:'指定范围内空�
 const weekdays=['周一','周二','周三','周四','周五','周六','周日'];
 const ruleGroups={range:'指定范围',fixed:'固定时段',preferred:'优先时段',blocked:'不可排时段'};
 const phase=(id,start,end,values={})=>({id,start,end,mode:'frequency',period:'week',min:1,max:1,count:2,weekCap:'',dayCap:'1',scope:'all',rules:[],...values});
-let saved={global:{weekCap:'',dayCap:'',method:'随机排课'},courses:[
+let saved={global:{dayCap:'',method:'随机排课'},courses:[
  {id:'business',name:'ALEVEL-商务-OCR-线上',mode:'线上',hours:10,total:5,duration:2,phases:[phase('b1','2026-11-08','2026-12-03'),phase('b2','2026-12-04','2026-12-16',{mode:'count'}),phase('b3','2026-12-17','2026-12-30',{mode:'count'})]},
  {id:'accounting',name:'ALEVEL-会计-EDX-线下',mode:'线下',campus:'舜元中心',hours:10,total:5,duration:2,phases:[phase('a1','2026-11-08','2026-12-30',{period:'biweek',min:1,max:2,weekCap:'2',rules:[{type:'preferred',days:['周四'],start:'18:30',end:'20:30'},{type:'blocked',from:'2026-12-20',to:'2026-12-23',days:[],allDay:true,start:'',end:''}]})]}
 ]};
@@ -74,7 +74,6 @@ function render(){
 function renderGlobal(){
   const g=state().global;
   return `<header class="course-head"><h2>全局匹配策略</h2></header><section class="card"><div class="card-body field-grid" data-global>
-   ${field('学生每周排课上限',draft?select('weekCap','学生每周排课上限',limits,g.weekCap):value(capLabel(g.weekCap)))}
    ${field('学生每日排课上限',draft?select('dayCap','学生每日排课上限',limits,g.dayCap):value(capLabel(g.dayCap)))}
    ${field('多课程排课方式',draft?select('method','多课程排课方式',{'随机排课':'随机排课','交叉排课':'交叉排课'},g.method):value(g.method))}
    </div></section>`;

@@ -13,7 +13,7 @@
   }
 
   function schedulingAnalysisInput(submission, {requirement, supplements = [], scene = 'initial',
-      change = submission.salesClassChange, preciseTime = submission.preciseTime} = {}) {
+      change = submission.salesClassChange, preciseTime = submission.preciseTime, confirmedDates} = {}) {
     const date = value => String(value || '').match(/^\d{4}-\d{2}-\d{2}/)?.[0] || '';
     const time = value => {
       const parts = String(value || '').match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
@@ -82,7 +82,8 @@
         supplementText:entry.supplementText ?? entry.supplement_text ?? entry.text ?? '',
         attachments:entry.attachments || []
       }));
-    return {scene,business:window.arkSchedulingTransport.toWire(business),attachments,supplements:followups};
+    return {scene,business:window.arkSchedulingTransport.toWire(business),attachments,supplements:followups,
+      ...(!checking&&(scene==='initial'||replan)&&confirmedDates&&{confirmedDates})};
   }
   window.startDemoSchedulingAnalysis=(submission,options)=>{
     const input=schedulingAnalysisInput(submission,options);
@@ -192,11 +193,8 @@
   }
   const isDateGuidanceIssue=issue=>['start','end','date','dates'].includes(issue?.category)||
     /开结课日期|开课日期|结课日期|最晚结课/.test(issue?.text||String(issue||''));
-  function followupGuidanceMarkup(issues=[],{includeDates=false,fixedDates=false}={}){
-    const guidance=issues.map(issue=>String(issue.text||issue).replace(/^s*d+[、.．]s*/,'').trim()).filter(Boolean);
-    if(includeDates)guidance.push(
-      '请填写学生最早可以开始上课的日期。',
-      fixedDates?'请填写不早于开课日期的结课日期。':'有最晚结课日期时，选择「指定结课日期」并填写日期，结课日期须不早于开课日期。没有截止日期时，选择「排完全部课程结束」，无需填写结课日期。');
+  function followupGuidanceMarkup(issues=[]){
+    const guidance=issues.map(issue=>String(issue.text||issue).replace(/^\s*\d{1,2}(?:[、．]|\.(?!\d))\s*/,'').trim()).filter(Boolean);
     return guidance.length?'<div class="analysis-followup-guidance"><ol>'+[...new Set(guidance)].map(text=>'<li>'+esc(text)+'</li>').join('')+'</ol><span aria-hidden="true">AI✦</span></div>':'';
   }
   function renderAnalysisAttachments(attachments){
