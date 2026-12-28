@@ -842,8 +842,8 @@
       <div class="hr-replan-package-heading">
         <div class="hr-replan-package-name"><span>课时包</span><strong>${escape(displayPackage)}</strong></div>
         <div class="hr-replan-package-hours">
-          <span>可用课时 <b>${escape(availableHours??'—')}</b></span>
-          <span>排课课时 <b data-replan-total>0</b></span>
+          <span>可排课时 <b>${escape(availableHours??'—')}</b></span>
+          <span>排课所需课时 <b data-replan-total>0</b></span>
         </div>
       </div>
       <fieldset class="hr-replan-history"><legend>历史已排课</legend>
