@@ -726,7 +726,7 @@
       '<section class="smart-consult-edit"><h3>排课要求</h3>' + consultReadonlyRequirementsMarkup(preview) + '</section>' +
       '</section><section class="smart-consult-detail smart-consult-issue-result" aria-labelledby="consultIssueHeading" tabindex="0"><div class="smart-consult-issue-heading"><h3 id="consultIssueHeading">智能分析结果</h3>'+window.orderAnalysisSummary.analysisStatusMarkup(status) +
       '</div><section class="analysis-followup">' +
-      (followup?window.orderAnalysisSummary.followupGuidanceMarkup([issue],{includeDates:!requestFailed&&!salesAnalysis}):'') +
+      (followup?window.orderAnalysisSummary.followupGuidanceMarkup([issue]):'') +
       '<h3 class="student-timetable-preview-heading">'+supplementLabel+window.studentTimetablePreview.buttonMarkup+'</h3><div class="analysis-followup-reply">' +
       '<textarea id="consultIssueReply" maxlength="1000" aria-label="'+supplementLabel+'" placeholder="'+(followup?'针对上述问题'+supplementLabel:'请输入需要补充的排课要求')+'">' + safe(reply) + '</textarea>' +
       (followup?'<span class="analysis-followup-count" id="consultIssueReplyCount">'+reply.length+'/1000</span>':'') +
@@ -941,7 +941,7 @@
   }
 
   function consultPickerUrl(payload) {
-    return 'educator.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
+    return '教务端/index.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
   }
 
   function openConsultTeachers(item,{replaceAdvisorTeachers=false,processAssignedConsult=false,editPlan=false,manualDraft,manualReturn,openAnalysis=false}={}) {
