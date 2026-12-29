@@ -821,7 +821,7 @@
     runConsultAnalysis.token=token;
     const finishAnalysis=async ()=>{
       if (runConsultAnalysis.token!==token || byId('consultDrawer').hidden) return;
-      let issue;
+      let issue,coverageStopped=false;
       const demoIssue=consultIssue(draft,reply);
       if(window.requestSchedulingAnalysis&&demoIssue){
         try{
@@ -831,7 +831,10 @@
           issue=result.questions.join('\n');
           if(result.strategy&&isSalesConsult(draft)){
             window.analysisMotion.showDetection(drawer);
-            issue=await checkStudentSchedule(payload.submission,result.strategy,current()?.id,true);
+            const coverage=await confirmStudentSchedule(payload.submission,result.strategy,current()?.id,true);
+            issue=coverage.issue;
+            coverageStopped=Boolean(coverage.declined||coverage.blocked);
+            result.strategy=coverage.strategy;
             if(runConsultAnalysis.token!==token||drawer.hidden)return;
           }
           draft.liveStrategy=issue?undefined:result.strategy;
@@ -855,9 +858,9 @@
         const item=current();
         if(item){
           const pending=item.pendingAnalysis||{newItem:false,sourceMode:consultAnalysisSourceMode};
-          item.pendingAnalysis={...pending,draft,issue,reply:'',attachments:[],failedAttempts:(pending.failedAttempts||0)+(issue===window.orderAnalysisSummary.demoAnalysisFailure||!item.pendingAnalysis?.issue?0:1)};
+          item.pendingAnalysis={...pending,draft,issue,reply:'',attachments:[],failedAttempts:(pending.failedAttempts||0)+(coverageStopped||issue===window.orderAnalysisSummary.demoAnalysisFailure||!item.pendingAnalysis?.issue?0:1)};
           item.supplements=draft.supplements||[];
-          if(salesConsultView&&item.pendingAnalysis.failedAttempts>=3&&canTransferConsult(item)){
+          if(!coverageStopped&&salesConsultView&&item.pendingAnalysis.failedAttempts>=3&&canTransferConsult(item)){
             Object.assign(item,draft);
             delete item.matchingReview;
             transferToEducator(item,['智能分析累计三次未通过'],issue);
@@ -930,7 +933,7 @@
       wecomMobile:wecomMode==='mobile',allowConsultTransfer:canTransferConsult(item),consultType:item.consultType||'1V1',consultClassType:item.classType,analysisFailures:item.teacherAnalysisFailures||0,course:courseLabel(item),matchingReview:item.matchingReview,supplements:history.supplements,
       approvalSource:educatorMode?'教务售前咨单':'顾问售前咨单',
       applicant:educatorMode?(handlerName(item)||educatorLoginName()):starterName(item),submission:{
-      student:item.customerName||'咨询客户',start:item.start,endMode:consultEndMode(item),end:item.end||'',
+      student:item.customerName||'咨询客户',customerNo:item.customerNo,start:item.start,endMode:consultEndMode(item),end:item.end||'',
       originalTimeRequirement:history.text,
       otherRequirement:item.otherRequirement||'',
       ...(transferReason?{transferReason}:{}),
@@ -941,7 +944,7 @@
   }
 
   function consultPickerUrl(payload) {
-    return '教务端/index.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
+    return 'educator/index.html?v=unified-teacher-picker#flow-order='+encodeURIComponent(JSON.stringify(payload));
   }
 
   function openConsultTeachers(item,{replaceAdvisorTeachers=false,processAssignedConsult=false,editPlan=false,manualDraft,manualReturn,openAnalysis=false}={}) {
