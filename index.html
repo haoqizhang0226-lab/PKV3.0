@@ -3556,7 +3556,7 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
           <div class="create-precise-options" id="createPreciseOptions" hidden><div class="create-precise-line"><span>星期：</span><div class="create-precise-checks"><label><input type="checkbox" name="createPreciseWeekday" value="0">星期日</label><label><input type="checkbox" name="createPreciseWeekday" value="1">星期一</label><label><input type="checkbox" name="createPreciseWeekday" value="2">星期二</label><label><input type="checkbox" name="createPreciseWeekday" value="3">星期三</label><label><input type="checkbox" name="createPreciseWeekday" value="4">星期四</label><label><input type="checkbox" name="createPreciseWeekday" value="5">星期五</label><label><input type="checkbox" name="createPreciseWeekday" value="6">星期六</label></div></div><div class="create-precise-line"><span><span class="required">*</span> 上课时间：</span><div class="create-precise-checks"><label><input type="checkbox" name="createPreciseSlot" value="08:20-10:20">08:20-10:20</label><label><input type="checkbox" name="createPreciseSlot" value="10:30-12:30">10:30-12:30</label><label><input type="checkbox" name="createPreciseSlot" value="13:30-15:30">13:30-15:30</label><label><input type="checkbox" name="createPreciseSlot" value="16:00-18:00">16:00-18:00</label><label><input type="checkbox" name="createPreciseSlot" value="18:30-20:30">18:30-20:30</label></div></div><div class="create-precise-notice">ⓘ 排课最小单位为15分钟，排课时长需要为15分钟的整数倍。</div><div class="create-custom-time-rows" id="createCustomTimeRows"></div><button type="button" class="create-add-custom-time" id="createAddCustomTime">⊕ 其它时间</button></div>
           <div class="create-requirement"><div class="student-timetable-preview-label"><label for="createRequirement"><span class="required">*</span> 排课时间要求</label><button type="button" class="student-timetable-preview-button" data-student-timetable-preview>速览学生课表</button></div><textarea id="createRequirement" maxlength="500" aria-label="排课要求" placeholder="请输入学生上课星期、时段等具体要求，例如：优先每周二，08:20—10:20；备选每周五，08:20—10:20"></textarea><span id="createRequirementCount">0/500</span></div><div data-demo-analysis-hint="schedule"></div>
           <section class="create-other-field full formal-consult-time-supplements" id="createConsultTimeSupplements" aria-label="补充排课要求" hidden></section>
-          <div class="create-other-field full create-requirement-attachment"><label class="create-voucher-drop" id="createRequirementAttachmentDrop" for="createRequirementAttachmentInput"><span>⊕ 上传时间要求相关图片</span><small>点击上传补充信息或 将文件拖拽到此处只支持图片</small></label><input id="createRequirementAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden><div id="createRequirementAttachmentList" class="create-voucher-list"></div></div>
+          <div class="create-other-field full create-requirement-attachment"><label class="create-voucher-drop" id="createRequirementAttachmentDrop" for="createRequirementAttachmentInput"><span>⊕ 上传时间要求相关图片</span><small>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</small></label><input id="createRequirementAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden><div id="createRequirementAttachmentList" class="create-voucher-list"></div></div>
           <div class="create-scheduling-extra">
           <div class="create-other-field full"><span class="create-other-label"><span class="required">*</span> 老师风格</span><div class="create-choice-list" id="createTeacherStyles">
             <label><input type="radio" name="createTeacherStyle" value="风趣幽默">风趣幽默</label><label><input type="radio" name="createTeacherStyle" value="可全英文" checked>可全英文</label><label><input type="radio" name="createTeacherStyle" value="热情活泼">热情活泼</label><label><input type="radio" name="createTeacherStyle" value="严格严肃">严格严肃</label><label><input type="radio" name="createTeacherStyle" value="循序善诱">循序善诱</label><label><input type="radio" name="createTeacherStyle" value="疑难专家">疑难专家</label><label><input type="radio" name="createTeacherStyle" value="生动形象">生动形象</label><label><input type="radio" name="createTeacherStyle" value="温柔耐心">温柔耐心</label><label><input type="radio" name="createTeacherStyle" value="雷厉风行">雷厉风行</label><label><input type="radio" name="createTeacherStyle" value="其他">其他</label>
@@ -3567,8 +3567,8 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
             <label class="create-other-label" for="createOtherRequirement">其他排课要求与课程备注</label>
             <span class="create-other-textarea"><textarea id="createOtherRequirement" maxlength="500" placeholder="请输入其他排课要求或课程备注"></textarea><small data-counter-for="createOtherRequirement">0/500</small></span>
             <div class="create-requirement-attachment">
-              <label class="create-voucher-drop" id="createOtherRequirementAttachmentDrop" for="createOtherRequirementAttachmentInput"><span>⊕ 上传附件</span><small>支持图片、PDF、Word、Excel、TXT，最多 20 个文件，单个文件不超过 20MB</small></label>
-              <input id="createOtherRequirementAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,.pdf,.doc,.docx,.xls,.xlsx,.txt" multiple hidden>
+              <label class="create-voucher-drop" id="createOtherRequirementAttachmentDrop" for="createOtherRequirementAttachmentInput"><span>⊕ 上传附件</span><small>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</small></label>
+              <input id="createOtherRequirementAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp" multiple hidden>
               <div id="createOtherRequirementAttachmentList" class="create-voucher-list"></div>
             </div>
           </div>
@@ -3612,7 +3612,7 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
           <section class="analysis-followup-reply">
             <textarea id="aiPrecheckReply" aria-label="补充排课时间要求" maxlength="1000" placeholder="针对上述问题补充排课要求"></textarea><span class="analysis-followup-count" id="aiPrecheckReplyCount">0/1000</span>
             <p id="aiPrecheckReplyError" role="alert" hidden>请先处理仍待确认的问题</p>
-            <label class="ai-precheck-upload" id="aiPrecheckUpload" for="aiPrecheckReplyFiles"><strong>⊕ 上传附件</strong><span>点击选择或拖拽附件</span></label>
+            <label class="ai-precheck-upload" id="aiPrecheckUpload" for="aiPrecheckReplyFiles"><strong>⊕ 上传附件</strong><span>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</span></label>
             <input id="aiPrecheckReplyFiles" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden><div class="ai-precheck-upload-list" id="aiPrecheckReplyFileList"></div>
             <div id="aiPrecheckExample"></div>
           </section>
@@ -4591,7 +4591,7 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
 })();
 </script>
   <script>(() => {
-  const previewUrl=new URL('student-timetable-zoom-demo.html?embedded=1&v=default-overview',document.baseURI);
+  const previewUrl=new URL('student-timetable-zoom-demo.html?embedded=1&v=month-nav-2',document.baseURI);
   const buttonMarkup="<button type=\"button\" class=\"student-timetable-preview-button\" data-student-timetable-preview>速览学生课表</button>";
   let dialog;
   let frame;
@@ -7428,7 +7428,7 @@ function addAiPrecheckFiles(files){
   draft.replyAttachments||=[];
   for(const file of files){
     const extension=file.name.split('.').pop()?.toLowerCase();
-    if(!['jpg','jpeg','png','bmp'].includes(extension)||file.size>20*1024*1024){toast('仅支持 JPG、PNG、BMP，单个文件不超过 20MB');continue}
+    if(!['jpg','jpeg','png','bmp'].includes(extension)||file.size>20*1024*1024){toast('仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。');continue}
     if(draft.replyAttachments.length>=20){toast('最多上传 20 张图片');break}
     if(!draft.replyAttachments.some(item=>item.name===file.name&&item.size===file.size))draft.replyAttachments.push(window.selfClassRequirementImages.capture(file));
   }
@@ -8479,8 +8479,8 @@ window.productionOrderCatalog = [
     progress.disabled=true;
   }
   const imageExtensions = ['jpg','jpeg','png','bmp'];
-  const timeAttachments = {id:'createRequirementAttachment',files:[],extensions:imageExtensions,formats:'JPG、PNG、BMP'};
-  const otherAttachments = {id:'createOtherRequirementAttachment',files:[],extensions:[...imageExtensions,'pdf','doc','docx','xls','xlsx','txt'],formats:'图片、PDF、Word、Excel、TXT'};
+  const timeAttachments = {id:'createRequirementAttachment',files:[],extensions:imageExtensions,formats:'JPEG、JPG、PNG、BMP'};
+  const otherAttachments = {id:'createOtherRequirementAttachment',files:[],extensions:imageExtensions,formats:'JPEG、JPG、PNG、BMP'};
   const sampleStudents = [
     {name:'刘大礼',number:'VA100012345',english:'Ella Du',gender:'女',grade:'12',birthday:'1998-03-13',age:'16岁',country:'英国',phone:'139****8976',wechat:'2****4',email:'13917694897@163.com',school:'上海市浦东新区建平路中心高级学习西校区'},
     {name:'授课反馈产品验收',number:'VA100078710',english:'--',gender:'男',grade:'8年级',birthday:'--',age:'--',country:'--',phone:'138****9993',wechat:'Z****2',email:'--',school:'上海市建平中学'},
@@ -10159,7 +10159,7 @@ window.productionOrderCatalog = [
     const attachments = forIssue ? consultIssueAttachments : formAttachments;
     const valid = [...files].filter(file => {
       const image = /\.(jpe?g|png|bmp)$/i.test(file.name) && (!file.type || /^image\/(jpeg|png|bmp|x-ms-bmp)$/.test(file.type));
-      if (!image) { toast('仅支持 JPG、PNG、BMP 图片'); return false; }
+      if (!image) { toast('仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。'); return false; }
       if (file.size > 20 * 1024 * 1024) { toast('单个文件不能超过 20MB'); return false; }
       return true;
     });
@@ -10211,7 +10211,7 @@ window.productionOrderCatalog = [
     const required = isNew ? ' required' : '';
     const requiredMark = isNew ? '<span class="smart-consult-required-mark" aria-hidden="true">* </span>' : '';
     const endMode = consultEndMode(data);
-    const attachments = '<label class="create-voucher-drop" id="consultAttachmentDrop" for="consultAttachmentInput"><span class="create-voucher-icon">☁</span><span>将文件拖拽到此处，或 <em>点击上传</em></span><small>支持 JPG、PNG、BMP，最多 20 个文件，单个文件不超过 20MB</small></label><input id="consultAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden><div id="consultAttachmentList" class="create-voucher-list">' + formAttachmentsMarkup() + '</div>';
+    const attachments = '<label class="create-voucher-drop" id="consultAttachmentDrop" for="consultAttachmentInput"><span class="create-voucher-icon">☁</span><span>将文件拖拽到此处，或 <em>点击上传</em></span><small>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</small></label><input id="consultAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden><div id="consultAttachmentList" class="create-voucher-list">' + formAttachmentsMarkup() + '</div>';
     return '<section class="smart-consult-edit"><h3>排课要求</h3><div class="smart-consult-schedule-row">' +
       '<label>开课日期<input name="start" type="date" value="' + safe(data.start) + '"' +
       (isNew ? ' data-confirmed-start="' + safe(data.start) + '"' : '') + ' required></label>' +
@@ -10321,7 +10321,7 @@ window.productionOrderCatalog = [
       '<h3 class="student-timetable-preview-heading">'+supplementLabel+window.studentTimetablePreview.buttonMarkup+'</h3><div class="analysis-followup-reply">' +
       '<textarea id="consultIssueReply" maxlength="1000" aria-label="'+supplementLabel+'" placeholder="'+(followup?'针对上述问题'+supplementLabel:'请输入需要补充的排课要求')+'">' + safe(reply) + '</textarea>' +
       (followup?'<span class="analysis-followup-count" id="consultIssueReplyCount">'+reply.length+'/1000</span>':'') +
-      '<button type="button" class="ai-precheck-upload" id="consultIssueAttachmentDrop"><strong>⊕ 上传附件</strong><span>点击选择或拖拽 JPG、PNG、BMP 图片</span></button>' +
+      '<button type="button" class="ai-precheck-upload" id="consultIssueAttachmentDrop"><strong>⊕ 上传附件</strong><span>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</span></button>' +
       '<input id="consultIssueAttachmentInput" type="file" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden>' +
       '<div class="create-voucher-list smart-consult-issue-attachments" id="consultIssueAttachments">' + formAttachmentsMarkup(consultIssueAttachments) + '</div>' +
       window.orderAnalysisSummary.demoAnalysisHint() + '</div>' +
@@ -13016,14 +13016,14 @@ window.productionOrderCatalog = [
       <label class="self-class-field"><span><em>*</em> 排课时间要求</span><textarea id="selfClassDescription" required placeholder="请填写具体的排课日期、频次和上课时段">${safe(draft.description)}</textarea></label>
       ${window.orderAnalysisSummary.demoAnalysisHint()}
       <div class="self-class-field" id="selfClassTimeAttachments">
-        <label class="self-class-upload" for="selfClassFiles"><span class="self-class-upload-cloud">☁</span><span>将排课时间要求附件拖到此处，或 <b>点击上传</b></span><input id="selfClassFiles" aria-label="排课时间要求附件" type="file" accept=".jpeg,.jpg,.png,.bmp,.mp3,.m4a,.wav" multiple hidden></label>
-        <small>仅支持 jpeg、jpg、png、bmp、mp3、m4a、wav，最多上传20个文件，单份文件大小限制20M以内。</small>
+        <label class="self-class-upload" for="selfClassFiles"><span class="self-class-upload-cloud">☁</span><span>将排课时间要求附件拖到此处，或 <b>点击上传</b></span><input id="selfClassFiles" aria-label="排课时间要求附件" type="file" accept=".jpeg,.jpg,.png,.bmp" multiple hidden></label>
+        <small>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</small>
         <div id="selfClassFileNames">${attachmentList(uploaded,'requirement')}</div>
       </div>
       <label class="self-class-field"><span>其他排课要求和课程备注</span><textarea id="selfClassNotes" placeholder="请输入其他排课要求或课程备注">${safe(draft.notes)}</textarea></label>
       <div class="self-class-field">
         <label class="self-class-upload" for="selfClassVouchers"><span class="self-class-upload-cloud">☁</span><span>将凭证拖到此处，或 <b>点击上传</b></span><input id="selfClassVouchers" aria-label="上传凭证" type="file" accept=".jpeg,.jpg,.png,.bmp" multiple hidden></label>
-        <small>支持 JPEG、JPG、PNG、BMP，最多上传 20 张，每张不超过 20 MB。</small>
+        <small>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</small>
         <div id="selfClassVoucherNames">${attachmentList(vouchers,'voucher')}</div>
       </div>
     </div>`;
@@ -13079,7 +13079,7 @@ window.productionOrderCatalog = [
   function closeWizard(){get('selfClassWizard').hidden=true;document.body.classList.remove('self-class-dialog-open');window.clearPendingConsultId?.();}
   function appendUploads(files,{voucher=false}={}){
     const target=voucher?vouchers:uploaded;
-    const allowed=voucher?/\.(jpeg|jpg|png|bmp)$/i:/\.(jpeg|jpg|png|bmp|mp3|m4a|wav)$/i;
+    const allowed=/\.(jpeg|jpg|png|bmp)$/i;
     for(const file of files){
       if(!allowed.test(file.name)||file.size>20*1024*1024){
         toast('仅支持指定格式且单个文件不能超过20MB');

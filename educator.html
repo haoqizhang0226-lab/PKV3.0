@@ -8244,7 +8244,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
 })();
 </script>
   <script>(() => {
-  const previewUrl=new URL('student-timetable-zoom-demo.html?embedded=1&v=default-overview',document.baseURI);
+  const previewUrl=new URL('student-timetable-zoom-demo.html?embedded=1&v=month-nav-2',document.baseURI);
   const buttonMarkup="<button type=\"button\" class=\"student-timetable-preview-button\" data-student-timetable-preview>速览学生课表</button>";
   let dialog;
   let frame;
@@ -12665,8 +12665,8 @@ window.prototypeTeacherProfiles={
       <textarea id="educatorRequirementSupplement" data-requirement-field="${field}" aria-label="${label}" maxlength="${limit}" placeholder="${singleSmartChange&&!followup?'可填每周频次或指定日期和时间，例如 12月22日下午2点。无特殊要求时默认每节2课时。':placeholder}">${escapeHtml(values?.[field]||'')}</textarea>
       ${followup?`<span class="analysis-followup-count" id="educatorRequirementCount">${(values?.[field]||'').length}/${limit}</span>`:''}
       <div class="educator-supplement-attachments">
-        <button type="button" class="ai-precheck-upload educator-analysis-upload" data-choose-educator-supplement><strong>⊕ 上传附件</strong><span>点击选择或拖拽附件${educatorAnalysisIssues.length?'':' · 选填'}</span></button>
-        <input type="file" id="educatorSupplementFiles" multiple hidden>
+        <button type="button" class="ai-precheck-upload educator-analysis-upload" data-choose-educator-supplement><strong>⊕ 上传附件</strong><span>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</span></button>
+        <input type="file" id="educatorSupplementFiles" accept=".jpeg,.jpg,.png,.bmp" multiple hidden>
         <ul id="educatorSupplementFileList" hidden></ul>
       </div>
       <p id="educatorRequirementError" class="strategy-notice is-error" role="alert" hidden></p>
@@ -12716,7 +12716,15 @@ window.prototypeTeacherProfiles={
     list.hidden=!educatorSupplementFiles.length;
     list.innerHTML=educatorSupplementFiles.map((file,index)=>`<li><span>${escapeHtml(file.name)}</span><button type="button" class="btn" data-remove-educator-supplement-file="${index}" aria-label="移除${escapeHtml(file.name)}">移除</button></li>`).join('');
   }
+  function validSupplementBatch(files,count) {
+    if(count+files.length>20||Array.from(files).some(file=>!/\.(jpe?g|png|bmp)$/i.test(file.name)||file.size>20*1024*1024)){
+      notify('仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。');
+      return false;
+    }
+    return files.length>0;
+  }
   function appendEducatorSupplementFiles(files) {
+    if(!validSupplementBatch(files,educatorSupplementFiles.length))return;
     for(const file of files){
       if(!educatorSupplementFiles.some(item=>item.name===file.name&&item.size===file.size&&item.lastModified===file.lastModified)){
         educatorSupplementFiles.push({...window.selfClassRequirementImages.capture(file),lastModified:file.lastModified});
@@ -13838,7 +13846,7 @@ window.prototypeTeacherProfiles={
       <section class="supplement-panel supplement-main-panel">${orderInfo}
         <div class="supplement-panel-content"><h3 class="supplement-subheading"><span class="supplement-heading-icon">${uploadIcon}</span>${homeroomSupplement?'填写排课要求':'补充排课要求'}</h3>
           <div class="supplement-text-wrap"><textarea id="supplementInput" aria-label="排课要求" maxlength="2000" placeholder="${homeroomSupplement?'请输入排课要求':'可以输入文字，或上传文件补充排课要求'}">${escapeHtml(state.supplement)}</textarea><span class="supplement-character-count" id="supplementCharacterCount">${state.supplement.length}/2000</span></div>
-          <button type="button" class="supplement-upload-zone" id="supplementDropZone" data-choose-supplement><span class="supplement-upload-action">${uploadIcon}上传图片</span><span class="supplement-upload-divider"></span><span class="supplement-upload-description">点击上传补充信息或将文件拖拽到此处，只支持图片</span></button><input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+          <button type="button" class="supplement-upload-zone" id="supplementDropZone" data-choose-supplement><span class="supplement-upload-action">${uploadIcon}上传图片</span><span class="supplement-upload-divider"></span><span class="supplement-upload-description">仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</span></button><input id="fileInput" type="file" accept=".jpeg,.jpg,.png,.bmp" multiple hidden>
           ${state.files.length?`<div class="supplement-file-list">${state.files.map((file,index)=>{
             const name=escapeHtml(file?.name||file);
             return `<div class="supplement-file-row"><span class="supplement-file-icon">▤</span><span class="supplement-file-name">${name}</span><button type="button" data-remove-supplement-file="${index}" aria-label="删除${name}">×</button></div>`;
@@ -13964,11 +13972,10 @@ window.prototypeTeacherProfiles={
   }
   function appendSupplementFiles(fileList) {
     const files=[...fileList];
-    const accepted=files.filter(file=>/\.(png|jpe?g|webp)$/i.test(file.name));
-    if(!accepted.length) {notify('请选择 PNG、JPG 或 WebP 图片');return;}
-    state.files.push(...accepted.map(window.selfClassRequirementImages.capture));
+    if(!validSupplementBatch(files,state.files.length))return;
+    state.files.push(...files.map(window.selfClassRequirementImages.capture));
     refreshSupplement();
-    notify(`已选择 ${accepted.length} 份补充信息${accepted.length<files.length?'，不支持的格式已忽略':''}`);
+    notify('已选择 '+files.length+' 份补充信息');
   }
   function field(label,value,attrs='') { return `<label>${label}<input ${attrs} value="${escapeHtml(value)}" ${state.editing?'':'disabled'}></label>`; }
   function dateRangeField(start,end,attrs,lastStrategy=false) {

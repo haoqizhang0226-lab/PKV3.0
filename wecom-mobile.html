@@ -1348,7 +1348,7 @@ dialog.hr-order-form-dialog.hr-change-frame-dialog.hr-batch-change-frame {
     const required=label=>'<span class="wecom-required" aria-hidden="true">*</span> '+label;
     return '<div class="wecom-form-grid">'+field('开课日期',input('start','date','aria-label="开课日期"'))+
       field(required('排课时间要求'),area('requirement',1000,'请输入学生可上课的日期、时段及频次要求'),'full')+
-      field('附件',`<label class="wecom-upload">＋ 上传图片<input type="file" id="wecomConsultAttachments" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden></label><div class="wecom-attachment-list">${draft.attachments.map((item,index)=>`<span>${safe(item.name)}<button type="button" data-action="remove-attachment" data-file-index="${index}" aria-label="移除${safe(item.name)}">×</button></span>`).join('')}</div><small>支持 JPG、PNG、BMP，最多 20 个，每个不超过 20MB</small>`,'full')+
+      field('附件',`<label class="wecom-upload">＋ 上传图片<input type="file" id="wecomConsultAttachments" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" multiple hidden></label><div class="wecom-attachment-list">${draft.attachments.map((item,index)=>`<span>${safe(item.name)}<button type="button" data-action="remove-attachment" data-file-index="${index}" aria-label="移除${safe(item.name)}">×</button></span>`).join('')}</div><small>仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。</small>`,'full')+
       field(required('老师风格'),`<div class="wecom-form-choice" role="radiogroup" aria-label="老师风格">${styles.map(style=>`<label><input type="radio" name="wecomTeacherStyle" data-field="teacherStyle" value="${safe(style)}"${draft.teacherStyle===style?' checked':''}>${safe(style)}</label>`).join('')}</div>`,'full')+
       field(required('老师性别'),`<div class="wecom-form-choice" role="radiogroup" aria-label="老师性别">${['男老师','女老师','都可以'].map(gender=>`<label><input type="radio" name="wecomTeacherGender" data-field="teacherGender" value="${gender}"${draft.teacherGender===gender?' checked':''}>${gender}</label>`).join('')}</div>`,'full')+
       (draft.consultType==='自组班'?'':field('目前校内进度/需要听的知识点',area('progress',500,'请输入学生目前校内进度和需要学习的知识点'),'full'))+
@@ -1465,7 +1465,7 @@ dialog.hr-order-form-dialog.hr-change-frame-dialog.hr-batch-change-frame {
     }
     if (target.type==='file'&&target.id==='wecomConsultAttachments') {
       const files=[...target.files];
-      if (draft.attachments.length+files.length>20||files.some(file=>file.size>20*1024*1024)) { validation='最多上传20张图片，单张不超过20MB'; render(); return; }
+      if (draft.attachments.length+files.length>20||files.some(file=>! /\.(jpe?g|png|bmp)$/i.test(file.name)||file.size>20*1024*1024)) { validation='仅支持.jpeg,.jpg,.png,.bmp,最多上传20个文件，单份文件大小限制20M以内。'; render(); return; }
       draft.attachments.push(...files.map(file=>({name:file.name,size:file.size,type:file.type})));
       validation='';persist();render();return;
     }
