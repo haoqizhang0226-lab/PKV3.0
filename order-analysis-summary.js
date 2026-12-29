@@ -1,4 +1,6 @@
 (() => {
+  window.studentCoverageStatus=rows=>rows.some(row=>row.required>0&&row.scheduled<=0)?'blocked':
+    rows.some(row=>row.scheduled<row.required)?'partial':'pass';
   function strategyDateRange(strategy){
     const stages=strategy?.global?.stages;
     if(!stages?.length)return null;
