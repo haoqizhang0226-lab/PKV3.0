@@ -1,14 +1,372 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
+<head><link rel="icon" href="data:,">
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <title>教学工作台｜智慧排课原型</title>
-  <link rel="stylesheet" href="prototype-docs.css?v=20261116-tabs">
-  <link rel="stylesheet" href="teaching-workspace.css?v=unified-drawer-height">
-  <link rel="stylesheet" href="teacher-availability-calendar.css?v=stacked-day-slots">
+  <style>*{box-sizing:border-box}body.prototype-doc-page{margin:0;background:#f5f7fb;color:#253b57;font:14px/1.6 "Microsoft YaHei",Arial,sans-serif}.prototype-doc-topbar{height:49px;background:#fff;border-bottom:1px solid #e5eaf1;padding:0 24px}.prototype-doc-topbar nav{height:100%;display:flex;align-items:stretch;gap:25px}.prototype-doc-topbar a{position:relative;display:flex;align-items:center;color:#66758b;text-decoration:none;font-size:13px;white-space:nowrap}.prototype-doc-topbar a.active{color:#2479e9;font-weight:700}.prototype-doc-topbar a.active::after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:#2f83f4}.prototype-doc-main{height:calc(100vh - 49px);padding:15px}.prototype-doc-main iframe{display:block;width:100%;height:100%;border:1px solid #e2eaf4;border-radius:8px;background:#fff}.prototype-algorithm{max-width:1100px;margin:auto;padding:30px 38px;background:#fff;border:1px solid #e2eaf4;border-radius:8px}.prototype-algorithm h1{margin:0 0 8px;font-size:24px;color:#173d72}.prototype-algorithm>p{margin:0 0 20px;color:#718399}.prototype-markdown{overflow-wrap:anywhere;line-height:1.85;font-size:13px}.prototype-doc-main:has(.prototype-algorithm){height:auto;min-height:calc(100vh - 49px)}
+.prototype-algorithm-contents{margin:20px 0 29px;padding:17px 20px;border:1px solid #d8e7fa;border-radius:8px;background:#f3f8ff}.prototype-algorithm-contents>strong{display:block;margin-bottom:10px;color:#225fa8;font-size:14px}.prototype-algorithm-contents>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:5px 20px}.prototype-algorithm-contents a{color:#2875c7;text-decoration:none;font-size:12px}.prototype-algorithm-contents a:hover{text-decoration:underline}.prototype-markdown h1{margin:28px 0 12px;padding-bottom:10px;border-bottom:2px solid #e6eef9;font-size:23px}.prototype-markdown h2{margin:35px 0 16px;padding:0 0 11px;border-bottom:1px solid #dde7f3;color:#184c83;font-size:20px;scroll-margin-top:65px}.prototype-markdown h3{margin:27px 0 12px;color:#24639d;font-size:16px;scroll-margin-top:65px}.prototype-markdown h4,.prototype-markdown h5{margin:22px 0 10px;color:#335a83;font-size:14px}.prototype-markdown p{margin:0 0 16px;line-height:1.9}.prototype-markdown ul,.prototype-markdown ol{margin:8px 0 18px;padding-left:24px}.prototype-markdown li{padding:3px 0}.prototype-markdown strong{color:#203d61}.prototype-markdown code{padding:2px 5px;border-radius:4px;background:#eff4fa;color:#9c3c67;font:12px/1.5 Consolas,monospace}.prototype-markdown pre{overflow:auto;margin:16px 0 24px;padding:18px;border:1px solid #dce6f2;border-radius:7px;background:#f6f8fc;white-space:pre}.prototype-markdown pre code{padding:0;background:none;color:#273d5b}.prototype-markdown blockquote{margin:14px 0;padding:9px 15px;border-left:4px solid #5d9ce9;background:#f4f8ff}.prototype-algorithm-table{overflow-x:auto;margin:12px 0 25px;border:1px solid #dde6f1;border-radius:6px}.prototype-algorithm-table table{width:100%;min-width:680px;border-collapse:collapse;font-size:12px}.prototype-algorithm-table th,.prototype-algorithm-table td{padding:10px 12px;border-right:1px solid #e7edf5;border-bottom:1px solid #e7edf5;text-align:left;vertical-align:top;line-height:1.65}.prototype-algorithm-table th{background:#eef5ff;color:#2a5079;white-space:nowrap}.prototype-algorithm-table tr:last-child td{border-bottom:0}.prototype-markdown hr{border:0;border-top:1px solid #e2e9f2;margin:25px 0}
+.prototype-doc-topbar{position:sticky;top:0;z-index:100001;overflow-x:auto;overflow-y:hidden}
+</style>
+  <style>*{box-sizing:border-box}
+body.teaching-page{margin:0;color:#25354a;background:#f8f9fb;font:12px/1.5 "Microsoft YaHei","PingFang SC",Arial,sans-serif}
+.teaching-shell{display:grid;grid-template-columns:162px minmax(0,1fr);height:calc(100dvh - 49px);min-height:650px;overflow:hidden}
+.teaching-sidebar{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#213158;color:#c4d3ee}
+.teaching-brand{position:relative;z-index:1;display:flex;align-items:center;gap:7px;flex:none;height:70px;padding:0 7px;background:#1c2b50;color:#fff}
+.teaching-brand-mark{display:grid;place-items:center;flex:none;width:38px;height:38px;border:2px solid #fff;border-radius:50%;font-size:25px;font-style:italic;line-height:1}.teaching-brand b{display:block;white-space:nowrap;font-size:11px;line-height:1.1}.teaching-brand small{display:block;margin-top:3px;white-space:nowrap;font-size:8px;letter-spacing:2px}
+.teaching-side-menu{position:relative;z-index:1;flex:1;min-height:0;overflow:auto;scrollbar-width:none}.teaching-side-menu::-webkit-scrollbar{display:none}
+.teaching-menu-item{position:relative;display:flex;align-items:center;gap:10px;width:100%;height:46px;padding:0 13px;border:0;background:transparent;color:#c8d5ed;text-align:left;font:13px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}.teaching-menu-item:hover,.teaching-menu-item:focus-visible{background:#2b416d;color:#fff}.teaching-menu-item>span{flex:none;width:13px;color:#90a7cf;text-align:center;font-size:14px}.teaching-menu-item i{display:inline-block;min-width:19px;margin-left:-5px;padding:1px 4px;border-radius:11px;background:#ff5569;color:#fff;text-align:center;font-size:10px;font-style:normal}.teaching-menu-item em{margin-left:auto;color:#9ab0d4;font-style:normal}.teaching-manage{color:#fff;font-weight:700}.teaching-submenu{padding:3px 10px 15px;background:#152244}.teaching-submenu[hidden]{display:none}.teaching-submenu button{display:block;width:100%;height:40px;margin:4px 0;padding:0 30px;border:0;border-radius:4px;background:transparent;color:#c7d7ef;text-align:left;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}.teaching-submenu button.active{background:linear-gradient(105deg,#2d4bff,#389bfa);color:#fff;font-weight:700}.teaching-submenu button:hover:not(.active){background:#29416b}.teaching-side-watermark{position:absolute;right:-26px;bottom:-39px;width:186px;height:186px;border:15px solid #36507c;border-radius:50%;color:#36507c;text-align:center;font-size:155px;font-style:italic;line-height:160px;opacity:.38;pointer-events:none}.teaching-side-collapse{position:absolute;z-index:2;right:12px;bottom:12px;color:#c0d0e8;font-size:18px}
+.teaching-main{min-width:0;overflow:auto;background:#f8f9fb}.teaching-topbar{display:flex;align-items:center;justify-content:space-between;gap:18px;height:48px;padding:0 18px;border-bottom:1px solid #e4e8ef;background:#fff}.teaching-top-title,.teaching-top-actions{display:flex;align-items:center}.teaching-top-title{gap:14px;white-space:nowrap}.teaching-top-title strong{font-size:16px;font-weight:500;color:#292f38}.teaching-refresh{padding-right:14px;border-right:1px solid #e3e8ef;color:#344052;font-size:23px;line-height:1}.teaching-top-actions{gap:15px;white-space:nowrap}.teaching-language{display:flex;align-items:center;gap:1px;padding:3px;border:1px solid #e6ebf3;border-radius:17px;background:#f0f4fb}.teaching-language button{height:25px;padding:0 11px;border:0;border-radius:15px;background:transparent;color:#7183a1;font:11px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}.teaching-language button.active{background:#3989ff;color:#fff}.teaching-head-icon{position:relative;color:#6e7d94;font-size:20px;line-height:1}.teaching-head-icon i{position:absolute;top:-4px;right:-8px;min-width:13px;padding:1px 3px;border-radius:9px;background:#ff596b;color:#fff;text-align:center;font-size:9px;font-style:normal}.teaching-avatar{display:grid;place-items:center;width:21px;height:21px;border:1px solid #2a4c86;border-radius:50%;color:#2a4c86;font-size:13px}.teaching-user{color:#c5862a}.teaching-logout{padding:0;border:0;background:none;color:#3889ed;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}
+.teaching-content{padding:0 18px 40px}.teaching-breadcrumb{height:52px;padding-top:16px;color:#303a49;font-size:12px}.teaching-panel{padding:18px;border:1px solid #e2e8f1;border-radius:3px;background:#fff}.teaching-filter-row{display:grid;grid-template-columns:420px 430px minmax(260px,1fr);gap:24px;align-items:center}.teaching-filter{display:grid;grid-template-columns:78px minmax(0,1fr);align-items:center;gap:8px;min-width:0}.teaching-filter>label,.teaching-filter>span{white-space:nowrap;color:#465269}.teaching-filter input,.teaching-filter select{width:100%;min-width:0;height:30px;padding:0 10px;border:1px solid #d6deea;border-radius:3px;background:#fff;color:#3b4d68;font:12px "Microsoft YaHei",Arial,sans-serif;outline:none}.teaching-filter input::placeholder{color:#b9c4d2}.teaching-filter input:focus,.teaching-filter select:focus{border-color:#398afb}.teacher-filter{grid-template-columns:78px minmax(0,1fr) 57px}.teaching-outline,.teaching-primary{height:30px;padding:0 13px;border:1px solid #d7e0ec;border-radius:3px;background:#fff;color:#64758e;font:12px "Microsoft YaHei",Arial,sans-serif;white-space:nowrap;cursor:pointer}.teaching-outline:hover{border-color:#398af6;color:#398af6}.teaching-primary{border-color:#3a8bf1;background:#3a8bf1;color:#fff}.teaching-primary:hover{background:#2579df}.teaching-date-range{display:flex;align-items:center;gap:7px;min-width:0}.teaching-date-range input{flex:1;min-width:0}.teaching-date-range span{white-space:nowrap;color:#4e6078}.teaching-filter-row.second{grid-template-columns:430px minmax(0,1fr);margin-top:17px}.weekday-filter{grid-template-columns:78px minmax(0,1fr)}.teaching-filter-buttons{display:flex;justify-content:flex-end;gap:12px}.teaching-schedule-actions{display:flex;gap:9px;margin:32px 0 18px}.teaching-schedule-actions button{height:33px;padding:0 18px}.teaching-schedule-result{display:flex;flex-direction:column;align-items:center;justify-content:center;height:234px;border:1px solid #d7e0eb;border-radius:3px;color:#526277;text-align:center;font-size:13px}.teaching-schedule-result p{margin:0 0 13px}.teaching-schedule-result p:last-child{margin:0}.teaching-schedule-result.has-data{display:block;overflow:auto;text-align:left}.teaching-schedule-result table{width:100%;border-collapse:collapse}.teaching-schedule-result th,.teaching-schedule-result td{padding:10px;border-bottom:1px solid #e9edf4;text-align:left}.teaching-schedule-result th{background:#f4f8fd;color:#5f7190}.teaching-schedule-result label{display:inline-flex;gap:5px;align-items:center}.teaching-other-page{min-height:437px}.teaching-page-title{padding:0 0 18px;border-bottom:1px solid #e9edf3;font-size:14px;font-weight:700}.teaching-placeholder{display:grid;place-items:center;min-height:300px;color:#8292a7}
+.teaching-picker-backdrop{position:fixed;z-index:20;inset:49px 0 0;background:#0d1d3d75}.teaching-picker-backdrop[hidden],.teaching-picker[hidden],.teaching-toast[hidden]{display:none}.teaching-picker{position:fixed;z-index:21;top:50%;left:50%;width:min(420px,calc(100vw - 30px));max-height:70vh;padding:16px;border:1px solid #dbe4ef;border-radius:6px;background:#fff;box-shadow:0 16px 42px #10234435;transform:translate(-50%,-50%)}.teaching-picker header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.teaching-picker header strong{font-size:15px}.teaching-picker header button{border:0;background:none;color:#64748b;font-size:23px;cursor:pointer}.teaching-picker input{width:100%;height:35px;padding:0 10px;border:1px solid #d8e2ee;border-radius:4px}.teaching-teacher-results{max-height:260px;overflow:auto;margin-top:10px}.teaching-teacher-results button{display:block;width:100%;padding:10px;border:0;border-bottom:1px solid #edf1f7;background:#fff;text-align:left;cursor:pointer}.teaching-teacher-results button:hover{background:#eef6ff}.teaching-toast{position:fixed;z-index:30;left:50%;bottom:30px;padding:9px 16px;border-radius:5px;background:#28456d;color:#fff;box-shadow:0 5px 16px #1d385035;transform:translateX(-50%)}
+@media(max-width:1500px){.teaching-filter-row{grid-template-columns:repeat(2,minmax(0,1fr))}.period-filter{grid-column:1/-1}.teaching-filter-row.second{grid-template-columns:minmax(0,1fr) auto}}@media(max-width:900px){.teaching-shell{grid-template-columns:135px minmax(0,1fr)}.teaching-brand b{font-size:9px}.teaching-brand small{font-size:7px;letter-spacing:1px}.teaching-menu-item{padding:0 8px;gap:7px}.teaching-filter-row{grid-template-columns:1fr;gap:14px}.period-filter{grid-column:auto}.teaching-filter-row.second{grid-template-columns:1fr}.teaching-filter-buttons{justify-content:flex-end}.teaching-top-actions{gap:7px}.teaching-language{display:none}}@media(max-width:620px){.teaching-shell{grid-template-columns:90px minmax(0,1fr)}.teaching-brand{padding:0 4px}.teaching-brand-mark{width:30px;height:30px;font-size:19px}.teaching-brand b,.teaching-brand small{display:none}.teaching-menu-item{height:39px;padding:0 5px;font-size:11px;gap:4px}.teaching-menu-item>span{font-size:11px}.teaching-menu-item i,.teaching-menu-item em{display:none}.teaching-submenu{padding:3px}.teaching-submenu button{height:35px;padding:0 6px;font-size:11px}.teaching-content{padding:0 9px 20px}.teaching-panel{padding:10px}.teaching-topbar{padding:0 9px}.teaching-top-title strong{font-size:13px}.teaching-user,.teaching-head-icon{display:none}.teaching-filter{grid-template-columns:64px minmax(0,1fr)}.teacher-filter{grid-template-columns:64px minmax(0,1fr) 45px}.teaching-schedule-actions{flex-wrap:wrap}.teaching-schedule-actions button{flex:1;padding:0 5px;font-size:11px}}
+
+/* 排课审批：只承接列表与弹窗交互；字段由后续设计确定。 */
+.teaching-approval-page{min-height:440px}
+.teaching-approval-filters{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:62px;margin-bottom:18px}
+.teaching-approval-filter-placeholder{color:#9eacbf}
+.teaching-approval-table-wrap{max-width:100%;overflow:auto}
+.teaching-approval-table{width:100%;min-width:440px;border-collapse:collapse;table-layout:fixed;text-align:center;color:#34445e}
+.teaching-approval-table th,.teaching-approval-table td{height:38px;border:1px solid #e5ebf3;padding:6px 12px}
+.teaching-approval-table th{background:#fafcff;color:#1e2c40;font-weight:600}
+.teaching-approval-table th:last-child,.teaching-approval-table td:last-child{width:110px}
+.teaching-approval-table tbody tr:nth-child(odd){background:#f3f7fc}
+.teaching-approval-table tbody tr:hover{background:#eaf3ff}
+.teaching-view-approval{border:0;background:transparent;color:#3286ed;font:inherit;cursor:pointer}
+.teaching-view-approval:hover{text-decoration:underline}
+.teaching-approval-pagination{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin-top:14px;color:#6a7890}
+.teaching-approval-pagination button{min-width:26px;height:26px;border:0;background:#f3f5f8;color:#74849b}
+.teaching-approval-pagination button.active{background:#3d8cef;color:#fff}
+.teaching-approval-backdrop{position:fixed;z-index:24;inset:49px 0 0;background:#0008}
+.teaching-approval-backdrop[hidden],.teaching-approval-dialog[hidden]{display:none}
+.teaching-approval-dialog{position:fixed;z-index:25;top:50%;left:50%;display:flex;flex-direction:column;width:min(1040px,calc(100vw - 28px));min-height:390px;max-height:calc(100dvh - 80px);border-radius:3px;background:#fff;box-shadow:0 14px 40px #12213440;transform:translate(-50%,-50%)}
+.teaching-approval-dialog header{display:flex;align-items:center;justify-content:space-between;height:43px;flex:none;padding:0 18px;border-bottom:1px solid #e6eaf0}
+.teaching-approval-dialog h2{margin:0;color:#252f3d;font-size:16px;font-weight:500}
+.teaching-approval-dialog header button{border:0;background:none;color:#929eae;font-size:24px;cursor:pointer}
+.teaching-approval-dialog-body{flex:1;overflow:auto;padding:20px 18px}
+.teaching-approval-record{margin-bottom:20px;color:#4a5870}
+.teaching-approval-details{margin-bottom:16px;padding:15px;border:1px solid #e1e8f0;border-radius:6px;background:#fff}
+.teaching-approval-details h3{margin:0 0 12px;color:#25354a;font-size:14px}
+.teaching-approval-details dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:0}
+.teaching-approval-details dl>div{min-width:0;padding:9px 11px;border-radius:4px;background:#f5f8fc}
+.teaching-approval-details dl>div.full{grid-column:1/-1}
+.teaching-approval-details dt{margin-bottom:4px;color:#5d6d83}
+.teaching-approval-details dd{margin:0;color:#24354b;white-space:pre-wrap;overflow-wrap:anywhere}
+.teaching-approval-teacher-options{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.teaching-approval-teacher-options button{min-height:34px;padding:5px 11px;border:1px solid #dbe4f0;border-radius:5px;background:#fff;color:#36516f;cursor:pointer}
+.teaching-approval-teacher-options button[aria-pressed=true]{border-color:#5392e8;background:#ebf4ff;color:#1559ac;font-weight:600}
+@media(max-width:560px){.teaching-approval-details dl{grid-template-columns:1fr}}
+.teaching-approval-dialog footer{display:flex;align-items:center;justify-content:flex-end;gap:9px;height:48px;flex:none;padding:0 18px;border-top:1px solid #e6eaf0}
+.teaching-approval-dialog footer button{min-width:54px}
+.teaching-reject{height:30px;padding:0 13px;border:1px solid #d7e0ec;border-radius:3px;background:#fff;color:#69778e;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer}
+.teaching-reject:hover{border-color:#f06168;color:#f06168}
+.teaching-approval-filters{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:14px 18px;align-items:center}
+.teaching-approval-filters label{display:flex;align-items:center;gap:8px;min-width:0;white-space:nowrap;color:#48566c}
+.teaching-approval-filters select,.teaching-approval-filters input{flex:1;min-width:0;width:100%;height:30px;padding:0 8px;border:1px solid #d6deea;border-radius:3px;background:#fff;color:#40516a;font:12px "Microsoft YaHei",Arial,sans-serif}
+.teaching-approval-filters input::placeholder{color:#acbacb}
+.teaching-approval-dates{display:flex;align-items:center;gap:5px;flex:1;min-width:0}
+.teaching-approval-dates input{width:0;min-width:0;padding:0 2px;font-size:11px}
+.teaching-approval-dates>span{flex:none;color:#64748b}
+.teaching-approval-filters .teaching-filter-buttons{grid-column:1/-1;justify-content:flex-end}
+.teaching-approval-table{min-width:1460px}
+.teaching-approval-table th,.teaching-approval-table td{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.teaching-approval-table th:nth-child(2){width:160px}
+.teaching-approval-table th:nth-child(4),.teaching-approval-table td:nth-child(4){width:245px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.teaching-approval-table th:nth-child(5){width:118px}
+.teaching-approval-table th:nth-child(7),.teaching-approval-table th:nth-child(11){width:154px}
+.teaching-approval-table th:nth-child(12),.teaching-approval-table td:nth-child(12){width:70px}
+.teaching-approval-pending{color:#d29136}
+.teaching-approval-pass{color:#248767}
+.teaching-approval-reject{color:#e05762}
+.teaching-approval-empty{height:120px!important;color:#9aa9bc}
+.teaching-approval-dialog footer[hidden]{display:none}
+.teaching-approval-embedded :is(.prototype-doc-topbar,.teaching-shell,.teaching-approval-backdrop){display:none}
+.teaching-approval-embedded .teaching-approval-dialog{inset:0;width:100%;height:100dvh;min-height:0;max-height:none;border-radius:0;transform:none;box-shadow:none}
+.teaching-approval-embedded .teaching-approval-day-list:not([hidden]){display:grid;gap:5px;color:#5d6d83}
+.teaching-approval-embedded .teaching-approval-day-list>div{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;padding:6px 9px;background:#f7f9fc}
+.teaching-approval-embedded .teaching-approval-day-list time{min-width:140px;color:#293f57}
+.teaching-approval-embedded .teaching-approval-time-chip{padding:2px 8px;border-radius:4px;background:#eaf7e8;color:#286235;font-variant-numeric:tabular-nums;white-space:nowrap}
+.teaching-approval-embedded .teaching-approval-schedule-wrap table{min-width:440px}
+.teaching-approval-embedded .teaching-approval-calendar{overflow:auto}
+.teaching-approval-embedded .teaching-approval-calendar .availability-table{min-width:490px}
+.teaching-approval-embedded #teachingApprovalScheduleDays>div{display:grid;grid-template-columns:minmax(0,1fr)}
+.teaching-approval-scheduled-session{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:start;gap:3px 8px;padding:6px 0}
+.teaching-approval-scheduled-session+.teaching-approval-scheduled-session{border-top:1px solid #e3ebf3}
+.teaching-approval-scheduled-session strong{color:#293f57;overflow-wrap:anywhere}
+.teaching-approval-scheduled-session small{grid-column:2;color:#5d6d83;overflow-wrap:anywhere}
+.teaching-approval-details[hidden],.teaching-approval-schedule[hidden],.teaching-approval-outcome[hidden],.teaching-approval-reject-form[hidden],.teaching-approval-dialog footer button[hidden]{display:none}
+.teaching-approval-schedule-title{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
+.teaching-approval-schedule-title h3{margin:0;color:#25354a;font-size:14px}
+.teaching-approval-schedule-title span{color:#5d6d83}
+.teaching-approval-schedule-wrap{max-width:100%;overflow:auto;border:1px solid #e1e8f0}
+.teaching-approval-schedule-wrap table{width:100%;min-width:880px;border-collapse:collapse;table-layout:fixed;text-align:center;font-size:12px}
+.teaching-approval-schedule-wrap th,.teaching-approval-schedule-wrap td{padding:10px 8px;border-right:1px solid #e6ebf2;border-bottom:1px solid #e6ebf2}
+.teaching-approval-schedule-wrap th{background:#f4f7fb;color:#40506a;font-weight:600}
+.teaching-approval-schedule-wrap tr:last-child td{border-bottom:0}
+.teaching-approval-schedule-wrap th:last-child,.teaching-approval-schedule-wrap td:last-child{width:55px;border-right:0}
+.teaching-approval-schedule-wrap th:nth-child(3),.teaching-approval-schedule-wrap td:nth-child(3){width:245px}
+.teaching-approval-schedule-wrap tbody tr:nth-child(even){background:#fafcff}
+.teaching-approval-outcome{margin-top:18px;padding:12px;border:1px solid #e0e8f3;border-radius:3px;background:#f7faff;color:#40516a;white-space:pre-line;line-height:1.8}
+.teaching-approval-reject-form{margin-top:18px}
+.teaching-approval-reject-form label{display:block;margin-bottom:8px;color:#34445d}
+.teaching-approval-reject-form label span,.teaching-approval-reject-form p{color:#e4535a}
+.teaching-approval-reject-form textarea{display:block;width:100%;min-height:82px;padding:10px;border:1px solid #d5deea;border-radius:3px;resize:vertical;font:12px/1.5 "Microsoft YaHei",Arial,sans-serif}
+.teaching-approval-reject-form textarea:focus{border-color:#3a8bf1;outline:none}
+.teaching-approval-reject-form p{margin:6px 0 0}
+@media(max-width:1500px){.teaching-approval-filters{grid-template-columns:repeat(3,minmax(200px,1fr))}}
+@media(max-width:900px){.teaching-approval-filters{grid-template-columns:repeat(2,minmax(160px,1fr))}}
+@media(max-width:620px){.teaching-approval-filters{grid-template-columns:1fr}}
+.period-filter [hidden],.teaching-schedule-actions [hidden]{display:none}
+.teaching-approval-embedded .teaching-approval-dialog{background:#f0f1f2;color:#333b49;font:14px Arial,"PingFang SC","Microsoft YaHei",sans-serif}
+.teaching-approval-embedded .teaching-approval-dialog>header{height:47px;justify-content:center;position:relative;padding:0 32px;background:#fff;border-bottom:1px solid #d8dadd}
+.teaching-approval-embedded .teaching-approval-dialog>header h2{color:#333b49;font-size:16px;font-weight:500;text-align:center}
+.teaching-approval-embedded .teaching-approval-dialog>header button{position:absolute;left:8px;top:0;height:46px;width:30px;font-size:0}
+.teaching-approval-embedded .teaching-approval-dialog>header button::before{content:"";display:block;width:14px;height:14px;margin:auto;border-left:1.5px solid #515c6c;border-bottom:1.5px solid #515c6c;transform:rotate(45deg)}
+.teaching-approval-embedded .teaching-approval-dialog-body{padding:14px 15px 12px}
+.teaching-approval-embedded .teaching-approval-record{display:none}
+.teaching-approval-embedded :is(.teaching-approval-details,.teaching-approval-schedule,.teaching-approval-outcome){margin:0 0 19px;padding:20px 15px;border:0;border-radius:10px;background:#fff}
+.teaching-approval-embedded :is(.teaching-approval-details,.teaching-approval-schedule) h3{margin:0 0 17px;color:#333b49;font-size:15px;font-weight:500}
+.teaching-approval-embedded #teachingApprovalFacts{display:grid;gap:15px;margin:0;grid-template-columns:1fr}
+.teaching-approval-embedded #teachingApprovalFacts>div{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0;background:none;font-size:14px;line-height:1.45}
+.teaching-approval-embedded #teachingApprovalFacts dt{color:#5b6677;flex:none}
+.teaching-approval-embedded #teachingApprovalFacts>div:not(.full) dt::after{content:"："}
+.teaching-approval-embedded #teachingApprovalFacts dd{margin:0;color:#292929;text-align:right;font-weight:400;overflow-wrap:anywhere}
+.teaching-approval-embedded #teachingApprovalFacts>.full{display:grid;gap:6px}
+.teaching-approval-embedded #teachingApprovalFacts>.full dd{text-align:left;line-height:1.7}
+.teaching-approval-embedded .teaching-approval-teacher-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 15px}
+.teaching-approval-embedded .teaching-approval-teacher-options button{min-height:34px;padding:4px 7px;border:1px solid #e0e1e3;color:#393939;font:13px Arial,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+.teaching-approval-embedded .teaching-approval-teacher-options button[aria-pressed="true"]{border-color:#428cff;background:#e9f1ff;color:#2880ff}
+.teaching-approval-embedded .teaching-approval-schedule-title{gap:5px;margin:0 0 13px}
+.teaching-approval-embedded .teaching-approval-schedule-title h3{margin:0}
+.teaching-approval-embedded .teaching-approval-schedule-title span{font-size:13px}
+.teaching-approval-embedded .teaching-approval-day-list:not([hidden]){gap:0}
+.teaching-approval-embedded .teaching-approval-day-list>div,.teaching-approval-embedded #teachingApprovalScheduleDays>div{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);gap:7px;align-items:center;padding:11px 0;border-bottom:1px solid #efefef;background:none}
+.teaching-approval-embedded .teaching-approval-day-list>div:last-child{border-bottom:0}
+.teaching-approval-embedded .teaching-approval-day-list time{min-width:0;font-size:11.5px;color:#414a57;white-space:nowrap}
+.teaching-approval-embedded .teaching-approval-day-slots{display:flex;flex-wrap:wrap;gap:8px}
+.teaching-approval-embedded .teaching-approval-time-chip{display:inline-grid;place-items:center;min-height:28px;padding:0 8px;background:#e9f5e1;color:#43a71d;font-size:12px}
+.teaching-approval-embedded .teaching-approval-scheduled-session{width:100%;display:grid;grid-template-columns:max-content max-content minmax(0,1fr);align-items:center;gap:6px;padding:0;font-size:11px;color:#414a57}
+.teaching-approval-embedded .teaching-approval-outcome:not([hidden]){display:grid;gap:13px;margin-bottom:6px}
+.teaching-approval-embedded .teaching-approval-outcome-group{display:grid;gap:12px}
+.teaching-approval-embedded .teaching-approval-outcome-group>div{display:flex;justify-content:space-between;gap:10px;line-height:1.45;color:#626c7b}
+.teaching-approval-embedded .teaching-approval-outcome-group>div>span:last-child{text-align:right;color:#343434}
+.teaching-approval-embedded .teaching-approval-outcome .teaching-approval-pass{color:#4aa824!important}
+.teaching-approval-embedded .teaching-approval-outcome .teaching-approval-reject{color:#ff5a66!important}
+.teaching-approval-embedded .teaching-approval-dialog>footer{height:59px;padding:8px 15px;gap:14px;background:#fff;border:0}
+.teaching-approval-embedded .teaching-approval-dialog>footer button{flex:1;min-width:0;height:38px;border:0;border-radius:6px;font-size:15px}
+.teaching-approval-embedded #teachingApprovalReject{background:#ffe9eb;color:#ff5566}
+.teaching-approval-embedded #teachingApprovalPass{background:#12bf73;color:#fff}
+.ding-reject-sheet{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:100%;margin:0;padding:0;border:0;border-radius:12px 12px 0 0;color:#333b49;background:#fff;font:15px Arial,"Microsoft YaHei",sans-serif}
+.ding-reject-sheet::backdrop{background:#0006}
+.ding-reject-sheet header{height:50px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 15px}
+.ding-reject-sheet header h2{margin:0;font-size:16px;font-weight:500}
+.ding-reject-sheet header button{justify-self:start;border:0;background:none;color:#626c7b;font:inherit;padding:0;cursor:pointer}
+.ding-reject-sheet header button[type=submit]{justify-self:end;color:#267fff}
+.ding-reject-sheet label{position:relative;display:block;margin:2px 16px 17px}
+.ding-reject-sheet label>span{position:absolute;top:16px;left:9px;color:#ff5865}
+.ding-reject-sheet textarea{width:100%;height:min(210px,43dvh);box-sizing:border-box;padding:14px 20px 28px;border:1px solid #dedfe2;border-radius:4px;color:#313131;background:#fff;font:inherit;resize:none}
+.ding-reject-sheet textarea::placeholder{color:#bfc3c9}.ding-reject-sheet textarea:focus{outline:none;border-color:#8ab9ff}
+.ding-reject-sheet output{position:absolute;bottom:12px;right:14px;color:#aeb5be;font:14px Arial,sans-serif}
+@media(max-width:360px){.teaching-approval-embedded .teaching-approval-dialog-body{padding-inline:9px}.teaching-approval-embedded :is(.teaching-approval-details,.teaching-approval-schedule){padding-inline:11px}.teaching-approval-embedded .teaching-approval-time-chip{padding-inline:5px}}
+/* ===== 早晚课配置：首页 / 添加删除弹窗 / 多选教师 / 日程标记 ===== */
+.teaching-evening-page{min-height:500px}
+/* 首页查询条件：两行栅格，严格按设计稿 */
+.teaching-evening-filters{margin:18px 0 14px}
+.teaching-evening-filters .teaching-filter-row{grid-template-columns:minmax(240px,1.05fr) minmax(250px,1.15fr) minmax(260px,1.45fr);gap:18px;align-items:center}
+.teaching-evening-filters .teaching-filter-row.second{grid-template-columns:minmax(240px,1.05fr) minmax(0,2.6fr);margin-top:17px}
+.teaching-evening-filters .period-filter{grid-column:auto}
+.ew-home-dates{gap:7px}
+.ew-home-date-field{position:relative;display:flex;align-items:center;flex:1;min-width:0}
+.ew-home-date-field input{width:100%;padding-right:24px}
+.ew-home-cal{position:absolute;right:8px;color:#9aa8ba;font-style:normal;font-size:13px;pointer-events:none}
+.teaching-evening-actions{display:flex;gap:10px;margin:4px 0 16px}
+.teaching-evening-actions button{height:32px;padding:0 18px}
+.teaching-evening-weekbar{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:#3b4c66;font-size:13px}
+.teaching-evening-weekbar[hidden]{display:none}
+.teaching-evening-weekbar button{width:26px;height:26px;border:1px solid #d7e0ec;border-radius:3px;background:#fff;color:#5c6f8b;cursor:pointer}
+.teaching-evening-weekbar strong{font-weight:600}
+.teaching-evening-count{margin-left:auto;color:#8794a6;font-size:12px}
+.ew-empty-state{height:180px;background:#fff}
+/* 日程结果：图例 + 教师名称/时间段/日期宽表（严格按设计稿） */
+.ew-grid-legend{display:flex;align-items:center;gap:16px;margin:0 0 8px;color:#5b6b80;font-size:11px}
+.ew-grid-legend>span{display:inline-flex;align-items:center;gap:5px}
+.ew-legend-dot{display:inline-block;width:9px;height:9px;border-radius:50%}
+.ew-legend-dot.leave{background:#b8c1cf}
+.ew-legend-dot.booked{background:#f3464f}
+.ew-legend-dot.free{border:1px solid #9aa8ba;background:#fff}
+.ew-grid-wrap{overflow:auto;border:1px solid #dfe7f1;background:#fff}
+.ew-grid{width:max-content;min-width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px;color:#2b3b55}
+.ew-grid :is(th,td){border:1px solid #e3eaf3;padding:0 6px;text-align:center;height:34px}
+.ew-grid thead th{height:46px;background:#fafcff;font-weight:600;white-space:nowrap}
+.ew-grid thead th.ew-grid-date{min-width:92px;line-height:1.35}
+.ew-grid thead th.ew-grid-date small{display:block;font-weight:400;font-size:11px;color:#6b7b92}
+.ew-grid th.ew-grid-teacher-head{min-width:112px}
+.ew-grid th.ew-grid-slot-head{min-width:126px;position:relative}
+.ew-grid-slash{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom right,transparent calc(50% - .6px),#dbe4f0 50%,transparent calc(50% + .6px))}
+.ew-grid-slot-head .ew-slash-left{position:absolute;left:9px;bottom:5px;font-weight:600;color:#46566e}
+.ew-grid-slot-head .ew-slash-right{position:absolute;right:9px;top:5px;font-weight:600;color:#46566e}
+.ew-grid td.ew-grid-teacher{min-width:112px;line-height:1.6;vertical-align:middle}
+.ew-grid-teacher b{display:block;font-weight:500;white-space:nowrap}
+.ew-grid-hours{display:block;font-size:11px;white-space:nowrap}
+.ew-hours-done{color:#4caf50}
+.ew-hours-total{color:#3989ff}
+.ew-hours-sep{color:#9aa8ba}
+.ew-grid td.ew-grid-slot{min-width:126px;white-space:nowrap}
+.ew-grid td.ew-grid-cell{min-width:92px}
+.ew-lesson-text{display:block;color:#4a5a70;font-size:11px}
+/* 早晚课规则标记：黑色文字，无彩色底 */
+.ew-grid-cell .ew-mark{display:inline-block;margin-top:2px;padding:0;border:0;background:none;color:#2b3648;font-size:11px;font-weight:400;line-height:1.4}
+/* 通用遮罩与按钮 */
+.ew-backdrop{position:fixed;z-index:40;inset:0;background:#0d1d3d66}
+.ew-backdrop[hidden],.ew-rule-dialog[hidden],.ew-picker-dialog[hidden],.ew-date-range[hidden],.ew-date-single[hidden],.ew-field[hidden]{display:none!important}
+.ew-btn{height:30px;padding:0 16px;border:1px solid #d7e0ec;border-radius:3px;background:#fff;color:#64758e;font:12px "Microsoft YaHei",Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.ew-btn-outline:hover{border-color:#3a8bf1;color:#2f7fe6}
+.ew-btn-primary{border-color:#3a8bf1;background:#3a8bf1;color:#fff}
+.ew-btn-primary:hover{background:#2579df;color:#fff}
+/* 添加 / 删除早晚课弹窗 */
+.ew-rule-dialog{position:fixed;z-index:41;top:50%;left:50%;display:flex;flex-direction:column;width:min(720px,calc(100vw - 32px));max-height:calc(100dvh - 60px);border:1px solid #e0e7f0;border-radius:4px;background:#fff;box-shadow:0 16px 44px #12213440;transform:translate(-50%,-50%)}
+.ew-rule-dialog header{display:flex;align-items:center;justify-content:space-between;flex:none;height:54px;padding:0 24px;border-bottom:1px solid #edf0f5}
+.ew-rule-dialog header h2{margin:0;font-size:16px;font-weight:700;color:#2b3648}
+.ew-rule-dialog header button{border:0;background:none;color:#929eae;font-size:24px;cursor:pointer}
+.ew-rule-body{flex:1;min-height:0;overflow:auto;padding:22px 26px 26px}
+.ew-field{display:grid;grid-template-columns:80px minmax(0,1fr);align-items:start;gap:12px;margin-bottom:18px}
+.ew-field>label{padding-top:8px;color:#465269;font-size:13px;white-space:nowrap}
+.ew-field>label em{margin-right:3px;color:#f0565f;font-style:normal}
+.ew-field-control{display:flex;align-items:center;gap:10px;min-width:0;flex-wrap:wrap}
+.ew-field-control>input[type="text"],.ew-field-control>select{height:34px;padding:0 10px;border:1px solid #d6deea;border-radius:3px;background:#fff;color:#3b4d68;font:12px "Microsoft YaHei",Arial,sans-serif;outline:none}
+.ew-field-control>input[type="text"]{flex:1;min-width:180px}
+.ew-field-control>select{width:220px}
+.ew-date-range,.ew-date-single{display:flex;align-items:center;gap:8px;flex:1;min-width:260px;height:34px;padding:0 10px;border:1px solid #d6deea;border-radius:3px;background:#fff}
+.ew-cal{color:#9aa8ba;font-size:14px}
+.ew-date-text{flex:1;min-width:0;height:30px;border:0;outline:0;background:transparent;color:#3b4d68;font:12px "Microsoft YaHei",Arial,sans-serif}
+.ew-date-text::placeholder{color:#b9c4d2}
+.ew-date-sep{color:#3b4d68;font-weight:600}
+.ew-batch{display:flex;align-items:center;gap:6px;color:#2f7fe6;font-size:12px;white-space:nowrap;cursor:pointer}
+.ew-batch input{accent-color:#3a8bf1}
+.ew-rule-field{margin-top:22px;padding-top:18px;border-top:1px solid #eef1f5}
+.ew-rule-field>label{font-weight:700;color:#2b3648}
+.ew-rule-hint{color:#93a1b1;font-size:11px}
+.ew-rule-dialog footer{display:flex;justify-content:flex-end;gap:10px;flex:none;padding:14px 24px;border-top:1px solid #edf0f5}
+/* 选择教师抽屉：从右侧滑出，铺满高度 */
+.teaching-page .prototype-doc-topbar{position:sticky;top:0;z-index:35}
+.teaching-page{--teaching-drawer-top:49px}
+.ew-picker-backdrop{z-index:50;inset:var(--teaching-drawer-top) 0 0}
+.ew-picker-dialog{position:fixed;z-index:51;inset:var(--teaching-drawer-top) 0 0 auto;display:flex;flex-direction:column;width:min(1180px,100vw);border:0;border-left:1px solid #dbe4f0;border-radius:0;background:#fff;box-shadow:-12px 0 38px #12213433;animation:ewDrawerIn .22s ease-out}
+@keyframes ewDrawerIn{from{transform:translateX(100%)}to{transform:translateX(0)}}
+.ew-picker-dialog>header{display:flex;align-items:center;gap:9px;flex:none;height:46px;padding:0 18px;border-bottom:1px solid #edf0f5}
+.ew-picker-mark{display:grid;place-items:center;width:18px;height:18px;border-radius:3px;background:#3a8bf1;color:#fff;font-size:12px}
+.ew-picker-dialog>header h2{margin:0;font-size:14px;font-weight:600;color:#2b3648}
+.ew-picker-dialog>header button{margin-left:auto;border:0;background:none;color:#929eae;font-size:22px;cursor:pointer}
+.ew-picker-body{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 18px}
+.ew-picker-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px;margin-bottom:12px}
+.ew-picker-filters>label{display:flex;align-items:center;gap:6px;min-width:0;color:#465269;font-size:12px;white-space:nowrap}
+.ew-picker-filters input,.ew-picker-filters select{flex:1;min-width:0;height:30px;padding:0 8px;border:1px solid #d6deea;border-radius:3px;background:#fff;color:#3b4d68;font:12px "Microsoft YaHei",Arial,sans-serif}
+.ew-picker-filters input::placeholder{color:#b9c4d2}
+.ew-picker-filter-actions{display:flex;justify-content:flex-end;gap:8px;align-self:end}
+.ew-picker-table-wrap{flex:1;min-height:0;overflow:auto;border:1px solid #e6ecf4;border-radius:3px}
+.ew-picker-table{width:100%;min-width:1420px;border-collapse:collapse;text-align:center;font-size:11px;color:#40506a}
+.ew-picker-table th{position:sticky;top:0;z-index:1;padding:9px 8px;background:#f3f7fd;border-bottom:1px solid #e6ecf4;color:#42536a;font-weight:600;white-space:nowrap}
+.ew-picker-table td{padding:9px 8px;border-bottom:1px solid #eef2f7;white-space:nowrap}
+.ew-picker-table tbody tr:nth-child(odd){background:#fcfdff}
+.ew-picker-table tbody tr:hover{background:#f2f8ff}
+.ew-picker-table td.ew-dept{max-width:200px;white-space:normal;text-align:left;line-height:1.4;color:#5b6b7f}
+.ew-picker-table .ew-check,.ew-picker-table .ew-setting{width:38px}
+.ew-picker-table input[type="checkbox"]{accent-color:#3a8bf1}
+.ew-style-tag{display:inline-block;padding:2px 7px;border-radius:3px;background:#fff1cf;color:#a9781d;font-size:10px}
+.ew-empty{padding:24px!important;color:#93a1b1}
+.ew-pagination{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:10px;color:#6a7890;font-size:11px}
+.ew-pagination button{min-width:24px;height:24px;border:1px solid #e2e8f1;border-radius:3px;background:#fff;color:#6a7890;cursor:pointer}
+.ew-pagination button.active{border-color:#3a8bf1;background:#3a8bf1;color:#fff}
+.ew-pagination button:disabled{opacity:.45}
+.ew-pagination span{margin-left:6px}
+.ew-pagination input{width:34px;height:24px;border:1px solid #dce4ee;border-radius:3px;text-align:center;font:11px Arial}
+.ew-picker-dialog>footer{display:flex;align-items:center;justify-content:space-between;flex:none;padding:10px 18px;border-top:1px solid #edf0f5;color:#64748b;font-size:12px}
+.ew-picker-dialog>footer>div{display:flex;gap:8px}
+@media(max-width:1000px){.ew-picker-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.teaching-evening-filters .teaching-filter-row,.teaching-evening-filters .teaching-filter-row.second{grid-template-columns:1fr;gap:12px}.teaching-evening-actions button{flex:1}.ew-field{grid-template-columns:1fr;gap:6px}.ew-field>label{padding-top:0}.ew-picker-dialog{width:100vw}}
+
+body:not(.teaching-approval-embedded) .teaching-approval-backdrop { z-index: 100002; inset: 0; background: #0004; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog {
+  z-index: 100003; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(880px, calc(100vw - 32px));
+  min-height: 0; height: auto; max-height: calc(100dvh - 40px); border-radius: 6px;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-dialog > header { height: 49px; padding-inline: 20px; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog-body { min-height: 0; overscroll-behavior: contain; padding: 20px; }
+body:not(.teaching-approval-embedded) .teaching-approval-details { padding: 0; border: 0; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog-body > section:not([hidden]) + section { margin-top: 22px; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog h3 {
+  display: flex; align-items: center; gap: 6px; color: #364151; font-size: 15px; font-weight: 500;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-dialog h3::before { content: ""; width: 4px; height: 14px; background: #3188ed; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts, .teaching-approval-context-card ul {
+  display: grid; gap: 16px 24px; padding: 18px 19px; margin: 0;
+  border: 1px solid #d4e5ff; border-radius: 5px; background: #f6f9fc;
+}
+body:not(.teaching-approval-embedded) #teachingApprovalFacts > div { display: flex; align-items: baseline; gap: 4px; padding: 0; background: transparent; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts dt { flex: none; color: #666; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts dt::after { content: "："; }
+body:not(.teaching-approval-embedded) #teachingApprovalFacts dd { margin: 0; color: #292929; font-weight: 500; }
+.teaching-approval-context-card ul { list-style: none; gap: 10px; overflow-wrap: anywhere; }
+.teaching-approval-context-card + .teaching-approval-context-card { margin-top: 22px; }
+.teaching-approval-context-label { margin-inline-end: 5px; color: #666; }
+.teaching-approval-embedded .teaching-approval-context-card { margin: 0 0 16px; }
+.teaching-approval-embedded .teaching-approval-context-card ul { padding: 17px 15px; background: #f0f6fd; border: 0; line-height: 1.65; }
+.teaching-approval-embedded #teachingApprovalDetailsTitle::before,.teaching-approval-embedded .teaching-approval-schedule-title h3::before { content: ""; display: inline-block; width: 4px; height: 14px; margin-inline-end: 6px; vertical-align: -1px; border-radius: 2px; background: #3486ee; }
+.teaching-approval-embedded .teaching-approval-schedule-wrap { display: none; }
+.teaching-approval-embedded #teachingApprovalScheduleDays > div { grid-template-columns: minmax(90px,1fr) minmax(0,2fr); }
+body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap { border-color: #eaeaea; }
+body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap table { min-width: 400px; }
+body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap :is(th,td) {
+  width: auto; height: 48px; border-right: 0; border-bottom-color: #eaeaea; color: #333;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap th, body:not(.teaching-approval-embedded) .teaching-approval-schedule-wrap tbody tr:nth-child(even) { background: #f7f7f7; }
+.teaching-approval-dialog .is-conflict td, .teaching-approval-embedded .teaching-approval-scheduled-session.is-conflict span:not(.teaching-approval-time-chip) { color: #e4484e; }
+.teaching-approval-embedded .teaching-approval-scheduled-session .teaching-approval-time-chip {
+  min-height: 28px; font-size: 11px;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-outcome:not([hidden]) {
+  display: grid; gap: 10px;
+  margin: 12px 0 8px; padding: 0; border: 0; background: none; color: #666;
+}
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 8px 14px; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group > div { display: flex; gap: 4px; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group > div:nth-child(4) { grid-column: 1/-1; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group > div > span:last-child { color: #252525; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group .teaching-approval-pass:last-child { color: #43a810; }
+body:not(.teaching-approval-embedded) .teaching-approval-outcome-group .teaching-approval-reject:last-child { color: #ef4048; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog > footer button { min-width: 80px; }
+body:not(.teaching-approval-embedded) #teachingApprovalPass { color: #fff; background: #4bc415; border-color: transparent; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog:not(.is-rejecting) #teachingApprovalReject { color: #f34e55; background: #fce0e1; border-color: transparent; }
+body:not(.teaching-approval-embedded) .teaching-approval-dialog.is-rejecting #teachingApprovalReject { color: #fff; background: #3483e9; border-color: transparent; }
+@media (max-width: 600px) {
+  body:not(.teaching-approval-embedded) :is(#teachingApprovalFacts,.teaching-approval-outcome-group) { grid-template-columns: 1fr; }
+}
+
+.teaching-submenu button[data-teaching-page="approval"] { display:flex; align-items:center; gap:6px; padding-right:7px; }
+.teaching-pending-badge { min-width:16px; padding:1px 4px; border-radius:10px; background:#e7324a; color:#fff; text-align:center; font-size:10px; line-height:14px; }
+.teaching-pending-badge[hidden] { display:none; }
+</style>
+  <style>.teacher-availability-calendar .availability-stat-time{margin:0 0 6px;color:#51647e;font-size:12px;text-align:right}
+.teacher-availability-calendar .availability-scroll{max-height:62dvh;overflow:auto;border:1px solid #bac8d7;border-radius:6px}
+.teacher-availability-calendar .availability-table{width:100%;min-width:620px;border-collapse:collapse;table-layout:fixed;color:#253344;font-size:12px}
+.teacher-availability-calendar .availability-table :is(th,td){border:1px solid #e4ebf3;padding:0;text-align:left;vertical-align:top}
+.teacher-availability-calendar .availability-table thead th{position:sticky;top:0;background:#8b9cb0;color:#fff;text-align:center;padding:5px 6px;font-weight:600;border-top:0}
+.teacher-availability-calendar .availability-date{display:block;color:#263344;font-size:12px;font-weight:600;line-height:1.3}
+.teacher-availability-calendar .availability-table tbody td{background:#fff;padding:4px 8px}
+.teacher-availability-calendar .availability-table .availability-time-row td{height:24px;padding:2px 6px;border-top:0;border-bottom:0}
+.teacher-availability-calendar .availability-table tbody + tbody .availability-date-row td{border-top:2px solid #bac8d7}
+.teacher-availability-calendar .availability-table tbody td.availability-empty{text-align:center;vertical-align:middle;color:#64748b}
+.teacher-availability-calendar .availability-table :is(th,td):first-child{border-left:0}
+.teacher-availability-calendar .availability-table :is(th,td):last-child{border-right:0}
+.teacher-availability-calendar .availability-table tbody:last-child tr:last-child td{border-bottom:0}
+.teacher-availability-calendar .availability-slot{padding:2px 5px;border-radius:3px;background:#eefde3;line-height:1.35;font-size:12px}
+.teacher-availability-calendar .availability-table .availability-day-slots td{padding:3px 6px}
+.teacher-availability-calendar .availability-day-slots .availability-slot + .availability-slot{margin-top:4px}
+.teacher-availability-calendar .availability-slot time::before{content:"";display:inline-block;width:3px;height:9px;margin-right:5px;border-radius:2px;background:#3c8aff}
+</style>
 </head>
 <body class="prototype-doc-page teaching-page">
-  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator/index.html">教务工作台</a><a href="homeroom-workspace.html">班主任工作台</a><a class="active" aria-current="page" href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a href="ai-call-records.html">AI调用记录</a><a class="workspace-tab" href="cp-sat-records.html">联合求解算法</a><a href="ark-configuration.html">方舟配置</a></nav></header>
+  <header class="prototype-doc-topbar"><nav aria-label="原型导航"><a href="index.html">销售工作台</a><a href="educator.html">教务工作台</a><a href="homeroom-workspace.html">班主任工作台</a><a class="active" aria-current="page" href="teaching-workspace.html">教学工作台</a><a href="dingtalk-workspace.html">钉钉工作台</a><a href="ai-call-records.html">AI调用记录</a><a class="workspace-tab" href="cp-sat-records.html">联合求解算法</a><a href="ark-configuration.html">方舟配置</a></nav></header>
   <div class="teaching-shell">
     <aside class="teaching-sidebar" aria-label="教学工作台菜单"><div class="teaching-brand"><span class="teaching-brand-mark">A</span><span><b>VISION ACADEMY</b><small>惟 寻 国 际 教 育</small></span></div><nav class="teaching-side-menu">
       <button type="button" class="teaching-menu-item"><span>▣</span>课堂</button>
@@ -146,8 +504,1180 @@
     </form>
   </dialog>
   <div id="teachingToast" class="teaching-toast" role="status" hidden></div>
-  <script src="teacher-availability-calendar.js?v=statistical-time"></script>
-  <script src="scheduling-approvals.js?v=seven-approval-types"></script>
-  <script src="teaching-workspace.js?v=either-slot-label"></script>
+  <script>(() => {
+  const weekdays=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
+  const standardSlots=Object.freeze(['08:20-10:20','10:30-12:30','13:30-15:30','16:00-18:00','18:30-20:30']);
+  const earlyLateRuleKey='smart-scheduling-early-late-rules';
+  function readEarlyLateRules(){
+    try{return new Map(JSON.parse(localStorage.getItem(earlyLateRuleKey)||'[]'));}
+    catch{return new Map();}
+  }
+  function saveEarlyLateRules(rules){
+    localStorage.setItem(earlyLateRuleKey,JSON.stringify([...rules]));
+  }
+  const formatTime=new Intl.DateTimeFormat('zh-CN',{
+    timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+  });
+  const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+
+  function weeksFromDays(days){
+    const weeks=new Map();
+    for(const {date,times} of days){
+      const parsed=new Date(date+'T00:00:00Z');
+      if(Number.isNaN(parsed.getTime()))continue;
+      const weekday=(parsed.getUTCDay()+6)%7;
+      parsed.setUTCDate(parsed.getUTCDate()-weekday);
+      const monday=parsed.toISOString().slice(0,10);
+      if(!weeks.has(monday))weeks.set(monday,Array(7).fill(null));
+      const week=weeks.get(monday);
+      week[weekday]={date,times:[...new Set([...(week[weekday]?.times||[]),...times.map(time=>time.replace(/[–—]/g,'-'))])]};
+    }
+    return [...weeks].sort(([a],[b])=>a.localeCompare(b)).map(([,week])=>week);
+  }
+
+  function formatCapturedAt(value){
+    if(!value)return '';
+    const local=typeof value==='string'&&value.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?$/);
+    const date=new Date(local?local[1]+'T'+local[2]+':'+(local[3]||'00')+'+08:00':value);
+    return Number.isNaN(date.getTime())?'':formatTime.format(date).replaceAll('/','-');
+  }
+
+  function render({weeks=[],capturedAt}={}){
+    const statisticalTime=formatCapturedAt(capturedAt)||'--';
+    const hasAvailable=weeks.some(week=>week.some(cell=>cell?.times.length));
+    const body=hasAvailable?weeks.map(week=>{
+      const dates=week.map(cell=>cell?`<td><time class="availability-date" datetime="${escape(cell.date)}">${escape(cell.date)}</time></td>`:'<td></td>').join('');
+      const stacks=week.some(cell=>cell?.times.length)?`<tr class="availability-day-slots">${week.map(cell=>{
+        const slots=[...new Set(cell?.times)].sort().map(time=>`<div class="availability-slot"><time>${escape(time)}</time></div>`).join('');
+        return `<td>${slots}</td>`;
+      }).join('')}</tr>`:'';
+      return `<tbody><tr class="availability-date-row">${dates}</tr>${stacks}</tbody>`;
+    }).join(''):'<tbody><tr><td colspan="7" class="availability-empty">暂无共同可排时段</td></tr></tbody>';
+    const markup=`<div class="teacher-availability-calendar"><p class="availability-stat-time">老师可排课时段统计时间：${escape(statisticalTime)}</p>
+      <div class="availability-scroll"><table class="availability-table"><thead><tr>${weekdays.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>${body}</table></div></div>`;
+    return {markup,hasAvailable,statisticalTime};
+  }
+
+  window.teacherAvailabilityCalendar={standardSlots,weeksFromDays,formatCapturedAt,render,readEarlyLateRules,saveEarlyLateRules};
+})();
+</script>
+  <script>(() => {
+  const formalApprovalSources = ['教务正式排课','学管正式排课'];
+  const approvalSources = ['顾问售前咨单','教务正式排课','教务售前咨单','学管老生续排','学管正式排课'];
+  const approvalTypeLabels = {
+    排课状态:'排课状态审批',科目状态:'科目排课审批',试听:'试听审批',诊断:'诊断审批',
+    单日排课超8小时:'单日排课超8小时审批',今明两天紧急课:'紧急课审批',
+    当前跑校区超1次:'当日跑校区超1次审批'
+  };
+  const approvalSourceLabels = {排课单:'教务正式排课',顾问咨单:'顾问售前咨单',学管咨单:'学管老生续排'};
+  const approvals = [
+    { id: '01', student: '刘大礼', source: '排课单', type: '排课状态', types: ['排课状态','科目状态'], classType: '1V1', subject: 'ALEVEL-化学-CAIE-AS-线下', scheduleType: '此科目新排', applicant: '李春玲', appliedAt: '2026-11-16 10:24', status: '待审批', result: '—', reviewer: '—', reviewedAt: '—' },
+    { id: '02', student: '陈同学', source: '学管正式排课', type: '科目状态', classType: '自组班', subject: 'ALEVEL-物理-AQA-AS-线下', scheduleType: '此科目续排', applicant: '王若华', appliedAt: '2026-11-16 09:12', status: '已审批', result: '通过', reviewer: '陈主任', reviewedAt: '2026-11-16 09:40' },
+    { id: '03', student: '张同学', source: '顾问咨单', type: '试听', classType: '1V1', subject: 'ALEVEL-英语-CAIE-AS-线上', scheduleType: '此科目新排', applicant: '李春玲', appliedAt: '2026-11-15 16:38', status: '待审批', result: '—', reviewer: '—', reviewedAt: '—' },
+    { id: '04', student: '王同学', source: '学管咨单', type: '诊断', classType: '1V1', subject: 'ALEVEL-数学-EDX-AS-线下', scheduleType: '此科目新排', applicant: '王小花', appliedAt: '2026-11-15 14:05', status: '已审批', result: '驳回', reviewer: '陈主任', reviewedAt: '2026-11-15 14:30', rejectReason:'老师的预排课节与已有日程重叠，请调整时段后重新提交。' },
+    { id: '05', student: '刘同学', source: '排课单', type: '单日排课超8小时', classType: '1V1', subject: 'ALEVEL-计算机-AQA-AS-线上', scheduleType: '此科目续排', applicant: '刘敏', appliedAt: '2026-11-14 11:26', status: '待审批', result: '—', reviewer: '—', reviewedAt: '—' },
+    { id: '06', student: '周同学', source: '排课单', type: '当前跑校区超1次', types: ['单日排课超8小时','当前跑校区超1次'], classType: '自组班', subject: 'ALEVEL-英语-CAIE-AS-线下', scheduleType: '此科目新排', applicant: '周晨', appliedAt: '2026-11-14 09:41', status: '已审批', result: '通过', reviewer: '李春玲', reviewedAt: '2026-11-14 10:15' },
+    { id: '07', student: '张同学', source: '顾问售前咨单', type: '今明两天紧急课', classType: '1V1', subject: 'ALEVEL-数学-CAIE-AS-线下', scheduleType: '此科目新排', applicant: '李春玲', appliedAt: '2026-11-29 09:00', status: '待审批', result: '—', reviewer: '—', reviewedAt: '—' },
+    { id: '08', student: '王同学', source: '学管老生续排', type: '今明两天紧急课', classType: '1V1', subject: 'ALEVEL-物理-AQA-AS-线上', scheduleType: '此科目续排', applicant: '王小花', appliedAt: '2026-11-29 08:50', status: '待审批', result: '—', reviewer: '—', reviewedAt: '—' },
+    { id: '09', student: '陈同学', source: '教务售前咨单', type: '科目状态', classType: '1V1', subject: 'ALEVEL-商务-OCR-AS-线上', scheduleType: '此科目新排', applicant: '王若华', appliedAt: '2026-11-28 15:10', status: '已审批', result: '通过', reviewer: '李春玲', reviewedAt: '2026-11-28 16:00' },
+    { id: '10', student: '刘同学', source: '教务正式排课', type: '今明两天紧急课', classType: '1V1', subject: 'ALEVEL-会计-EDX-AS-线下', scheduleType: '此科目新排', applicant: '王若华', appliedAt: '2026-11-29 09:10', status: '待审批', result: '—', reviewer: '—', reviewedAt: '—' },
+    { id: '11', student: '张同学', source: '学管正式排课', type: '试听', classType: '1V1', subject: 'ALEVEL-数学-CAIE-AS-线上', scheduleType: '此科目新排', applicant: '王小花', appliedAt: '2026-11-29 09:20', status: '待审批', result: '—', reviewer: '—', reviewedAt: '—' },
+    { id: '12', student: '王同学', source: '教务正式排课', type: '诊断', classType: '1V1', subject: 'ALEVEL-物理-AQA-AS-线下', scheduleType: '此科目续排', applicant: '王若华', appliedAt: '2026-11-29 09:30', status: '待审批', result: '—', reviewer: '—', reviewedAt: '—' }
+  ];
+  const approvalSchedules = {
+    '01': { teacher: '张博雅（VA000914）', schedulingStatus: '待审批-新生&老生（审批时间：2026-12-01 - 2027-01-01）', subjectApprovalStatus: '新老师均需审批', sessions: [
+      ['2026-11-17', '08:20–10:20', '刘大礼-1V1', '舜元校区', '2'],
+      ['2026-11-19', '10:30–12:30', '刘大礼-1V1', '舜元校区', '2'],
+      ['2026-11-21', '13:30–15:30', '刘大礼-1V1', '舜元校区', '2']
+    ] },
+    '02': { teacher: '王若华（VA000465）', subjectApprovalStatus: '新老师均需审批', sessions: [
+      ['2026-11-18', '08:20–10:20', '物理自组班-01', '舜元校区', '2'],
+      ['2026-11-20', '13:30–15:30', '物理自组班-01', '舜元校区', '2']
+    ] },
+    '04': { teacher: '崔昕瑜（VA001736）', sessions: [
+      ['2026-11-18','08:20–10:20','数学诊断-1V1','舜元校区','2'],
+      ['2026-11-19','10:30–12:30','数学诊断-1V1','舜元校区','2',true]
+    ] },
+    '05': { teacher: '刘敏（VA000583）', sessions: [
+      ['2026-11-18', '08:20–10:20', '计算机-1V1', '线上教室', '2'],
+      ['2026-11-18', '10:30–12:30', '计算机-1V1', '线上教室', '2'],
+      ['2026-11-18', '13:30–15:30', '计算机-1V1', '线上教室', '2'],
+      ['2026-11-18', '16:00–18:00', '计算机-1V1', '线上教室', '2'],
+      ['2026-11-18', '18:30–20:30', '计算机-1V1', '线上教室', '2']
+    ] },
+    '06': { teacher: '周晨（VA000770）', sessions: [
+      ['2026-11-17', '08:20–10:20', '英语自组班-02', '雅仕校区', '2'],
+      ['2026-11-17', '13:30–17:30', '英语自组班-02', '鸿寿校区', '4'],
+      ['2026-11-17', '18:30–21:30', '英语自组班-02', '雅仕校区', '3']
+    ] },
+    '09': { teacher: '张博雅（VA000914）', subjectApprovalStatus: '新老师均需审批', sessions: [['2026-11-30','18:30–20:30','商务-1V1','—','2']] },
+    '10': { teacher: '王若华（VA000465）', sessions: [['2026-11-30','10:30–12:30','会计-1V1','雅仕校区','2']] },
+    '11': { teacher: '张博雅（VA000914）', sessions: [['2026-12-01','18:30–20:30','数学试听-1V1','—','2']] },
+    '12': { teacher: '刘敏（VA000583）', sessions: [['2026-12-01','16:00–18:00','物理诊断-1V1','舜元校区','2']] }
+  };
+  const sourceLabel=record=>{
+    if(record.source==='排课单'&&/^\["homeroom(?:-change)?",/.test(record.orderKey||''))return '学管正式排课';
+    return approvalSourceLabels[record.source]||record.source;
+  };
+  const legacyApprovalTypes={
+    科目排课状态审批:'科目状态',试听课审批:'试听',诊断课审批:'诊断',
+    今明两天紧急课审批:'今明两天紧急课',紧急课:'今明两天紧急课',
+    单日跑校区超1次审批:'当前跑校区超1次',当日跑校区超1次:'当前跑校区超1次'
+  };
+  const typeLabel=record=>approvalTypeLabels[legacyApprovalTypes[record.type]||record.type]||record.type;
+  const typeLabels=record=>[...new Set([...(record.types||[]),record.type]
+    .filter(type=>type&&type!=='排课'&&type!=='排课审批').map(type=>typeLabel({type})))];
+  const pickerApprovalStore='smart-scheduling-teacher-approvals-v1';
+  const demoDecisionStore='smart-scheduling-demo-approval-decisions';
+  function readStorage(key,fallback){
+    try{return JSON.parse(localStorage.getItem(key)||'null')??fallback;}catch{return fallback;}
+  }
+  function pickerApprovalRecords(){
+    const records=readStorage(pickerApprovalStore,[]);
+    return Array.isArray(records)?records:[];
+  }
+  const records=()=>{
+    const decisions=readStorage(demoDecisionStore,{});
+    return [...pickerApprovalRecords(),...approvals.map(record=>({...record,...decisions[record.id]}))]
+      .filter(record=>typeLabels(record).length);
+  };
+  function studentName(record){
+    if(record.student)return record.student;
+    try{return JSON.parse(record.orderKey)[3]||'—';}catch{return '—';}
+  }
+  function personLabel(name,number){
+    const match=String(name||'').match(/^(.+?)\s*[(（]([^()（）]+)[)）]\s*$/);
+    if(match)return match[1].trim()+'（'+match[2].trim()+'）';
+    return name&&number?name+'（'+number+'）':name||'—';
+  }
+  function teacherLabel(record){
+    const teacher=record.teacher||record.detail?.teacher||approvalSchedules[record.id]?.teacher||(!record.orderKey?'夏红微（VA002413）':'');
+    return personLabel(teacher,record.teacherNo||record.teacherNumber||record.detail?.teacherNo);
+  }
+  function studentLabel(record){
+    const number=record.studentNo||record.studentNumber||record.customerNo||record.detail?.studentNo||
+      (approvals.some(item=>item.id===record.id)&&!record.orderKey?'VA1000'+record.id.padStart(4,'0'):'');
+    return personLabel(studentName(record),number);
+  }
+  function firstDate(record){
+    return record.detail?.firstDate||record.detail?.sessions?.[0]?.date||
+      (record.orderKey?'':approvalSchedules[record.id]?.sessions[0]?.[0]||(record.type==='今明两天紧急课'?'2026-11-30':'2026-11-18'));
+  }
+  function decide(id,result,reason=''){
+    if(!['通过','驳回'].includes(result)||result==='驳回'&&!reason.trim())return false;
+    const current=records().find(record=>String(record.id)===String(id));
+    if(!current||current.status!=='待审批')return false;
+    const changes={status:'已审批',result,reviewer:'李春玲',
+      reviewedAt:new Date().toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false}).slice(0,16),
+      rejectReason:result==='驳回'?reason.trim():''};
+    try{
+      if(current.orderKey){
+        const saved=pickerApprovalRecords();
+        const index=saved.findIndex(record=>String(record.id)===String(id));
+        if(index<0||saved[index].status!=='待审批')return false;
+        saved[index]={...saved[index],...changes};
+        localStorage.setItem(pickerApprovalStore,JSON.stringify(saved));
+      }else{
+        const saved=readStorage(demoDecisionStore,{});
+        saved[current.id]=changes;
+        localStorage.setItem(demoDecisionStore,JSON.stringify(saved));
+      }
+      return true;
+    }catch{return false;}
+  }
+  function refreshPickerDemoApprovals(records){
+    const pending=records.filter(record=>record.status==='待审批').reverse()
+      .sort((first,second)=>String(first.appliedAt||'').localeCompare(String(second.appliedAt||'')));
+    const submissions=new Map();
+    for(const record of pending){
+      const key=JSON.stringify([record.courseId,record.teacher]);
+      if(!submissions.has(key))submissions.set(key,[]);
+      submissions.get(key).push(record);
+    }
+    // The prototype demonstrates one submission passing and the second being rejected.
+    [...submissions.values()].forEach((submission,index)=>{
+      const result=index===1?'驳回':'通过';
+      const reason=index===1?'该老师目前课量较满，请更换授课老师或补充说明后重新申请。':'';
+      for(const record of submission)decide(record.id,result,reason);
+    });
+  }
+  const watches=key=>key===pickerApprovalStore||key===demoDecisionStore||key===null;
+  window.schedulingApprovals={formalApprovalSources,approvalSources,approvalTypeLabels,approvalSchedules,
+    pickerApprovalStore,pickerApprovalRecords,records,sourceLabel,typeLabel,typeLabels,studentName,teacherLabel,studentLabel,firstDate,decide,refreshPickerDemoApprovals,watches};
+})();
+</script>
+  <script>(() => {
+  const byId = id => document.getElementById(id);
+  const menu = byId('teachingManageSubmenu');
+  const toggle = byId('teachingManageToggle');
+  const breadcrumb = byId('teachingBreadcrumb');
+  const pages = {
+    approval: byId('teachingApprovalPage'),
+    scheduleManage: byId('teachingEveningRulePage'),
+    schedule: byId('teachingSchedulePage'),
+    settings: byId('teachingSettingsPage')
+  };
+  const pageNames = { approval: '教学排课审批', scheduleManage: '早晚课配置', schedule: '日程管理', settings: '配置中心' };
+  toggle.addEventListener('click', () => {
+    const expanded = toggle.getAttribute('aria-expanded') === 'true';
+    toggle.setAttribute('aria-expanded', String(!expanded));
+    toggle.querySelector('em').textContent = expanded ? '⌄' : '⌃';
+    menu.hidden = expanded;
+  });
+  menu.addEventListener('click', event => {
+    const button = event.target.closest('[data-teaching-page]');
+    if (!button) return;
+    const selected = button.dataset.teachingPage;
+    const selectedPage = pages[selected];
+    for (const page of new Set(Object.values(pages))) page.hidden = page !== selectedPage;
+    for (const item of menu.querySelectorAll('[data-teaching-page]')) {
+      const active = item === button;
+      item.classList.toggle('active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    }
+    breadcrumb.textContent = `管理-${pageNames[selected]}`;
+    byId('teachingSchedulePage').setAttribute('aria-label', '日程管理');
+    if (selected === 'schedule') setScheduleMode('schedule');
+  });
+
+  const picker = byId('teachingTeacherPicker');
+  const backdrop = byId('teachingTeacherBackdrop');
+  const teacher = byId('teachingTeacher');
+  const search = byId('teachingTeacherSearch');
+  const results = byId('teachingTeacherResults');
+  const teachers = ['李春玲', '王若华', '刘敏'];
+  function renderTeachers() {
+    const keyword = search.value.trim();
+    const matches = teachers.filter(name => name.includes(keyword));
+    results.replaceChildren(...matches.map(name => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = name;
+      button.addEventListener('click', () => {
+        teacher.value = name;
+        closePicker();
+      });
+      return button;
+    }));
+    if (!matches.length) results.textContent = '暂无匹配教师';
+  }
+  function openPicker() {
+    picker.hidden = false;
+    backdrop.hidden = false;
+    search.value = teacher.value;
+    renderTeachers();
+    search.focus();
+  }
+  function closePicker() {
+    picker.hidden = true;
+    backdrop.hidden = true;
+  }
+  byId('teachingChooseTeacher').addEventListener('click', openPicker);
+  byId('teachingTeacherClose').addEventListener('click', closePicker);
+  backdrop.addEventListener('click', closePicker);
+  search.addEventListener('input', renderTeachers);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !picker.hidden) closePicker();
+  });
+
+  const form = byId('teachingScheduleFilters');
+  const result = byId('teachingScheduleResult');
+  const emptyMarkup = '<p>您还未选择教师和日期，</p><p>请在上方选择您需要查询的教师和日期进行查询～</p>';
+  const entries = new Set();
+  const manageRules = new Set();
+  let activeScheduleMode = 'schedule';
+  let toastTimer;
+  function toast(message) {
+    const element = byId('teachingToast');
+    element.textContent = message;
+    element.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { element.hidden = true; }, 2400);
+  }
+  function selectedDates() {
+    const start = byId('teachingStartDate').value;
+    const end = byId('teachingEndDate').value;
+    if (!teacher.value.trim() || !start || !end) {
+      toast('请选择教师和日期');
+      return null;
+    }
+    if (end < start) {
+      toast('结束日期不能早于开始日期');
+      return null;
+    }
+    return { start, end };
+  }
+  function showEmpty() {
+    result.classList.remove('has-data');
+    result.innerHTML = emptyMarkup;
+  }
+  function setScheduleMode(mode) {
+    if (activeScheduleMode !== mode) showEmpty();
+    activeScheduleMode = mode;
+    const isManage = mode === 'scheduleManage';
+    byId('teachingPeriods').hidden = isManage;
+    byId('teachingManagePeriod').hidden = !isManage;
+    byId('teachingPeriodLabel').htmlFor = isManage ? 'teachingManagePeriod' : 'teachingPeriods';
+    byId('teachingAddTime').textContent = isManage ? '设置早晚课规则' : '添加可排课时间';
+    byId('teachingRemoveTime').hidden = isManage;
+  }
+  function periodValues() {
+    if (activeScheduleMode === 'scheduleManage') {
+      const selected = byId('teachingManagePeriod').value;
+      return selected ? [selected] : [];
+    }
+    return byId('teachingPeriods').value.split(';').map(value => value.trim()).filter(Boolean);
+  }
+  function ruleKey(dates, period) {
+    return [teacher.value.trim(), dates.start, dates.end, byId('teachingWeekday').value, period].join('|');
+  }
+  function showResults() {
+    const dates = selectedDates();
+    if (!dates) return;
+    const values = periodValues();
+    if (activeScheduleMode === 'scheduleManage' && !values.length) return toast('请选择早课或晚课');
+    const periods = values.length ? values : ['08:20-10:20'];
+    const table = document.createElement('table');
+    const head = document.createElement('thead');
+    head.innerHTML = activeScheduleMode === 'scheduleManage'
+      ? '<tr><th>日期</th><th>教师姓名</th><th>星期</th><th>时段</th><th>规则状态</th></tr>'
+      : '<tr><th>日期</th><th>教师姓名</th><th>星期</th><th>可排课时段</th><th>操作</th></tr>';
+    const body = document.createElement('tbody');
+    for (const period of periods) {
+      const row = document.createElement('tr');
+      const date = document.createElement('td');
+      date.textContent = `${dates.start} 至 ${dates.end}`;
+      const name = document.createElement('td');
+      name.textContent = teacher.value.trim();
+      const weekday = document.createElement('td');
+      weekday.textContent = byId('teachingWeekday').value || '全部';
+      const time = document.createElement('td');
+      time.textContent = period;
+      const operation = document.createElement('td');
+      if (activeScheduleMode === 'scheduleManage') {
+        operation.textContent = manageRules.has(ruleKey(dates, period)) ? '已设置' : '未设置';
+      } else {
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.value = period;
+        box.checked = entries.has(period);
+        box.setAttribute('aria-label', `选择${period}`);
+        operation.append(box);
+      }
+      row.append(date, name, weekday, time, operation);
+      body.append(row);
+    }
+    table.append(head, body);
+    result.replaceChildren(table);
+    result.classList.add('has-data');
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    showResults();
+  });
+  form.addEventListener('reset', () => {
+    if (activeScheduleMode === 'schedule') entries.clear();
+    setTimeout(showEmpty, 0);
+  });
+  byId('teachingAddTime').addEventListener('click', () => {
+    const dates = selectedDates();
+    if (!dates) return;
+    const values = periodValues();
+    if (activeScheduleMode === 'scheduleManage') {
+      if (!values.length) return toast('请选择早课或晚课');
+      manageRules.add(ruleKey(dates, values[0]));
+      showResults();
+      toast('已设置早晚课规则（原型演示）');
+      return;
+    }
+    if (!values.length) return toast('请输入可排课时段');
+    values.forEach(value => entries.add(value));
+    showResults();
+    toast('已添加可排课时间');
+  });
+  byId('teachingRemoveTime').addEventListener('click', () => {
+    if (!selectedDates()) return;
+    const selected = [...result.querySelectorAll('input[type="checkbox"]:checked')].map(input => input.value);
+    if (!selected.length) return toast('请先查询并选择可排课时段');
+    selected.forEach(value => entries.delete(value));
+    showResults();
+    toast('已删除所选可排课时间');
+  });
+
+  // ===== 早晚课配置：添加/删除早晚课弹窗 + 多选教师 + 首页日程标记 =====
+  const ewRuleLabels = { morning: '早课可排', evening: '晚课可排', either: '早或晚可排' };
+  const ewSlots = [
+    { key: 'morning', time: '08:20-10:20', label: '早课' },
+    { key: '', time: '10:30-12:30', label: '' },
+    { key: '', time: '13:30-15:30', label: '' },
+    { key: '', time: '16:00-18:00', label: '' },
+    { key: 'evening', time: '18:30-20:30', label: '晚课' }
+  ];
+  const ewWeekdays = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+  const ewTeachers = [
+    { code: 'VA500009', name: '殷敏', dept: '唯寻西部/唯寻成都/教学部/数学组', campus: '舜元中心', status: '可排', position: '兼职', level: '普通', subject: '通用语境-经济A-AQA-IG-Pre', mode: '线下', gender: '男', style: '可全英文', note: '--' },
+    { code: 'VA500019', name: '殷敏', dept: '唯寻西部/唯寻成都/升学规划部', campus: '--', status: '可排', position: '全职', level: '普通', subject: '升学规划', mode: '线上', gender: '女', style: '风趣幽默', note: '--' },
+    { code: 'VA500021', name: '殷敏', dept: '唯寻西部/唯寻成都/升学规划部', campus: '--', status: '可排', position: '全职', level: '普通', subject: '暂无', mode: '线上', gender: '女', style: '--', note: '--' },
+    { code: 'JZ0254', name: '黄琦', dept: '唯寻西部/唯寻西安/教学部/学科组', campus: '长安国际校区2', status: '可排', position: '兼职', level: '普通', subject: '经济A-AQA-IG-Pre', mode: '线下', gender: '男', style: '可全英文', note: '--' },
+    { code: 'VA500024', name: '殷敏', dept: '唯寻西部/唯寻西安/教学部', campus: '--', status: '可排', position: '全职', level: '普通', subject: '暂无', mode: '线上', gender: '男', style: '风趣幽默', note: '--' },
+    { code: 'VA600009', name: '殷敏', dept: '唯寻西部/唯寻西安/教学部/潘珺组', campus: '--', status: '可排', position: '全职', level: '普通', subject: '英语语言B-AQA-IAL-G', mode: '线上', gender: '女', style: '--', note: '--' },
+    { code: 'JZ0034', name: '潘正莉', dept: '唯寻上海/美联邦课程中心/教学产品中心/课程数学部/数学组', campus: '舜元中心', status: '可排', position: '兼职', level: '普通', subject: '数学-ALEVEL-IG', mode: '线下', gender: '女', style: '循序善诱', note: '--' },
+    { code: 'JZ0033', name: '孙帅', dept: '美联邦课程中心', campus: '--', status: '可排', position: '兼职', level: '普通', subject: '物理-ALEVEL', mode: '线上', gender: '男', style: '严格严肃', note: '--' },
+    { code: 'JZ0046', name: '赵晓媛', dept: '唯寻上海/美联邦课程中心/教学产品中心/课程数学部/物理组', campus: '舜元中心', status: '可排', position: '兼职', level: '普通', subject: '物理-ALEVEL-IAL', mode: '线下', gender: '女', style: '疑难专家', note: '--' },
+    { code: 'JZ0077', name: '祝彦康', dept: '唯寻上海/美联邦课程中心/教学产品中心/课程数学部/数学组', campus: '舜元中心', status: '可排', position: '兼职', level: '普通', subject: '数学-ALEVEL', mode: '线下', gender: '男', style: '温柔耐心', note: '发' },
+    { code: 'VA000755', name: '郑扬扬', dept: '唯寻上海/教学部', campus: '雅仕校区', status: '可排', position: '全职', level: '普通', subject: '数学-ALEVEL', mode: '线下/线上', gender: '男', style: '严格严肃', note: '--' }
+  ];
+  const ewSelected = new Set();      // 首页已选教师
+  const ewRuleTeachers = new Set();  // 添加/删除弹窗内已选教师
+  const ewRules = window.teacherAvailabilityCalendar.readEarlyLateRules();
+  const ewPickerChecked = new Set();
+  let ewWeekStart = '2026-12-07';
+  let ewRuleMode = 'add';
+  let ewPickerContext = 'home';
+
+  const ewDateObj = iso => new Date(iso + 'T00:00:00Z');
+  const ewISO = d => d.toISOString().slice(0, 10);
+  const ewAddDays = (iso, n) => { const d = ewDateObj(iso); d.setUTCDate(d.getUTCDate() + n); return ewISO(d); };
+  const ewMonday = iso => { const d = ewDateObj(iso); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return ewISO(d); };
+  const ewWeekdayOf = iso => ewWeekdays[(ewDateObj(iso).getUTCDay() + 6) % 7];
+  const ewNames = set => ewTeachers.filter(t => set.has(t.code)).map(t => `${t.name}（${t.code}）`).join('、');
+
+  // 选择教师弹窗：筛选 / 表格 / 多选
+  function ewFilterValues() {
+    const values = {};
+    byId('ewPickerFilters').querySelectorAll('[data-ew-filter]').forEach(el => { values[el.dataset.ewFilter] = (el.value || '').trim(); });
+    return values;
+  }
+  function ewVisibleTeachers() {
+    const values = ewFilterValues();
+    return ewTeachers.filter(t => Object.entries(values).every(([key, value]) =>
+      !value || String(t[key] ?? '').toLowerCase().includes(value.toLowerCase())));
+  }
+  function updateEwPickerSelection() {
+    byId('ewPickerSelected').textContent = `已选 ${ewPickerChecked.size} 位教师`;
+    const rows = [...byId('ewPickerRows').querySelectorAll('tr[data-code]')];
+    byId('ewPickerSelectAll').checked = rows.length > 0 && rows.every(row => ewPickerChecked.has(row.dataset.code));
+  }
+  function renderEwPickerRows() {
+    const list = ewVisibleTeachers();
+    byId('ewPickerRows').innerHTML = list.length ? list.map((t, i) =>
+      `<tr data-code="${t.code}"><td class="ew-check"><input type="checkbox" aria-label="选择${t.name}" ${ewPickerChecked.has(t.code) ? 'checked' : ''}></td><td>${i + 1}</td><td>${t.code}</td><td>${t.name}</td><td>${t.level}</td><td>${t.campus}</td><td class="ew-dept">${t.dept}</td><td>${t.position}</td><td>${t.subject}</td><td>${t.status}</td><td>${t.mode}</td><td>${t.gender}</td><td>${t.style === '--' ? '--' : `<span class="ew-style-tag">${t.style}</span>`}</td><td>${t.note}</td><td class="ew-setting">☷</td></tr>`
+    ).join('') : '<tr><td colspan="15" class="ew-empty">暂无符合条件的教师</td></tr>';
+    const active = Object.values(ewFilterValues()).some(Boolean);
+    byId('ewPickerTotal').textContent = active ? `共 ${list.length} 条` : '共 1015 条';
+    updateEwPickerSelection();
+  }
+  function openEwPicker(context) {
+    ewPickerContext = context;
+    ewPickerChecked.clear();
+    (context === 'home' ? ewSelected : ewRuleTeachers).forEach(code => ewPickerChecked.add(code));
+    renderEwPickerRows();
+    byId('ewPickerBackdrop').hidden = false;
+    byId('ewPickerDialog').hidden = false;
+  }
+  function closeEwPicker() {
+    byId('ewPickerBackdrop').hidden = true;
+    byId('ewPickerDialog').hidden = true;
+  }
+  byId('ewPickerRows').addEventListener('change', event => {
+    const box = event.target.closest('input[type="checkbox"]');
+    const row = box?.closest('tr[data-code]');
+    if (!row) return;
+    if (box.checked) ewPickerChecked.add(row.dataset.code);
+    else ewPickerChecked.delete(row.dataset.code);
+    updateEwPickerSelection();
+  });
+  byId('ewPickerSelectAll').addEventListener('change', event => {
+    byId('ewPickerRows').querySelectorAll('tr[data-code]').forEach(row => {
+      if (event.target.checked) ewPickerChecked.add(row.dataset.code);
+      else ewPickerChecked.delete(row.dataset.code);
+      row.querySelector('input[type="checkbox"]').checked = event.target.checked;
+    });
+    updateEwPickerSelection();
+  });
+  byId('ewPickerQuery').addEventListener('click', renderEwPickerRows);
+  byId('ewPickerReset').addEventListener('click', () => {
+    byId('ewPickerFilters').querySelectorAll('[data-ew-filter]').forEach(el => { el.value = ''; });
+    renderEwPickerRows();
+  });
+  byId('ewPickerClose').addEventListener('click', closeEwPicker);
+  byId('ewPickerCancel').addEventListener('click', closeEwPicker);
+  byId('ewPickerBackdrop').addEventListener('click', closeEwPicker);
+  byId('ewPickerConfirm').addEventListener('click', () => {
+    const chosen = new Set(ewPickerChecked);
+    if (ewPickerContext === 'home') {
+      ewSelected.clear();
+      chosen.forEach(code => ewSelected.add(code));
+      byId('ewHomeTeacher').value = ewNames(ewSelected);
+      renderEwSchedules();
+      if (chosen.size) toast(`已选择 ${chosen.size} 位老师，日程已展示`);
+    } else {
+      ewRuleTeachers.clear();
+      chosen.forEach(code => ewRuleTeachers.add(code));
+      byId('ewRuleTeacher').value = ewNames(ewRuleTeachers);
+    }
+    closeEwPicker();
+  });
+
+  // 首页：查询条件 / 选择老师抽屉 / 周切换 / 日程宽表
+  const ewDefaultPeriods = '08:20-10:20;10:30-12:30;13:30-15:30;16:00-18:00;18:30-20:30';
+  const ewEmptyQuery = () => ({ start: '', end: '', weekday: '', periods: '' });
+  let ewHomeQuery = ewEmptyQuery();
+  const ewShortWeekday = iso => ewWeekdayOf(iso).replace('星期', '周');
+  function ewGridDays() {
+    const start = ewHomeQuery.start || ewWeekStart;
+    let end = ewHomeQuery.end || ewAddDays(start, 13);
+    if (end < start) end = start;
+    const days = [];
+    let cursor = start, guard = 0;
+    while (cursor <= end && guard++ < 31) {
+      if (!ewHomeQuery.weekday || ewWeekdayOf(cursor) === ewHomeQuery.weekday) days.push(cursor);
+      cursor = ewAddDays(cursor, 1);
+    }
+    return days;
+  }
+  function ewGridSlots() {
+    const raw = (ewHomeQuery.periods || '').split(';').map(item => item.trim()).filter(Boolean);
+    const list = ewSlots.filter(slot => raw.includes(slot.time));
+    return list.length ? list : ewSlots;
+  }
+  function ewShiftWeek(delta) {
+    ewWeekStart = ewAddDays(ewWeekStart, delta * 7);
+    if (ewHomeQuery.start && ewHomeQuery.end) {
+      ewHomeQuery.start = ewAddDays(ewHomeQuery.start, delta * 7);
+      ewHomeQuery.end = ewAddDays(ewHomeQuery.end, delta * 7);
+      byId('ewHomeStartDate').value = ewHomeQuery.start;
+      byId('ewHomeEndDate').value = ewHomeQuery.end;
+    }
+    renderEwSchedules();
+  }
+  byId('ewChooseTeacher').addEventListener('click', () => openEwPicker('home'));
+  document.querySelectorAll('.ew-home-date').forEach(input => {
+    input.addEventListener('focus', () => { input.type = 'date'; });
+    input.addEventListener('blur', () => { if (!input.value) input.type = 'text'; });
+  });
+  byId('ewPrevWeek').addEventListener('click', () => ewShiftWeek(-1));
+  byId('ewNextWeek').addEventListener('click', () => ewShiftWeek(1));
+  byId('ewHomeFilters').addEventListener('submit', event => {
+    event.preventDefault();
+    const start = byId('ewHomeStartDate').value;
+    const end = byId('ewHomeEndDate').value;
+    if (start && end && end < start) return toast('结束日期不能早于开始日期');
+    ewHomeQuery = {
+      start, end,
+      weekday: byId('ewHomeWeekday').value,
+      periods: byId('ewHomePeriods').value
+    };
+    if (start) ewWeekStart = ewMonday(start);
+    renderEwSchedules();
+    if (!ewSelected.size) toast('请先选择教师');
+  });
+  byId('ewHomeFilters').addEventListener('reset', () => {
+    requestAnimationFrame(() => {
+      ewHomeQuery = ewEmptyQuery();
+      ewSelected.clear();
+      byId('ewHomeTeacher').value = '';
+      renderEwSchedules();
+    });
+  });
+  function ewLessonText(code, date, slot) {
+    const index = ewTeachers.findIndex(t => t.code === code);
+    if (index !== 0 || slot.key !== 'morning' || Number(date.slice(8, 10)) !== 10) return '';
+    return '<span class="ew-lesson-text">舜元中心</span>';
+  }
+  function ewRuleMark(code, slot, date) {
+    const rule = ewRules.get(`${code}|${date}`);
+    if (rule === 'morning' && slot.key === 'morning') return '<span class="ew-mark" data-rule="morning">早课可排</span>';
+    if (rule === 'evening' && slot.key === 'evening') return '<span class="ew-mark" data-rule="evening">晚课可排</span>';
+    if (rule === 'either' && (slot.key === 'morning' || slot.key === 'evening')) return '<span class="ew-mark" data-rule="either">'+ewRuleLabels.either+'</span>';
+    return '';
+  }
+  const ewWeekbar = document.querySelector('#teachingEveningRulePage .teaching-evening-weekbar');
+  const ewEmptyState = (first, second) => `<div class="teaching-schedule-result ew-empty-state"><p>${first}</p><p>${second}</p></div>`;
+  function renderEwSchedules() {
+    const area = byId('ewScheduleArea');
+    const days = ewGridDays();
+    byId('ewWeekLabel').textContent = days.length ? `${days[0]} 至 ${days[days.length - 1]}` : `${ewWeekStart} 至 ${ewAddDays(ewWeekStart, 6)}`;
+    byId('ewSelectedCount').textContent = `已选 ${ewSelected.size} 位老师`;
+    if (!ewSelected.size) {
+      ewWeekbar.hidden = true;
+      area.innerHTML = ewEmptyState('您还未选择教师和日期，', '请在上方选择您需要查询的教师和日期进行查询～');
+      return;
+    }
+    if (!days.length) {
+      ewWeekbar.hidden = true;
+      area.innerHTML = ewEmptyState('所选日期与星期条件下没有可查询的日期，', '请调整日期或星期后重新查询～');
+      return;
+    }
+    ewWeekbar.hidden = false;
+    const slots = ewGridSlots();
+    const legend = '<div class="ew-grid-legend"><span><i class="ew-legend-dot leave"></i>休假</span><span><i class="ew-legend-dot booked"></i>已排</span><span><i class="ew-legend-dot free"></i>可排</span></div>';
+    const head = `<thead><tr><th class="ew-grid-teacher-head">教师名称</th><th class="ew-grid-slot-head"><span class="ew-grid-slash"></span><span class="ew-slash-left">时间段</span><span class="ew-slash-right">日期</span></th>${days.map(d => `<th class="ew-grid-date">${d}<small>(${ewShortWeekday(d)})</small></th>`).join('')}</tr></thead>`;
+    const body = ewTeachers.filter(t => ewSelected.has(t.code)).map((t, ti) => {
+      const label = `<td class="ew-grid-teacher" rowspan="${slots.length}"><b>${t.name}(${t.code})</b><span class="ew-grid-hours"><span class="ew-hours-done">0.00</span><span class="ew-hours-sep"> / </span><span class="ew-hours-total">${ti === 0 ? '291.00' : '320.00'}</span></span></td>`;
+      return slots.map((slot, si) => `<tr>${si === 0 ? label : ''}<td class="ew-grid-slot">${slot.time.replace('-', ' ~ ')}</td>${days.map(d => `<td class="ew-grid-cell">${ewLessonText(t.code, d, slot)}${ewRuleMark(t.code, slot, d)}</td>`).join('')}</tr>`).join('');
+    }).join('');
+    area.innerHTML = `${legend}<div class="ew-grid-wrap"><table class="ew-grid">${head}<tbody>${body}</tbody></table></div>`;
+  }
+
+  // 添加 / 删除早晚课弹窗
+  function syncEwBatch() {
+    const batch = byId('ewBatch').checked;
+    byId('ewDateRange').hidden = !batch;
+    byId('ewDateSingle').hidden = batch;
+    byId('ewWeekdayField').hidden = !batch;
+  }
+  function openEwRuleDialog(mode) {
+    ewRuleMode = mode;
+    byId('ewRuleTitle').textContent = mode === 'add' ? '添加早晚课' : '删除早晚课';
+    if (!ewRuleTeachers.size && ewSelected.size) ewSelected.forEach(code => ewRuleTeachers.add(code));
+    byId('ewRuleTeacher').value = ewNames(ewRuleTeachers);
+    byId('ewRuleBackdrop').hidden = false;
+    byId('ewRuleDialog').hidden = false;
+    syncEwBatch();
+  }
+  function closeEwRuleDialog() {
+    byId('ewRuleBackdrop').hidden = true;
+    byId('ewRuleDialog').hidden = true;
+  }
+  byId('ewAddRule').addEventListener('click', () => openEwRuleDialog('add'));
+  byId('ewRemoveRule').addEventListener('click', () => openEwRuleDialog('remove'));
+  byId('ewRuleChoose').addEventListener('click', () => openEwPicker('rule'));
+  byId('ewBatch').addEventListener('change', syncEwBatch);
+  byId('ewRuleClose').addEventListener('click', closeEwRuleDialog);
+  byId('ewRuleCancel').addEventListener('click', closeEwRuleDialog);
+  byId('ewRuleBackdrop').addEventListener('click', closeEwRuleDialog);
+  document.querySelectorAll('.ew-date-text').forEach(input => {
+    input.addEventListener('focus', () => { input.type = 'date'; });
+    input.addEventListener('blur', () => { if (!input.value) input.type = 'text'; });
+  });
+  byId('ewRuleConfirm').addEventListener('click', () => {
+    const codes = [...ewRuleTeachers];
+    if (!codes.length) return toast('请先选择教师');
+    const rule = byId('ewRuleType').value;
+    if (!rule) return toast('请选择早晚课规则');
+    const batch = byId('ewBatch').checked;
+    let dates = [];
+    if (batch) {
+      const start = byId('ewStartDate').value || ewWeekStart;
+      const end = byId('ewEndDate').value || ewAddDays(start, 6);
+      if (end < start) return toast('结束日期不能早于开始日期');
+      const weekday = byId('ewWeekday').value;
+      let cursor = start, guard = 0;
+      while (cursor <= end && guard++ < 90) {
+        if (!weekday || ewWeekdayOf(cursor) === weekday) dates.push(cursor);
+        cursor = ewAddDays(cursor, 1);
+      }
+      if (!dates.length) return toast('所选星期在日期范围内没有匹配日期');
+    } else {
+      const single = byId('ewSingleDate').value;
+      if (!single) return toast('请选择日期');
+      dates = [single];
+    }
+    if (ewRuleMode === 'add') {
+      codes.forEach(code => dates.forEach(date => ewRules.set(`${code}|${date}`, rule)));
+      codes.forEach(code => ewSelected.add(code));
+      toast(`已为 ${codes.length} 位老师添加「${ewRuleLabels[rule]}」`);
+    } else {
+      let removed = 0;
+      codes.forEach(code => dates.forEach(date => {
+        const key = `${code}|${date}`;
+        if (ewRules.get(key) === rule) { ewRules.delete(key); removed++; }
+      }));
+      toast(removed ? `已删除 ${removed} 条早晚课规则` : '所选日期内没有该规则');
+    }
+    window.teacherAvailabilityCalendar.saveEarlyLateRules(ewRules);
+    ewWeekStart = ewMonday(dates[0]);
+    ewHomeQuery = ewEmptyQuery();
+    byId('ewHomeStartDate').value = '';
+    byId('ewHomeEndDate').value = '';
+    byId('ewHomeWeekday').value = '';
+    byId('ewHomePeriods').value = ewDefaultPeriods;
+    byId('ewHomeTeacher').value = ewNames(ewSelected);
+    closeEwRuleDialog();
+    renderEwSchedules();
+  });
+  renderEwSchedules();
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (!byId('ewPickerDialog').hidden) closeEwPicker();
+    else if (!byId('ewRuleDialog').hidden) closeEwRuleDialog();
+  });
+
+  const {approvalSources,approvalTypeLabels,approvalSchedules,records:allApprovals,sourceLabel,typeLabel,typeLabels,teacherLabel,studentLabel,firstDate:approvalFirstDate,decide,watches}=window.schedulingApprovals;
+  const approvalEntry=new URLSearchParams(location.search);
+  const embeddedApprovalId=window.parent!==window?approvalEntry.get('approval-detail'):null;
+  byId('teachingApprovalSource').append(...approvalSources.map(value=>new Option(value)));
+  byId('teachingApprovalType').append(...Object.values(approvalTypeLabels).map(value=>new Option(value)));
+  window.addEventListener('storage', event => {
+    if (watches(event.key)) renderApprovals();
+  });
+  const approvalFilters = byId('teachingApprovalFilters');
+  const approvalRows = byId('teachingApprovalRows');
+  function renderApprovals() {
+    const fields = [
+      ['source', byId('teachingApprovalSource').value],
+      ['type', byId('teachingApprovalType').value],
+      ['classType', byId('teachingApprovalClassType').value],
+      ['status', byId('teachingApprovalStatus').value],
+      ['result', byId('teachingApprovalResult').value]
+    ];
+    const applicant = byId('teachingApprovalApplicant').value.trim();
+    const teacherQuery = byId('teachingApprovalTeacherFilter').value.trim().toLowerCase().replace(/[()]/g, character=>character==='('? '（':'）');
+    const subject = byId('teachingApprovalSubject').value.trim();
+    const reviewer = byId('teachingApprovalReviewer').value.trim();
+    const appliedFrom = byId('teachingApprovalAppliedFrom').value;
+    const appliedTo = byId('teachingApprovalAppliedTo').value;
+    const reviewedFrom = byId('teachingApprovalReviewedFrom').value;
+    const reviewedTo = byId('teachingApprovalReviewedTo').value;
+    const inDateRange = (value, from, to) => {
+      if (!from && !to) return true;
+      if (!/^\d{4}-\d{2}-\d{2}/.test(value)) return false;
+      return (!from || value.slice(0, 10) >= from) && (!to || value.slice(0, 10) <= to);
+    };
+    const records = allApprovals();
+    const pending = records.filter(record => record.status === '待审批').length;
+    const badge = byId('teachingPendingApprovalCount');
+    badge.textContent = pending;
+    badge.hidden = pending === 0;
+    badge.setAttribute('aria-label', pending + ' 条待审批');
+    const visible = records.filter(record =>
+      fields.every(([key, value]) => !value || (key==='type'?typeLabels(record).includes(value):(key==='source'?sourceLabel(record):record[key])===value)) &&
+      (!teacherQuery || teacherLabel(record).toLowerCase().includes(teacherQuery)) &&
+      (!subject || record.subject.includes(subject)) &&
+      (!applicant || record.applicant.includes(applicant)) &&
+      (!reviewer || record.reviewer.includes(reviewer)) &&
+      inDateRange(record.appliedAt, appliedFrom, appliedTo) &&
+      inDateRange(record.reviewedAt, reviewedFrom, reviewedTo)
+    );
+    approvalRows.replaceChildren();
+    for (const record of visible) {
+      const row = document.createElement('tr');
+      for (const key of ['source', 'type', 'teacher', 'classType', 'subject', 'applicant', 'appliedAt', 'status', 'result', 'reviewer', 'reviewedAt']) {
+        const cell = document.createElement('td');
+        cell.textContent = key==='source'?sourceLabel(record):key==='type'?typeLabels(record).join('、'):key==='teacher'?teacherLabel(record):record[key];
+        if (key === 'status' || key === 'result') cell.className = `teaching-approval-${record[key] === '通过' ? 'pass' : record[key] === '驳回' ? 'reject' : record[key] === '待审批' ? 'pending' : 'neutral'}`;
+        row.append(cell);
+      }
+      const action = document.createElement('td');
+      const view = document.createElement('button');
+      view.type = 'button';
+      view.className = 'teaching-view-approval';
+      view.dataset.approval = record.id;
+      view.textContent = '查看';
+      action.append(view);
+      row.append(action);
+      approvalRows.append(row);
+    }
+    if (!visible.length) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 12;
+      cell.className = 'teaching-approval-empty';
+      cell.textContent = '暂无符合条件的审批记录';
+      row.append(cell);
+      approvalRows.append(row);
+    }
+    byId('teachingApprovalCount').textContent = `共 ${visible.length} 条`;
+  }
+  approvalFilters.addEventListener('submit', event => {
+    event.preventDefault();
+    if ((byId('teachingApprovalAppliedFrom').value && byId('teachingApprovalAppliedTo').value && byId('teachingApprovalAppliedFrom').value > byId('teachingApprovalAppliedTo').value) ||
+        (byId('teachingApprovalReviewedFrom').value && byId('teachingApprovalReviewedTo').value && byId('teachingApprovalReviewedFrom').value > byId('teachingApprovalReviewedTo').value)) {
+      toast('结束日期不能早于开始日期');
+      return;
+    }
+    renderApprovals();
+  });
+  approvalFilters.addEventListener('reset', () => setTimeout(renderApprovals, 0));
+  renderApprovals();
+
+  const approvalDialog = byId('teachingApprovalDialog');
+  const approvalBackdrop = byId('teachingApprovalBackdrop');
+  const approvalFooter = approvalDialog.querySelector('footer');
+  const approvalSchedule = byId('teachingApprovalSchedule');
+  const approvalAvailability = byId('teachingApprovalAvailability');
+  const teacherOptions = byId('teachingApprovalTeacherOptions');
+  const approvalOutcome = byId('teachingApprovalOutcome');
+  const rejectForm = byId('teachingApprovalRejectForm');
+  const rejectReason = byId('teachingApprovalRejectReason');
+  const rejectError = byId('teachingApprovalRejectError');
+  const rejectButton = byId('teachingApprovalReject');
+  const passButton = byId('teachingApprovalPass');
+  const cancelRejectButton = byId('teachingApprovalCancelReject');
+  const dingRejectSheet=byId('dingRejectSheet');
+  const dingRejectReason=byId('dingRejectReason');
+  let approvalOpener = null;
+  let selectedApproval = null;
+  function setRejectMode(enabled) {
+    byId('teachingApprovalDialog').classList.toggle('is-rejecting',enabled);
+    rejectForm.hidden = !enabled;
+    rejectError.hidden = true;
+    rejectButton.textContent = enabled ? '确认驳回' : '驳回';
+    cancelRejectButton.hidden = !enabled;
+    passButton.hidden = enabled;
+    if (!enabled) rejectReason.value = '';
+  }
+  function demoApprovalAvailability(teacher,date,appliedAt){
+    const {standardSlots,weeksFromDays}=window.teacherAvailabilityCalendar;
+    const start=new Date(date+'T00:00:00Z').getTime();
+    return [teacher,'郑扬扬（VA000755）','王紫（VA001968）'].map((name,index)=>({
+      teacher:name,capturedAt:appliedAt.replace(' ','T')+':00+08:00',
+      weeks:weeksFromDays(Array.from({length:21},(_,offset)=>({
+        date:new Date(start+offset*86400000).toISOString().slice(0,10),
+        times:standardSlots.filter((_,slotIndex)=>(offset+index+slotIndex)%3===0)
+      })))
+    }));
+  }
+  function approvalDetail(record){
+    const detail=record.detail||{};
+    const demo=record.orderKey?null:approvalSchedules[record.id];
+    const mode=detail.mode||(String(record.subject||'').split('-').at(-1)==='线上'?'线上':String(record.subject||'').endsWith('OMO')?'OMO':'线下');
+    const sessions=detail.sessions??(demo?.sessions||[]).map(([date,time,className,campus,hours,conflict])=>({date,time,course:record.subject,className,mode,campus:mode==='线上'?'—':campus,hours:Number(hours),conflict}));
+    const teacher=teacherLabel(record);
+    const firstDate=approvalFirstDate(record);
+    const availability=(detail.availability??(record.orderKey?[{teacher,weeks:[]}]:demoApprovalAvailability(teacher,firstDate,record.appliedAt)))
+      .map(entry=>({...entry,capturedAt:window.teacherAvailabilityCalendar.formatCapturedAt(entry.capturedAt)?entry.capturedAt:record.appliedAt}));
+    return {sessions,teacher,firstDate,availability,mode,campus:detail.campus||sessions[0]?.campus||(record.orderKey||mode==='线上'?'':'雅仕校区'),
+      hours:detail.hours??(record.orderKey?null:sessions.length?sessions.reduce((sum,lesson)=>sum+lesson.hours,0):2),
+      requirement:detail.requirement||(record.orderKey?'':'优先安排在学生与老师均有空的时段，请核实首课时间。'),
+      schedulingStatus:detail.schedulingStatus??demo?.schedulingStatus,
+      subjectApprovalStatus:detail.subjectApprovalStatus??demo?.subjectApprovalStatus,
+      overloadDates:detail.overloadDates,campusTrips:detail.campusTrips};
+  }
+  function showApprovalAvailability(entries,index=0){
+    const buttons=Array.from(teacherOptions.querySelectorAll('button'));
+    buttons.forEach((button,position)=>button.setAttribute('aria-pressed',String(position===index)));
+    const {weeks,slots,capturedAt}=entries[index]||{};
+    const calendar=window.teacherAvailabilityCalendar;
+    const weekRows=weeks??calendar.weeksFromDays(slots||[]);
+    const host=byId('teachingApprovalSlots');
+    if(embeddedApprovalId){
+      host.replaceChildren();
+      host.classList.add('teaching-approval-day-list');
+      for(const day of weekRows.flat().filter(day=>day?.times?.length)){
+        const [row,content]=approvalDayRow(day.date);
+        for(const time of day.times)content.append(approvalTimeChip(time));
+        host.append(row);
+      }
+      if(!host.children.length)host.textContent='暂无可排时段';
+    }else host.innerHTML=calendar.render({weeks:weekRows,capturedAt}).markup;
+  }
+  function approvalTimeChip(time){
+    const chip=document.createElement('span');
+    chip.className='teaching-approval-time-chip';
+    chip.textContent=time||'—';
+    return chip;
+  }
+  function approvalDayRow(date){
+    const row=document.createElement('div');
+    const day=document.createElement('time');
+    day.dateTime=date||'';
+    const parsed=new Date(`${date}T00:00:00Z`);
+    const weekday=Number.isNaN(parsed.valueOf())?'':parsed.toLocaleDateString('zh-CN',{weekday:'short',timeZone:'UTC'});
+    day.textContent=weekday?`${date}(${weekday})`:date||'—';
+    const content=document.createElement('div');
+    content.className='teaching-approval-day-slots';
+    row.append(day,content);
+    return [row,content];
+  }
+  function renderApprovalFacts(record,detail){
+    const facts=byId('teachingApprovalFacts');
+    facts.replaceChildren();
+    const add=(label,value,wide=false)=>{
+      const entry=document.createElement('div');
+      if(wide)entry.className='full';
+      const key=document.createElement('dt');
+      const content=document.createElement('dd');
+      key.textContent=label;
+      content.textContent=value||'—';
+      entry.append(key,content);
+      facts.append(entry);
+    };
+    add('审批来源',sourceLabel(record));
+    add('授课老师',teacherLabel(record));
+    if(embeddedApprovalId)add('学生姓名',studentLabel(record));
+    add('课程名称',record.subject,Boolean(embeddedApprovalId));
+    if(!embeddedApprovalId)add('学生姓名',studentLabel(record));
+    add('开课日期',detail.firstDate);
+    add('课时',detail.hours==null||detail.hours===''?'—':detail.hours+'课时');
+    add('授课模式 / 校区',detail.mode==='线上'?'线上':`${detail.mode||'—'} / ${detail.campus||'—'}`,true);
+    add('排课时间要求',detail.requirement,true);
+    if(record.reason)add('申请原因',record.reason,true);
+  }
+  function approvalOverloadDays(detail){
+    const hoursByDate=new Map();
+    for(const {date,hours} of detail.sessions){
+      if(date&&hours!=null&&hours!==''&&Number.isFinite(Number(hours))){
+        hoursByDate.set(date,(hoursByDate.get(date)||0)+Number(hours));
+      }
+    }
+    const dates=detail.overloadDates??[...hoursByDate].filter(([,hours])=>hours>8).map(([date])=>date);
+    return [...new Set(dates.filter(Boolean))].sort().map(date=>({date,hours:hoursByDate.get(date)}));
+  }
+  function approvalCampusTrips(detail){
+    if(detail.campusTrips)return detail.campusTrips;
+    const daily=new Map();
+    for(const lesson of detail.sessions){
+      if(!daily.has(lesson.date))daily.set(lesson.date,[]);
+      daily.get(lesson.date).push(lesson);
+    }
+    return [...daily].flatMap(([date,lessons])=>{
+      const atCampus=lessons.filter(lesson=>lesson.mode!=='线上'&&lesson.campus&&lesson.campus!=='—').sort((a,b)=>a.time.localeCompare(b.time));
+      const route=atCampus.filter((lesson,index)=>!index||lesson.campus!==atCampus[index-1].campus);
+      return route.length>2?[{date,times:atCampus.map(lesson=>lesson.time),path:route.map(lesson=>lesson.campus)}]:[];
+    });
+  }
+  const teacherApprovalTypes=[approvalTypeLabels.科目状态,approvalTypeLabels.排课状态,approvalTypeLabels.诊断];
+  const workloadApprovalTypes=[approvalTypeLabels.单日排课超8小时,approvalTypeLabels.当前跑校区超1次];
+  const approvalGroup=type=>teacherApprovalTypes.includes(type)?'teacher':workloadApprovalTypes.includes(type)?'workload':type;
+  function approvalContextEntries(record,detail){
+    const group=approvalGroup(typeLabel(record));
+    const related=record.orderKey?allApprovals().filter(item=>item.id!==record.id&&item.orderKey===record.orderKey&&
+      item.courseId===record.courseId&&item.teacher===record.teacher&&sourceLabel(item)===sourceLabel(record)&&
+      (record.requestId?item.requestId===record.requestId:!item.requestId&&record.appliedAt&&item.appliedAt===record.appliedAt&&
+        ['teacher','workload'].includes(group)&&approvalGroup(typeLabel(item))===group)):[];
+    const entries=new Map();
+    for(const item of [record,...related]){
+      const info=item===record?detail:approvalDetail(item);
+      for(const type of typeLabels(item))if(!entries.has(type))entries.set(type,{type,detail:info,record:item});
+    }
+    return [...entries.values()];
+  }
+  function approvalContextText(type,detail){
+    if(type===approvalTypeLabels.排课状态)return ['当前状态',detail.schedulingStatus||'—'];
+    if(type===approvalTypeLabels.科目状态)return ['当前状态',detail.subjectApprovalStatus||'需审批'];
+    if(type===approvalTypeLabels.试听)return ['当前状态','试听需直属主管审批'];
+    if(type===approvalTypeLabels.诊断)return ['当前状态','诊断需审批'];
+    if(type===approvalTypeLabels.今明两天紧急课)return ['审批提示','今明两天紧急排课需审批'];
+    if(type===approvalTypeLabels.单日排课超8小时){
+      const days=approvalOverloadDays(detail).map(({date,hours})=>`${date} ${hours==null?'总课时未记录':`共排${hours.toLocaleString('zh-CN',{maximumFractionDigits:2,useGrouping:false})}课时`}`);
+      return ['超8小时日期',...(days.length?days:['—'])];
+    }
+    if(type===approvalTypeLabels.当前跑校区超1次){
+      const paths=approvalCampusTrips(detail).map(trip=>`${trip.date} ${trip.path.join(' → ')}`);
+      return ['',...(paths.length?paths:['暂无跑校区路径'])];
+    }
+    return null;
+  }
+  function renderApprovalContext(entries){
+    const context=byId('teachingApprovalContext');
+    const groups=Map.groupBy(entries,({type})=>approvalGroup(type));
+    const cards=[...groups].flatMap(([group,items])=>{
+      const order=group==='teacher'?teacherApprovalTypes:workloadApprovalTypes;
+      items.sort((a,b)=>order.indexOf(a.type)-order.indexOf(b.type));
+      return items;
+    }).map(({type,detail,record})=>{
+      const section=document.createElement('section');
+      section.className='teaching-approval-details teaching-approval-context-card';
+      const title=document.createElement('h3');
+      title.textContent=type;
+      const list=document.createElement('ul');
+      const status=record.status==='已审批'?record.result:record.status;
+      const [label,...values]=approvalContextText(type,detail)||['审批状态',status||'—'];
+      const lines=embeddedApprovalId||!label?values:[values.join('、')];
+      for(const value of lines){
+        const row=document.createElement('li');
+        if(label&&!embeddedApprovalId){
+          const key=document.createElement('span');
+          key.className='teaching-approval-context-label';
+          key.textContent=label+'：';
+          row.append(key);
+        }
+        row.append(value);
+        list.append(row);
+      }
+      section.append(title,list);
+      return section;
+    });
+    context.replaceChildren(...cards);
+    context.hidden=!cards.length;
+  }
+  function renderApprovalDetail() {
+    const record = selectedApproval;
+    const detail=approvalDetail(record);
+    if(embeddedApprovalId){
+      byId('teachingApprovalDialogTitle').textContent='排课审批';
+      byId('teachingApprovalClose').setAttribute('aria-label','返回审批列表');
+    }
+    renderApprovalFacts(record,detail);
+    const contextEntries=approvalContextEntries(record,detail);
+    renderApprovalContext(contextEntries);
+    const workloadEntries=contextEntries.filter(({type})=>workloadApprovalTypes.includes(type));
+    approvalSchedule.hidden=!workloadEntries.length;
+    approvalAvailability.hidden=!contextEntries.some(({type})=>!workloadApprovalTypes.includes(type));
+    const reviewed=[...new Map(contextEntries.map(({record})=>[record.id,record])).values()].filter(item=>item.status==='已审批');
+    approvalOutcome.hidden=!reviewed.length;
+    approvalFooter.hidden = record.status !== '待审批';
+    setRejectMode(false);
+    if(!approvalAvailability.hidden){
+      teacherOptions.replaceChildren();
+      for(const [index,entry] of detail.availability.entries()){
+        const button=document.createElement('button');
+        button.type='button';
+        button.textContent=entry.teacher;
+        if(entry.teacher===detail.teacher)button.setAttribute('aria-label',entry.teacher+'（本次申请）');
+        button.addEventListener('click',()=>showApprovalAvailability(detail.availability,index));
+        teacherOptions.append(button);
+      }
+      showApprovalAvailability(detail.availability,Math.max(0,detail.availability.findIndex(entry=>entry.teacher===detail.teacher)));
+    }
+    const rows = byId('teachingApprovalScheduleRows');
+    rows.replaceChildren();
+    const visibleSessions=[...new Map(workloadEntries.flatMap(({detail})=>detail.sessions).map(lesson=>[
+      JSON.stringify([lesson.date,lesson.time,lesson.course,lesson.className,lesson.campus]),lesson
+    ])).values()].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+    if(embeddedApprovalId){
+      const teacherName=byId('teachingApprovalScheduleTeacher');
+      teacherName.hidden=false;
+      teacherName.textContent=detail.teacher;
+      const days=byId('teachingApprovalScheduleDays');
+      days.hidden=false;
+      days.replaceChildren();
+      for(const {date,time,mode,campus,conflict} of visibleSessions){
+        const [row,content]=approvalDayRow(date);
+        content.classList.add('teaching-approval-scheduled-session');
+        content.classList.toggle('is-conflict',Boolean(conflict));
+        content.append(approvalTimeChip(time));
+        for(const value of [mode,mode==='线上'?'':campus]){
+          const span=document.createElement('span');
+          span.textContent=value||'';
+          content.append(span);
+        }
+        days.append(row);
+      }
+      if(!visibleSessions.length)days.textContent='暂无已生成的预排课节';
+    }
+    for (const {date,time,mode,campus,hours,conflict} of visibleSessions) {
+      const row = document.createElement('tr');
+      row.classList.toggle('is-conflict',Boolean(conflict));
+      for (const value of [date,time,mode,mode==='线上'?'—':campus,hours]) {
+        const cell = document.createElement('td');
+        cell.textContent = value ?? '—';
+        row.append(cell);
+      }
+      rows.append(row);
+    }
+    if(!visibleSessions.length&&!approvalSchedule.hidden){
+      const row=rows.insertRow();
+      const cell=row.insertCell();
+      cell.colSpan=5;
+      cell.textContent='暂无已生成的预排课节';
+    }
+    approvalOutcome.replaceChildren();
+    for(const item of reviewed){
+      const group=document.createElement('div');
+      group.className='teaching-approval-outcome-group';
+      const fields=[['审批结果',item.result],['审批人',item.reviewer],['审批时间',item.reviewedAt]];
+      if(item.result==='驳回')fields.push(['驳回原因',item.rejectReason]);
+      for(const [label,value] of fields){
+        const row=document.createElement('div');
+        const key=document.createElement('span');
+        const content=document.createElement('span');
+        key.textContent=label+'：';
+        content.textContent=value||'--';
+        if(label==='审批结果')content.className=item.result==='通过'?'teaching-approval-pass':'teaching-approval-reject';
+        row.append(key,content);
+        group.append(row);
+      }
+      approvalOutcome.append(group);
+    }
+  }
+  function closeApproval() {
+    approvalDialog.hidden = true;
+    approvalBackdrop.hidden = true;
+    if(embeddedApprovalId){
+      window.parent.postMessage({type:'ding-approval-close'},location.protocol==='file:'?'*':location.origin);
+      return;
+    }
+    approvalRows.querySelector(`[data-approval="${approvalOpener}"]`)?.focus();
+  }
+  function openApproval(id){
+    selectedApproval=allApprovals().find(record=>String(record.id)===id);
+    if(!selectedApproval)return;
+    approvalOpener=id;
+    renderApprovalDetail();
+    approvalDialog.hidden=false;
+    approvalBackdrop.hidden=false;
+    if(embeddedApprovalId){
+      approvalDialog.tabIndex=-1;
+      approvalDialog.focus({preventScroll:true});
+    }else byId('teachingApprovalClose').focus();
+  }
+  byId('teachingApprovalPage').addEventListener('click', event => {
+    const button = event.target.closest('.teaching-view-approval');
+    if (!button) return;
+    openApproval(button.dataset.approval);
+  });
+  byId('teachingApprovalClose').addEventListener('click', closeApproval);
+  approvalBackdrop.addEventListener('click', closeApproval);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !approvalDialog.hidden&&!dingRejectSheet.open) closeApproval();
+  });
+  function openDingRejectSheet(){
+    dingRejectReason.value='';
+    dingRejectReason.setCustomValidity('');
+    byId('dingRejectCount').textContent='0/500';
+    dingRejectSheet.showModal();
+    dingRejectReason.focus();
+  }
+  byId('dingRejectCancel').addEventListener('click',()=>dingRejectSheet.close());
+  dingRejectReason.addEventListener('input',()=>{
+    dingRejectReason.setCustomValidity('');
+    byId('dingRejectCount').textContent=dingRejectReason.value.length+'/500';
+  });
+  byId('dingRejectForm').addEventListener('submit',event=>{
+    event.preventDefault();
+    const reason=dingRejectReason.value.trim();
+    if(!reason){dingRejectReason.setCustomValidity('请填写驳回原因');dingRejectReason.reportValidity();return;}
+    finishApproval('驳回',reason);
+  });
+  cancelRejectButton.addEventListener('click', () => setRejectMode(false));
+  rejectReason.addEventListener('input', () => { rejectError.hidden = true; });
+  rejectButton.addEventListener('click', () => {
+    if(embeddedApprovalId){openDingRejectSheet();return;}
+    if (rejectForm.hidden) {
+      setRejectMode(true);
+      rejectReason.focus();
+      return;
+    }
+    const reason = rejectReason.value.trim();
+    if (!reason) {
+      rejectError.hidden = false;
+      rejectReason.focus();
+      return;
+    }
+    finishApproval('驳回',reason);
+  });
+  passButton.addEventListener('click',()=>finishApproval('通过'));
+  function finishApproval(result,reason){
+    if(!decide(selectedApproval.id,result,reason)){toast('审批更新失败，请重新打开详情重试');return;}
+    renderApprovals();
+    if(embeddedApprovalId){
+      if(dingRejectSheet.open)dingRejectSheet.close();
+      selectedApproval=allApprovals().find(record=>String(record.id)===approvalOpener);
+      renderApprovalDetail();
+      approvalDialog.querySelector('.teaching-approval-dialog-body').scrollTop=0;
+      return;
+    }
+    closeApproval();
+    toast('审批结果已更新（原型演示）');
+  }
+  if(embeddedApprovalId){
+    document.body.classList.add('teaching-approval-embedded');
+    openApproval(embeddedApprovalId);
+    if(selectedApproval?.status==='待审批'&&approvalEntry.get('action')==='reject'){
+      openDingRejectSheet();
+    }
+  }
+  document.querySelectorAll('.teaching-language button').forEach(button => {
+    button.addEventListener('click', () => {
+      document.querySelectorAll('.teaching-language button').forEach(item => item.classList.toggle('active', item === button));
+    });
+  });
+})();
+</script>
 </body>
 </html>

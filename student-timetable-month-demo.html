@@ -1,10 +1,27 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
+<head><link rel="icon" href="data:,">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>速览学生课表 Demo</title>
-  <link rel="stylesheet" href="teacher-availability-calendar.css">
+  <style>.teacher-availability-calendar .availability-stat-time{margin:0 0 6px;color:#51647e;font-size:12px;text-align:right}
+.teacher-availability-calendar .availability-scroll{max-height:62dvh;overflow:auto;border:1px solid #bac8d7;border-radius:6px}
+.teacher-availability-calendar .availability-table{width:100%;min-width:620px;border-collapse:collapse;table-layout:fixed;color:#253344;font-size:12px}
+.teacher-availability-calendar .availability-table :is(th,td){border:1px solid #e4ebf3;padding:0;text-align:left;vertical-align:top}
+.teacher-availability-calendar .availability-table thead th{position:sticky;top:0;background:#8b9cb0;color:#fff;text-align:center;padding:5px 6px;font-weight:600;border-top:0}
+.teacher-availability-calendar .availability-date{display:block;color:#263344;font-size:12px;font-weight:600;line-height:1.3}
+.teacher-availability-calendar .availability-table tbody td{background:#fff;padding:4px 8px}
+.teacher-availability-calendar .availability-table .availability-time-row td{height:24px;padding:2px 6px;border-top:0;border-bottom:0}
+.teacher-availability-calendar .availability-table tbody + tbody .availability-date-row td{border-top:2px solid #bac8d7}
+.teacher-availability-calendar .availability-table tbody td.availability-empty{text-align:center;vertical-align:middle;color:#64748b}
+.teacher-availability-calendar .availability-table :is(th,td):first-child{border-left:0}
+.teacher-availability-calendar .availability-table :is(th,td):last-child{border-right:0}
+.teacher-availability-calendar .availability-table tbody:last-child tr:last-child td{border-bottom:0}
+.teacher-availability-calendar .availability-slot{padding:2px 5px;border-radius:3px;background:#eefde3;line-height:1.35;font-size:12px}
+.teacher-availability-calendar .availability-table .availability-day-slots td{padding:3px 6px}
+.teacher-availability-calendar .availability-day-slots .availability-slot + .availability-slot{margin-top:4px}
+.teacher-availability-calendar .availability-slot time::before{content:"";display:inline-block;width:3px;height:9px;margin-right:5px;border-radius:2px;background:#3c8aff}
+</style>
   <style>
     *{box-sizing:border-box}
     body{margin:0;background:#eef3f8;color:#23334b;font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
@@ -132,7 +149,64 @@
       <footer class="preview-footer"><button type="button" class="preview-close" data-close>关闭</button></footer>
     </div>
   </dialog>
-  <script src="teacher-availability-calendar.js"></script>
+  <script>(() => {
+  const weekdays=['星期一','星期二','星期三','星期四','星期五','星期六','星期日'];
+  const standardSlots=Object.freeze(['08:20-10:20','10:30-12:30','13:30-15:30','16:00-18:00','18:30-20:30']);
+  const earlyLateRuleKey='smart-scheduling-early-late-rules';
+  function readEarlyLateRules(){
+    try{return new Map(JSON.parse(localStorage.getItem(earlyLateRuleKey)||'[]'));}
+    catch{return new Map();}
+  }
+  function saveEarlyLateRules(rules){
+    localStorage.setItem(earlyLateRuleKey,JSON.stringify([...rules]));
+  }
+  const formatTime=new Intl.DateTimeFormat('zh-CN',{
+    timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',
+    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'
+  });
+  const escape=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+
+  function weeksFromDays(days){
+    const weeks=new Map();
+    for(const {date,times} of days){
+      const parsed=new Date(date+'T00:00:00Z');
+      if(Number.isNaN(parsed.getTime()))continue;
+      const weekday=(parsed.getUTCDay()+6)%7;
+      parsed.setUTCDate(parsed.getUTCDate()-weekday);
+      const monday=parsed.toISOString().slice(0,10);
+      if(!weeks.has(monday))weeks.set(monday,Array(7).fill(null));
+      const week=weeks.get(monday);
+      week[weekday]={date,times:[...new Set([...(week[weekday]?.times||[]),...times.map(time=>time.replace(/[–—]/g,'-'))])]};
+    }
+    return [...weeks].sort(([a],[b])=>a.localeCompare(b)).map(([,week])=>week);
+  }
+
+  function formatCapturedAt(value){
+    if(!value)return '';
+    const local=typeof value==='string'&&value.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?$/);
+    const date=new Date(local?local[1]+'T'+local[2]+':'+(local[3]||'00')+'+08:00':value);
+    return Number.isNaN(date.getTime())?'':formatTime.format(date).replaceAll('/','-');
+  }
+
+  function render({weeks=[],capturedAt}={}){
+    const statisticalTime=formatCapturedAt(capturedAt)||'--';
+    const hasAvailable=weeks.some(week=>week.some(cell=>cell?.times.length));
+    const body=hasAvailable?weeks.map(week=>{
+      const dates=week.map(cell=>cell?`<td><time class="availability-date" datetime="${escape(cell.date)}">${escape(cell.date)}</time></td>`:'<td></td>').join('');
+      const stacks=week.some(cell=>cell?.times.length)?`<tr class="availability-day-slots">${week.map(cell=>{
+        const slots=[...new Set(cell?.times)].sort().map(time=>`<div class="availability-slot"><time>${escape(time)}</time></div>`).join('');
+        return `<td>${slots}</td>`;
+      }).join('')}</tr>`:'';
+      return `<tbody><tr class="availability-date-row">${dates}</tr>${stacks}</tbody>`;
+    }).join(''):'<tbody><tr><td colspan="7" class="availability-empty">暂无共同可排时段</td></tr></tbody>';
+    const markup=`<div class="teacher-availability-calendar"><p class="availability-stat-time">老师可排课时段统计时间：${escape(statisticalTime)}</p>
+      <div class="availability-scroll"><table class="availability-table"><thead><tr>${weekdays.map(label=>`<th scope="col">${label}</th>`).join('')}</tr></thead>${body}</table></div></div>`;
+    return {markup,hasAvailable,statisticalTime};
+  }
+
+  window.teacherAvailabilityCalendar={standardSlots,weeksFromDays,formatCapturedAt,render,readEarlyLateRules,saveEarlyLateRules};
+})();
+</script>
   <script>
     (() => {
       const {standardSlots}=window.teacherAvailabilityCalendar;
