@@ -3897,10 +3897,10 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
     const order=read().find(item=>String(item.id)===String(id));
     return order?save({...order,...patch}):null;
   }
-  function finish(id,lessons,method){
-    return update(id,{...(method?{method}:{}),status:'已完成',finished:timestamp(),scheduleCompletion:{lessons}});
+  function finish(id,lessons,method,completion){
+    return update(id,{...(method?{method}:{}),status:'已完成',finished:timestamp(),scheduleCompletion:{...completion,lessons}});
   }
-  function updatePackages(id,lessonsByPackage,patch){
+  function updatePackages(id,lessonsByPackage,patch,completion){
     const order=read().find(item=>item.id===id);
     const assignment=window.packageOrderAssignment;
     if(!order||!assignment.combined(order))return null;
@@ -3909,7 +3909,7 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
       const previous=order.suborders?.find(item=>item.packageIndex===packageIndex)||{packageIndex};
       const child=children.get(packageIndex);
       if(!child||!lessonsByPackage.has(packageIndex))return previous;
-      return {...previous,handler:child.handler,...patch,scheduleCompletion:{lessons:lessonsByPackage.get(packageIndex)}};
+      return {...previous,handler:child.handler,...patch,scheduleCompletion:{...completion,lessons:lessonsByPackage.get(packageIndex)}};
     });
     return save({...order,suborders});
   }
@@ -4324,7 +4324,8 @@ body.wecom-mobile{margin:0;background:#edf1f6;color:#20354c;font:14px/1.55 "Micr
     const lessons=records.flatMap(record=>record.lessons||[]).sort((a,b)=>String(a.date||'').localeCompare(b.date||'')||String(a.time||'').localeCompare(b.time||''));
     const from=[...records.map(record=>record.start),lessons[0]?.date].filter(Boolean).sort()[0];
     const to=[...records.map(record=>record.end),lessons.at(-1)?.date].filter(Boolean).sort().at(-1);
-    const notes=records.filter(record=>record.note||record.vouchers?.length);
+    const notes=records.filter((record,index)=>(record.note||record.vouchers?.length)&&
+      (!record.completionId||records.findIndex(item=>item.completionId===record.completionId)===index));
     const rows=lessons.map(lesson=>{
       const {teacher,teacherLevel}=lesson;
       const teacherText=teacherCell(
@@ -6113,12 +6114,12 @@ globalThis.prepareSchedulingPrompt = function prepareSchedulingPrompt(scene,text
     catch{return false;}
   }
 
-  function finishScheduling(targets,{finished,method}){
+  function finishScheduling(targets,{finished,method},completion){
     if(!targets.length)return false;
     const assignments=read();
     for(const {id,lessons} of targets){
       if(assignments[id]?.status==='已完成')continue;
-      assignments[id]={...assignments[id],status:'已完成',finished,method,scheduleCompletion:{lessons}};
+      assignments[id]={...assignments[id],status:'已完成',finished,method,scheduleCompletion:{...completion,lessons}};
     }
     try{localStorage.setItem(storageKey,JSON.stringify(assignments));return true;}
     catch{return false;}

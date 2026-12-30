@@ -7435,10 +7435,10 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
     const order=read().find(item=>String(item.id)===String(id));
     return order?save({...order,...patch}):null;
   }
-  function finish(id,lessons,method){
-    return update(id,{...(method?{method}:{}),status:'已完成',finished:timestamp(),scheduleCompletion:{lessons}});
+  function finish(id,lessons,method,completion){
+    return update(id,{...(method?{method}:{}),status:'已完成',finished:timestamp(),scheduleCompletion:{...completion,lessons}});
   }
-  function updatePackages(id,lessonsByPackage,patch){
+  function updatePackages(id,lessonsByPackage,patch,completion){
     const order=read().find(item=>item.id===id);
     const assignment=window.packageOrderAssignment;
     if(!order||!assignment.combined(order))return null;
@@ -7447,7 +7447,7 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
       const previous=order.suborders?.find(item=>item.packageIndex===packageIndex)||{packageIndex};
       const child=children.get(packageIndex);
       if(!child||!lessonsByPackage.has(packageIndex))return previous;
-      return {...previous,handler:child.handler,...patch,scheduleCompletion:{lessons:lessonsByPackage.get(packageIndex)}};
+      return {...previous,handler:child.handler,...patch,scheduleCompletion:{...completion,lessons:lessonsByPackage.get(packageIndex)}};
     });
     return save({...order,suborders});
   }
@@ -7862,7 +7862,8 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
     const lessons=records.flatMap(record=>record.lessons||[]).sort((a,b)=>String(a.date||'').localeCompare(b.date||'')||String(a.time||'').localeCompare(b.time||''));
     const from=[...records.map(record=>record.start),lessons[0]?.date].filter(Boolean).sort()[0];
     const to=[...records.map(record=>record.end),lessons.at(-1)?.date].filter(Boolean).sort().at(-1);
-    const notes=records.filter(record=>record.note||record.vouchers?.length);
+    const notes=records.filter((record,index)=>(record.note||record.vouchers?.length)&&
+      (!record.completionId||records.findIndex(item=>item.completionId===record.completionId)===index));
     const rows=lessons.map(lesson=>{
       const {teacher,teacherLevel}=lesson;
       const teacherText=teacherCell(
@@ -10206,12 +10207,12 @@ body.educator-workspace #modalBackdrop .wizard > #wizardBody.teacher-picker {
     catch{return false;}
   }
 
-  function finishScheduling(targets,{finished,method}){
+  function finishScheduling(targets,{finished,method},completion){
     if(!targets.length)return false;
     const assignments=read();
     for(const {id,lessons} of targets){
       if(assignments[id]?.status==='已完成')continue;
-      assignments[id]={...assignments[id],status:'已完成',finished,method,scheduleCompletion:{lessons}};
+      assignments[id]={...assignments[id],status:'已完成',finished,method,scheduleCompletion:{...completion,lessons}};
     }
     try{localStorage.setItem(storageKey,JSON.stringify(assignments));return true;}
     catch{return false;}
@@ -16171,7 +16172,109 @@ window.prototypeTeacherProfiles={
     else openManualScheduling();
   }
 
-  function finishFormalOrder(lessons){
+  let finishDraft;
+  function openFinishDrawer(onConfirm){
+    if(document.getElementById('finishReview'))return;
+    const dialog=document.createElement('dialog');
+    dialog.id='finishReview';
+    dialog.setAttribute('aria-labelledby','finishReviewTitle');
+    const {lessons}=scheduleWithPickedSlots();
+    const groups=new Map();
+    courses.forEach((course,index)=>{
+      const source=courseSources?.[index]||{};
+      const group=courseClassInfo(course.id).group;
+      const pack=flowPackages[group?.index-1];
+      const key=[source.classNumber,source.classNo,source.classId].find(id=>id&&id!=='--')||group||source.className||flowOrder.id;
+      const name=source.className||pack?.className||(!flowClassGroups.length||flowClassGroups.length===1?flowOrder.className:'')||group?.name||flowSubmission?.className||flowOrderTitle;
+      if(!groups.has(key))groups.set(key,{name,items:[]});
+      groups.get(key).items.push(course);
+    });
+    const fmt=n=>auditHourFormat.format(n);
+    const val=t=>escapeHtml(t==null||t===''?'--':t);
+    const sections=[...groups.values()].map(({name,items})=>{
+      const byId=new Map(items.map(c=>[c.id,c]));
+      const rows=lessons.filter(row=>byId.has(row[2]));
+      const hours=rows=>rows.reduce((sum,row)=>sum+auditLessonMinutes(row)/60,0);
+      const total=items.reduce((sum,c)=>sum+courseTargetHours(c),0);
+      const scheduled=hours(rows);
+      const short=scheduled+0.00001<total;
+      const summary=items.map(c=>`${val(c.name)} <b>【${fmt(courseTargetHours(c))}/${fmt(hours(rows.filter(row=>row[2]===c.id)))}】</b>`).join('　');
+      return `<section><dl><dt>班级名称</dt><dd>${val(name)}</dd><dt>班级课时</dt><dd>${fmt(total)}</dd>
+        <dt>已排课时</dt><dd class="${short?'warn':''}">${fmt(scheduled)}${short?'　（当前课时未排完，提交后未排课时将退还给学生）':''}</dd>
+        <dt>排课课程</dt><dd>${summary}</dd></dl>课程列表
+        <div class="grid-scroll"><table><thead><tr>${['上课时间','课程','授课老师','授课模式','上课地点','消耗课时','课节备注','课程修改类型','课程标签'].map(label=>`<th>${label}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(row=>{
+          const [date,time,id,note,,meta]=row,c=byId.get(id),mode=meta?.mode||c.mode;
+          const place=meta?.room||meta?.location||(mode==='线上'?'--':meta?.campus||c.campus);
+          return '<tr>'+[date+' '+time.replace('-',' ~ '),c.name,lessonTeacher(row,c),mode,place,fmt(auditLessonMinutes(row)/60),note,meta?.changeType||(lessonChange||isChangeFormalOrder?'变更':'新增'),meta?.tag||c.tags?.join('、')].map(t=>`<td>${val(t)}</td>`).join('')+'</tr>';
+        }).join('')||'<tr><td colspan="9">暂无已排课节</td></tr>'}</tbody></table></div></section>`;
+    }).join('');
+    dialog.innerHTML=`<style>
+      #finishReview{position:fixed;inset:0 0 0 auto;margin:0;padding:0;width:70vw;min-width:min(940px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;background:white;border:0;color:#555;box-shadow:-4px 0 18px #0002;font:13px/1.55 "Microsoft YaHei",sans-serif}
+      #finishReview[open]{display:flex;flex-direction:column}#finishReview::backdrop{background:#0007}
+      #finishReview header{display:flex;align-items:center;gap:17px;padding:5px 19px;color:#111;border-bottom:1px solid #eee}
+      #finishReview button{border:0;background:#3484f8;color:white;padding:0 14px;height:30px;border-radius:3px;cursor:pointer;font:inherit}
+      #finishReview button:hover{background:#176be7}#finishReview button:disabled{opacity:.55}
+      #finishReview header button{width:30px;padding:0;font-size:19px}
+      #finishReview .body{overflow:auto;flex:1;padding:0 19px 32px;border-top:16px solid #fafafa}
+      #finishReview section{padding:17px 0}#finishReview section+section{border-top:10px solid #f7f8fa}
+      #finishReview dl{display:grid;grid-template-columns:100px 1fr;gap:12px 0;margin:0 0 12px}
+      #finishReview dd{margin:0;color:#171717}#finishReview dt:after{content:'：'}
+      #finishReview .warn{color:#f44}#finishReview .grid-scroll{overflow:auto;margin-top:6px}
+      #finishReview table{width:100%;min-width:960px;border-collapse:collapse;table-layout:auto;font-size:12px;color:#333}
+      #finishReview :is(td,th){padding:9px 7px;text-align:center;border:1px solid #e5ebf7;white-space:nowrap;background:white}
+      #finishReview tr:nth-child(even) td{background:#fafafa}#finishReview th{color:#111}
+      #finishReview .field{display:grid;grid-template-columns:100px 1fr;margin-bottom:17px}
+      #finishReview textarea{width:100%;box-sizing:border-box;border:1px solid #d4def0;padding:9px 12px;resize:vertical;font:inherit;border-radius:3px}
+      #finishReview .drop{display:block;text-align:center;width:235px;max-width:100%;padding:17px 0;border:1px dashed #ccc;border-radius:5px;cursor:pointer}
+      #finishReview .drop:hover{border-color:#3484f8}#finishReview .drop span{display:block;font-size:20px}#finishReview em{font-style:normal;color:#3484f8}
+      #finishReview small{display:block;margin-top:6px}#finishReview .files button{background:none;color:#2878ec}
+      #finishReview .actions{text-align:right}#finishReview .files{overflow-wrap:anywhere}
+    </style><header><button aria-label="关闭" type="button">×</button><strong id="finishReviewTitle">结束排课</strong></header>
+      <div class="body">${sections}<label class="field">结束排课备注：<textarea rows="2" placeholder="请输入内容"></textarea></label>
+      <div class="field">上传凭证：<div><label class="drop"><span>＋</span>将文件拖到此处，或 <em>点击上传</em><input type="file" accept=".jpg,.png,.jpeg,.bmp" multiple hidden></label>
+      <small>仅支持jpg/png/jpeg/bmp，最多上传10个文件</small><div class="files"></div><div role="alert" class="warn"></div></div></div>
+      <div class="actions"><button type="button">确认</button></div></div>`;
+    const find=q=>dialog.querySelector(q);
+    const files=[...(finishDraft?.files||[])],input=find('input'),drop=find('.drop'),error=find('[role=alert]'),confirm=find('.actions button');
+    const render=()=>find('.files').innerHTML=files.map((file,i)=>`<div>${val(file.name)}<button type="button" data-remove="${i}">移除</button></div>`).join('');
+    find('textarea').value=finishDraft?.note||'';
+    render();
+    function add(list){
+      error.textContent='';
+      for(const file of list){
+        if(!/\.(jpe?g|png|bmp)$/i.test(file.name)){error.textContent='仅支持 JPG、PNG、JPEG、BMP 图片';continue;}
+        if(files.some(f=>f.name===file.name&&f.size===file.size&&f.lastModified===file.lastModified))continue;
+        if(files.length>=10){error.textContent='最多上传10个文件';break;}
+        files.push(file);
+      }
+      render();
+    }
+    input.onchange=()=>{add(input.files);input.value='';};
+    drop.ondragover=e=>e.preventDefault();
+    drop.ondrop=e=>{e.preventDefault();e.stopPropagation();add(e.dataTransfer.files);};
+    find('.files').onclick=e=>{if(e.target.matches('button')){files.splice(Number(e.target.dataset.remove),1);error.textContent='';render();}};
+    dialog.onclick=e=>e.stopPropagation();
+    find('header button').onclick=()=>dialog.close();
+    dialog.onclose=()=>dialog.remove();
+    confirm.onclick=async()=>{
+      if(state.unassignedLessons.length){error.textContent='请先关联课程或清除空白课次';return;}
+      if(!lessons.length){error.textContent='请先安排课节';return;}
+      confirm.disabled=true;
+      let vouchers;
+      try{vouchers=files.length?await window.selfClassRequirementImages.save(files):[];}
+      catch{error.textContent='凭证保存失败，请重试';confirm.disabled=false;return;}
+      if(!dialog.open)return;
+      const completion={note:find('textarea').value.trim(),vouchers,completionId:crypto.randomUUID()};
+      finishDraft={note:completion.note,files};
+      dialog.close();
+      onConfirm(completion);
+    };
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+
+  function finishFormalOrder(lessons,completion){
     const store=window.classChangeOrders;
     const parentId=flowOrder.combinedOrderId||flowOrder.id;
     const patch={status:'已完成',finished:store.timestamp(),method:state.planMode==='人工排课'?'人工':'智能'};
@@ -16192,11 +16295,11 @@ window.prototypeTeacherProfiles={
       let saved;
       if(persisted){
         if(flowOrder.packageIndex!=null)byPackage.set(flowOrder.packageIndex,lessons);
-        saved=byPackage.size?store.updatePackages(parentId,byPackage,patch):store.finish(flowOrder.id,lessons,patch.method);
+        saved=byPackage.size?store.updatePackages(parentId,byPackage,patch,completion):store.finish(flowOrder.id,lessons,patch.method,completion);
       }else{
         const targets=indexes?[...byPackage].map(([index,rows])=>({id:String(parentId)+':package:'+(index+1),lessons:rows})):
           [{id:flowOrder.id,lessons}];
-        saved=packageAssignment.finishScheduling(targets,patch);
+        saved=packageAssignment.finishScheduling(targets,patch,completion);
       }
       if(saved)return true;
     }catch{}
@@ -18408,6 +18511,11 @@ window.prototypeTeacherProfiles={
     if(button.id==='formalExportTeacherSchedule') {Object.assign(teacherScheduleView,{teacher:'',timezone:'Asia/Shanghai',queried:false});renderTeacherScheduleDrawer();return;}
     if(button.id==='formalStudentPreview') {openFormalDialog('studentPreview');return;}
     if(lessonChange&&(button.id==='formalFinish'||button.id==='formalSubmit')){
+      if(button.id==='formalFinish')openFinishDrawer(submitChange);
+      else submitChange();
+      return;
+    }
+    function submitChange(completion){
       if(state.unassignedLessons.length){notify('请先关联课程或清除空白课次');return;}
       if(completedSmartChange){openFormalDialog('audit');return;}
       const {lessons}=scheduleWithPickedSlots();
@@ -18424,7 +18532,7 @@ window.prototypeTeacherProfiles={
         notify('请使用指定老师，或返回修改指定信息。');
         return;
       }
-      submitHomeroomChange({lessons,teachers});
+      submitHomeroomChange({lessons,teachers,completion});
       return;
     }
     if(button.id==='renewalOperationLog'){openFormalDialog('renewalOperationLog');return;}
@@ -18522,7 +18630,7 @@ window.prototypeTeacherProfiles={
     }
     if(button.id==='formalFinish') {
       if(consultPreview)sendConsultPlan(scheduleWithPickedSlots().lessons);
-      else if(!formalOrderPublished){
+      else if(!formalOrderPublished)openFinishDrawer(completion=>{
         if(state.unassignedLessons.length){notify('请先关联课程或清除空白课次');return;}
         const {lessons: planned}=scheduleWithPickedSlots();
         const coverageError=confirmedStudentHoursError(planned);
@@ -18531,14 +18639,15 @@ window.prototypeTeacherProfiles={
         const lessons=planned.map(lesson=>{
           const [date,time,courseId]=lesson;
           const course=courses.find(item=>item.id===courseId);
-          return course&&{date,time,courseId,course:course.name,teacher:lessonTeacher(lesson,course),mode:course.mode,
+          return course&&{date,time,courseId,course:course.name,teacher:lessonTeacher(lesson,course),mode:lesson[5]?.mode||course.mode,location:lesson[5]?.room||((lesson[5]?.mode||course.mode)==='线上'?'--':lesson[5]?.campus||course.campus),note:lesson[3],
             campus:course.campus,package:course.package,hours:auditLessonMinutes([date,time])/60};
         }).filter(Boolean);
         if(!lessons.length||lessons.some(lesson=>lesson.teacher==='未选择')){notify('请先安排课节和授课老师');return;}
-        if(!finishFormalOrder(lessons))return;
+        if(!finishFormalOrder(lessons,completion))return;
+        finishDraft=null;
         formalOrderPublished=true;
         showFinishedOrderDetail();
-      }
+      });
       return;
     }
     if(button.id==='formalSubmit') {
